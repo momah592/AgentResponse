@@ -11,7 +11,8 @@ module.exports = {
           dark: "#002850",
         },
         accent: "#ED1C24",
-      }      
+      },
+    },
   },
   plugins: [],
-}
+};
