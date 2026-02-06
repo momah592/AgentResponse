@@ -1,93 +1,150 @@
 # Project6_AgentResponse
 
+**Backend Setup**
+
+Virtual Environment Setup
+
+All dependencies must be installed inside a virtual environment.
+
+1.  Ensure Python is installed
+
+Check your Python version:
+
+python --version
 
 
-## Getting started
+Required:
+Python 3.11 or newer
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+2.  Create the virtual environment
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+*Navaigate to the backend directory*
 
-## Add your files
+`cd backend`
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+*From the backend/ directory:*
 
-```
-cd existing_repo
-git remote add origin https://gitlab.scss.tcd.ie/sweng26_group27/project6_agentresponse.git
-git branch -M main
-git push -uf origin main
-```
+`python -m venv venv`
 
-## Integrate with your tools
+This will create a folder:
 
-- [ ] [Set up project integrations](https://gitlab.scss.tcd.ie/sweng26_group27/project6_agentresponse/-/settings/integrations)
+backend/venv/
 
-## Collaborate with your team
+This folder is specific to your machine. It will be ignored when committing [see .gitignore file to verify that venv is added]
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+3.  *Activate the virtual environment*
 
-## Test and Deploy
 
-Use the built-in continuous integration in GitLab.
+*For Windows (PowerShell):*
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+`.\venv\Scripts\Activate.ps1`
 
-***
+# OR
+*For macOS/Linux* 
 
-# Editing this README
+`source venv/bin/activate`          
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
 
-## Suggestions for a good README
+You should see a (venv) at the start of your terminal prompt.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+*Verify activation:*
 
-## Name
-Choose a self-explaining name for your project.
+`python -c "import sys; print(sys.executable)"`
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+*Expected output should end with:*
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Backend\venv\Scripts\python.exe
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**If it points to Program Files\Python..., the venv is not active.**
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+4️⃣ Install dependencies
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+*With the venv active, run:*
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+`pip install -r requirements_mvp.txt`
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+This will install all required packages for backend for the mvp including:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+fastapi, uvicorn, python-multipart
 
-## License
-For open source projects, say how it is licensed.
+sqlalchemy, pymysql, alembic
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+pydantic, pydantic-settings
+
+openai, python-dotenv, httpx, requests, certifi
+
+Utilities like python-dateutil
+
+Using requirements_mvp.txt ensures reproducible setup for MVP.
+
+Environment Variables Setup
+
+*Create a file called .env inside backend/:*
+
+OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+Important rules:
+
+No trailing spaces
+No extra lines
+
+Encoding must be UTF-8
+
+.env is ignored by git and must never be committed. It should already be added to .gitignore
+
+NEVER LEAK YOUR KEY.
+
+We're using a group key at the moment so contact Fiachra if your having trouble setting up your key
+
+Testing OpenAI Connectivity
+
+`*Run the test:*
+
+`python test_openai.py`
+
+
+Expected successful output:
+
+API key loaded? Yes
+Responses API Success!
+API connection successful!
+Chat Completion Success!
+Response: API connection successful!
+Tokens used: 32
+Cost: $0.000005
+
+*Common Issues & Fixes*
+
+# python-dotenv could not parse statement
+Cause: Invalid .env syntax or trailing spaces
+Fix: Recreate .env manually with only:
+
+OPENAI_API_KEY=sk-...
+
+# Illegal header value b'Bearer ...'
+Cause: Trailing space or newline in API key
+Fix: Delete .env and recreate cleanly
+
+# No output when running a script
+Cause: Empty .py file or wrong working directory
+Fix:
+
+Verify file size is non-zero
+
+Ensure VS Code / PowerShell are opened in the correct folder
+
+Security Notes
+
+Never commit .env
+
+Never log API keys
+
+Rotate keys immediately if exposed
+
+Use environment variables only
+
+
+
