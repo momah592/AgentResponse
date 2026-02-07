@@ -1,0 +1,49 @@
+from pydantic import BaseModel
+
+import guardRail as gr
+import transcribe as ts
+
+# Create format for LLM Output
+class ReviewOutput(BaseModel):
+        textReview: str
+        rating: int
+
+# import API key
+from dotenv import load_dotenv
+load_dotenv()
+
+# Creates final text file that acts as output for the whole system. Takes in each guardrail anaylsis to combine
+# into final file and save results and metrics
+def createOutputFile(analysis0, analysis1, analysis2):
+    
+    finalText = f"""
+Analysis Of Call Centre Audio File:\n\n
+General Review:\n {analysis0}\n
+Tone Review:\n {analysis1}\n
+Profanity Review:\n {analysis2}\n
+                """
+    with open("outputText/review.txt", "w") as file:
+        file.write(finalText)
+
+
+# Full evaluate function. Takes in audio path and produces the analysis as a text file saved onto the machine
+def evaluate(audioPath):
+
+    # GET AUDIO TRANSCRIPTION
+    scriptOfAudio = ts.speechToText(audioPath)
+    textPath = "script-Text/textOfConversation.txt"
+    ts.createNewScriptFile(textPath, scriptOfAudio)
+    ts.rawTextToAnnotatedScript(textPath)
+
+    #Guardrail 0 - General Analysis
+    generalAnalysis = gr.generalAnalysisGuardrail(textPath)
+
+    #Guardrail 1 - Tone Analysis
+    toneAnalysis = gr.toneGuardrail(textPath)
+
+    #Guardrail 2 - Profanity Analysis
+    profanityAnalysis = gr.profanityGuardrail(textPath)
+
+    createOutputFile(generalAnalysis, toneAnalysis, profanityAnalysis)
+
+evaluate("script-Audio/hello.mp3")
