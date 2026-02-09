@@ -46,4 +46,4 @@ def evaluate(audioPath):
 
     createOutputFile(generalAnalysis, toneAnalysis, profanityAnalysis)
 
-evaluate("script-Audio/hello.mp3")
+evaluate(input("Audio Path: "))
