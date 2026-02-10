@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
 
@@ -19,17 +20,53 @@ const mockEvaluation: EvaluationResponse = {
 };
 
 function App() {
-  return (
-    // Tailwind wrapper for the background [cite: 287-290, 1373-1376]
-    <div className="min-h-screen bg-gray-100 py-10">
-      <div className="max-w-4xl mx-auto px-4">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8 text-center">
-          Agent Performance Dashboard
-        </h1>
+  const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
-        {/* This is your component being tested [cite: 238-247] */}
-        <EvaluationReport data={mockEvaluation} />
-      </div>
+  const handleFormSubmit = (data: ConversationData) => {
+    console.log('Form submitted:', data);
+    
+    // Simulate API call
+    setIsLoading(true);
+    
+    setTimeout(() => {
+      setEvaluationData(mockEvaluation);
+      setIsLoading(false);
+    }, 1500);
+  };
+
+  const handleReset = () => {
+    setEvaluationData(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-primary py-8">
+      {!evaluationData ? (
+        <>
+          {isLoading ? (
+            <div className="max-w-2xl mx-auto px-4">
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
+                <p className="text-gray-600">Evaluating conversation...</p>
+              </div>
+            </div>
+          ) : (
+            <ConversationForm onSubmit={handleFormSubmit} />
+          )}
+        </>
+      ) : (
+        <div className="max-w-4xl mx-auto px-4">
+          <EvaluationReport data={evaluationData} />
+          <div className="mt-6 text-center">
+            <button
+              onClick={handleReset}
+              className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 transition-colors font-medium shadow-md"
+            >
+              Submit Another Conversation
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
