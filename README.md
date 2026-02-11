@@ -1,112 +1,59 @@
-# Project6_AgentResponse
+AI-powered system for evaluating call center agent responses using LLM-as-a-Judge.
 
-**Backend Setup**
+Quick Setup
+Prerequisites
 
-Virtual Environment Setup
+Docker Desktop (Download here: https://www.docker.com/products/docker-desktop/)
+Gitlab
+OpenAI API Key (Contact Team Architect)
 
-All dependencies must be installed inside a virtual environment.
+**Prerequisites**
+the following commands only need to be executed once on a new repo clone
 
-1.  Ensure Python is installed
+# 1. Create environment file..
+Create a .env file in the root of the project( literally type .env into te name of the file) and copy the following content into the file
+ (don't copy backtics or 'bash' i.e. ```bash)
 
-Check your Python version:
+Warning! If you already have a .env file made, this will write over the content of the file
+```bash
+# OpenAI Configuration
+OPENAI_API_KEY= <will need to get actual key off technical architect>
 
-python --version
+# MySQL Configuration
+MYSQL_ROOT_PASSWORD=rootpass
+MYSQL_DATABASE=citi_eval
+MYSQL_USER=dev
+MYSQL_PASSWORD=devpass
 
+# Backend Configuration
+DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
+```
+NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
 
-Required:
-Python 3.11 or newer
+# 2. Start everything in termainal 
+```bash
+docker-compose up -d
+```
 
-2.  Create the virtual environment
+This will download a lot of dependencies the first time so it might take a while.
 
-*Navaigate to the backend directory*
+# 3. Initialize database 
+````bash
+docker-compose exec backend alembic upgrade head
+````
+This applies the database schema to MySQL.
 
-`cd backend`
+# Verify Setup
 
-*From the backend/ directory:*
+Frontend: http://localhost:3000
+Backend:  http://localhost:8000   
+API Docs: http://localhost:8000/docs
 
-`python -m venv venv`
-
-This will create a folder:
-
-backend/venv/
-
-This folder is specific to your machine. It will be ignored when committing [see .gitignore file to verify that venv is added]
-
-3.  *Activate the virtual environment*
-
-
-*For Windows (PowerShell):*
-
-`.\venv\Scripts\Activate.ps1`
-
-# OR
-*For macOS/Linux* 
-
-`source venv/bin/activate`          
-
-
-You should see a (venv) at the start of your terminal prompt.
-
-*Verify activation:*
-
-`python -c "import sys; print(sys.executable)"`
-
-
-*Expected output should end with:*
-
-Backend\venv\Scripts\python.exe
-
-
-**If it points to Program Files\Python..., the venv is not active.**
-
-4️⃣ Install dependencies
-
-*With the venv active, run:*
-
-`pip install -r requirements_mvp.txt`
-
-
-This will install all required packages for backend for the mvp including:
-
-fastapi, uvicorn, python-multipart
-
-sqlalchemy, pymysql, alembic
-
-pydantic, pydantic-settings
-
-openai, python-dotenv, httpx, requests, certifi
-
-Utilities like python-dateutil
-
-Using requirements_mvp.txt ensures reproducible setup for MVP.
-
-Environment Variables Setup
-
-*Create a file called .env inside backend/:*
-
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxx
-
-Important rules:
-
-No trailing spaces
-No extra lines
-
-Encoding must be UTF-8
-
-.env is ignored by git and must never be committed. It should already be added to .gitignore
-
-NEVER LEAK YOUR KEY.
-
-We're using a group key at the moment so contact Fiachra if your having trouble setting up your key
-
-Testing OpenAI Connectivity
-
-`*Run the test:*
-
-`python test_openai.py`
-
-
-Expected successful output:
+# 4. Test OpenAI connection
+````bash
+docker-compose exec backend python tests/test_llm/test_openai.py
+````
+# Expected: 
 
 API key loaded? Yes
 Responses API Success!
@@ -116,35 +63,94 @@ Response: API connection successful!
 Tokens used: 32
 Cost: $0.000005
 
-*Common Issues & Fixes*
 
-# python-dotenv could not parse statement
-Cause: Invalid .env syntax or trailing spaces
-Fix: Recreate .env manually with only:
+# What's Included
 
-OPENAI_API_KEY=sk-...
+http://localhost:3000     → React Frontend
+http://localhost:8000     → FastAPI Backend (not setup yet)
+http://localhost:8000/docs → Interactive API Documentation
+Port 3306                 → MySQL Database (not setup yet)
 
-# Illegal header value b'Bearer ...'
-Cause: Trailing space or newline in API key
-Fix: Delete .env and recreate cleanly
+**Daily Usage**
+The following commands will need to be given to setup the environment everytime you want to start up the repo
 
-# No output when running a script
-Cause: Empty .py file or wrong working directory
-Fix:
+# Start services
+```bash
+docker-compose up -d
+```
+# After Git Pull (Important!)
 
-Verify file size is non-zero
+**Always run migrations after pulling new code:**
+```bash
+# 1. Pull latest changes
+git pull origin develop
 
-Ensure VS Code / PowerShell are opened in the correct folder
+# 2. Rebuild containers (if Dockerfile/requirements changed)
+docker-compose up -d --build
 
-Security Notes
+# 3. Apply new database migrations
+docker-compose exec backend alembic upgrade head
 
-Never commit .env
+# 4. Restart backend
+docker-compose restart backend
+```
 
-Never log API keys
+**Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
 
-Rotate keys immediately if exposed
+# View logs
+```bash
+docker-compose logs -f backend
 
-Use environment variables only
+# Stop services
+docker-compose down
 
+# Restart after code changes
+docker-compose restart backend
+```
+
+**Issues**
+Issues someone might face (feel free to expand if you come across new problems)
+
+
+**Key Commands**
+
+# Access backend shell
+```bash
+docker-compose exec backend bash
+```
+
+### Database Migrations
+```bash
+# Check current migration
+docker-compose exec backend alembic current
+
+# View migration history
+docker-compose exec backend alembic history
+
+# Apply migrations (after git pull)
+docker-compose exec backend alembic upgrade head
+
+# Rollback one migration (if needed)
+docker-compose exec backend alembic downgrade -1
+```
+
+# Access MySQL
+```bash
+docker-compose exec mysql mysql -u dev -pdevpass citi_eval
+
+# Verify tables exist
+docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
+
+# Run tests
+docker-compose exec backend pytest
+```
+
+Tech Stack
+
+Backend: FastAPI + Python 3.11 + SQLAlchemy
+Frontend: React 18 + TypeScript + Tailwind CSS
+Database: MySQL 8.0
+LLM: OpenAI GPT-4o-mini
+Container: Docker + Docker Compose
 
 
