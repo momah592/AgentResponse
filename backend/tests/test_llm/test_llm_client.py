@@ -1,19 +1,19 @@
 import sys
 from pathlib import Path
 
-# Ensure project root is on PYTHONPATH
-
-ROOT_DIR = Path(__file__).resolve().parents[1]
+# Ensure backend is on PYTHONPATH
+ROOT_DIR = Path(__file__).resolve().parents[2]  # Changed: go up 2 levels to be in backend folder
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-print(" Testing LLM Client...\n")
+print("Testing LLM Client...\n")
 
-# Import AFTER path setup
-from app.services.llm.llm_client import llm_client
+# Import AFTER path setup - Changed to absolute import
+from app.services.llm.llm_client import LLMClient
 
 
 def run_tests():
+    llm_client = LLMClient()
    
     # Test 1: Simple completion
     print("Test 1: Simple text completion")
@@ -61,7 +61,7 @@ def run_tests():
     except Exception as e:
         print(f"Caught error as expected: {e}\n")
 
-    print(" All LLM client tests passed!")
+    print("All LLM client tests passed!")
 
 
 if __name__ == "__main__":

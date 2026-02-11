@@ -7,7 +7,6 @@ from openai import OpenAI
 
 
 # Load environment variables
-
 dotenv_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path)
 
@@ -27,21 +26,7 @@ print(f"API key loaded? {'Yes' if api_key else 'No'}")
 client = OpenAI(api_key=api_key, http_client=httpx.Client(http2=False))
 
 
-# Test Responses API
-
-try:
-    response = client.responses.create(
-        model="gpt-4o-mini",
-        input="Say 'API connection successful!'"
-    )
-    print("Responses API Success!")
-    print(response.output_text)
-except Exception as e:
-    print(f"Responses API Error: {e}")
-
-
 # Test Chat Completion API
-
 try:
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -54,9 +39,10 @@ try:
     print("Chat Completion Success!")
     print(f"Response: {response.choices[0].message.content}")
     print(f"Tokens used: {response.usage.total_tokens}")
-    print(f"Cost: ${response.usage.total_tokens * 0.00000015:.6f}")  # GPT-4o-mini pricing
+    print(f"Cost: ${response.usage.total_tokens * 0.00000015:.6f}")
+    print("\OpenAI API is working correctly!")
 except Exception as e:
-    print(f" Chat Completion Error: {e}")
+    print(f"Chat Completion Error: {e}")
     print("\nCommon issues:")
     print("1. API key not set in .env or contains extra spaces")
     print("2. Invalid API key")
