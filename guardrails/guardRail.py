@@ -22,9 +22,9 @@ def generalAnalysisGuardrail(filepath):
 
     client = OpenAI()
 
-    response = client.responses.create(
+    response = client.chat.completions.create(
         model="gpt-4o-mini",
-        input=[
+        messages=[
             {
                 "role": "system",
                 "content": (
@@ -42,7 +42,7 @@ def generalAnalysisGuardrail(filepath):
         ],
     )
 
-    return response.output_text
+    return response.choices[0].messages.content
 
 
 ##########################################################################################
@@ -58,9 +58,9 @@ def toneGuardrail(filepath):
 
     client = OpenAI()
 
-    response = client.responses.create(
+    response = client.chat.completions.create(
         model="gpt-4o-mini",
-        input=[
+        messages=[
             {
                 "role": "system",
                 "content": (
@@ -79,12 +79,12 @@ def toneGuardrail(filepath):
         ],
     )
 
-    return response.output_text
+    return response.choices[0].messages.content
 
 
 
 ##########################################################################################
-############################## Guardrail 1 - Profanity ###################################
+############################## Guardrail 2 - Profanity ###################################
 ##########################################################################################
 
 
@@ -96,9 +96,9 @@ def profanityGuardrail(filepath):
 
     client = OpenAI()
 
-    response = client.responses.create(
+    response = client.chat.completions.create(
         model="gpt-4o-mini",
-        input=[
+        messages=[
             {
                 "role": "system",
                 "content": (
@@ -117,4 +117,4 @@ def profanityGuardrail(filepath):
         ],
     )
 
-    return response.output_text
+    return response.choices[0].messages.content

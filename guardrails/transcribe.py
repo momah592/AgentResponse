@@ -30,9 +30,9 @@ def rawTextToAnnotatedScript(filepath):
 
     client = OpenAI()
 
-    response = client.responses.create(
+    response = client.chat.completions.create(
         model="gpt-4o-mini",
-        input=[
+        messages=[
             {
                 "role": "system",
                 "content": (
@@ -51,4 +51,4 @@ def rawTextToAnnotatedScript(filepath):
     )
 
     f = open(filepath, "w")
-    f.write(response.output_text)
+    f.write(response.choices[0].messages.content)
