@@ -18,7 +18,9 @@ Python 3.11 or newer
 
 `pip install -r requirements_mvp.txt`
 
-`pip install whisper`
+`pip install openai-whisper`
+
+`choco install ffmpeg`
 
 This will install all required packages for backend for the mvp including:
 
