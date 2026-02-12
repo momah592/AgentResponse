@@ -1,0 +1,215 @@
+# Development Log - Environment Setup & Infrastructure
+
+**Date:** February 11, 2026
+**Developer:** Fiachra
+**branch:** feature/revamped-setup
+
+
+---
+
+## Summary
+Reconstructed environment setup for llm evaluation to use usw Docker Compose for containerized development instead of a virtual environment. Initialised Alembic migration, and created comprehensive ReadMe.
+
+---
+
+## Changes Made
+
+### 1. Docker Infrastructure
+**Files:**
+- `docker-compose.yml` (moved to root and expanded upon)
+- `backend/Dockerfile` (created)
+- `frontend/Dockerfile` (created)
+
+**Why:**
+- Ensure consistent development environment across all team members
+- Eliminate "works on my machine" issues
+- Enable rapid onboarding without local Python/Node.js installation
+
+### 2. Backend Configuration
+**Files:**
+- `backend/requirements.txt` (renamed from requirement_mvp.txt)
+- `backend/app/core/config.py` (created)
+- `backend/app/core/database.py` (created)
+- `backend/app/models/database_models.py` (created)
+
+
+**What:**
+- Created Pydantic settings management
+
+**Why:**
+- Needed for future use
+
+### 3. Database Migrations
+**Files:**
+- `backend/alembic/` directory (initialized)
+- `backend/alembic.ini` (created)
+- `backend/alembic/env.py` (configured)
+
+**What:**
+- Initialized Alembic for database version control
+- Configured env.py to read DATABASE_URL from environment
+
+**Why:**
+- Track schema changes like Git tracks code
+- Enable safe database updates across team
+- Support rollback if migrations fail
+
+**Technical Decisions:**
+- Alembic over raw SQL: Team collaboration, automatic detection of model changes
+- Auto-generate migrations: Faster development, reduces human error
+
+**More**
+Resource to help understand alembic: https://medium.com/@evembijo/beginners-guide-to-alembic-and-sqlalchemy-in-python-manage-your-database-like-a-pro-9395b5b5080d 
+
+### 4. Documentation
+**Files:**
+- `README.md` (created - quick start guide)
+- `.gitignore` (updated)
+- `.env.example` (created)
+
+**What:**
+- Created comprehensive quick-start guide
+- Documented daily workflow and Git pull procedures
+- Added Alembic migration workflow (currently not working since database not setup)
+- Listed all key commands and troubleshooting
+
+**Why:**
+- Enable new team members to onboard in <10 minutes
+- Reduce repeated questions in team chat
+- Document team decisions and rationale
+
+## Technical Challenges & Solutions
+
+### Challenge 1: Alembic "No config file found"
+**Issue:** Running `alembic upgrade head` failed with missing config error
+**Root Cause:** Alembic not initialized in container
+**Solution:** Created step-by-step Alembic initialization guide
+**Prevention:** Added to README checklist for first-time setup
+
+### Challenge 2: OpenAI SDK 'responses' Attribute Error
+**Issue:** Test script referenced non-existent `client.responses` API
+**Root Cause:** Script written for incorrect/hypothetical API
+**Solution:** Removed invalid API test, kept only `chat.completions.create()`
+**Learning:** Always verify SDK documentation before writing test code
+
+### Challenge 3: Import Resolution in VS Code
+**Issue:** VS Code showing "import could not be resolved" for openai, httpx, dotenv
+**Root Cause:** VS Code looking at local Python, not Docker container
+**Solution:** Clarified that warnings are IDE-only; code runs fine in Docker
+**Alternative:** Documented Remote Containers extension for those wanting IDE integration
+
+### Challenge 4: .env File Location Confusion
+**Issue:** Uncertainty whether .env should be in root or backend/
+**Root Cause:** docker-compose.yml in root but backend code also needs env vars
+**Solution:** Documented that Docker Compose auto-loads from root; backend inherits
+**Decision:** Single .env in root for simplicity
+
+---
+
+### Relationships:
+- Conversation → Evaluation (one-to-many)
+- Evaluation → GuardrailResult (one-to-many)
+- Evaluation → Metric (one-to-many)
+
+---
+
+## Testing Performed
+
+### Docker Services:
+-  All containers build without errors
+-  MySQL starts with health check passing
+-  Backend accessible at http://localhost:8000
+-  Frontend accessible at http://localhost:3000
+-  Services restart after code changes
+
+### Database:
+-  Alembic initialisation applied successfully
+-  MySQL accessible via CLI
+
+
+### Documentation:
+-  README instructions verified on clean clone
+
+## Configuration Files
+
+### Environment Variables (.env):
+```
+OPENAI_API_KEY=sk-...
+MYSQL_ROOT_PASSWORD=rootpass
+MYSQL_DATABASE=citi_eval
+MYSQL_USER=dev
+MYSQL_PASSWORD=devpass
+DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
+```
+
+### Ports Exposed:
+- 3000: Frontend (React dev server)
+- 8000: Backend (FastAPI)
+- 3306: MySQL
+
+---
+
+## Team Collaboration Setup
+
+### Git Workflow Established:
+1. One person initializes Alembic → commits to Git
+2. Everyone else pulls → runs `alembic upgrade head`
+3. After every `git pull`, run migrations
+4. Migration files committed to version control
+
+### .gitignore Rules:
+- ✅ Commit: Alembic migrations (*.py in versions/)
+- ❌ Ignore: .env, __pycache__, node_modules/, *.pyc
+
+---
+
+*Next Steps*
+
+  **implementation of backend\app\models\database_models.py and backend\app\models\schemas.py**
+
+---
+
+## Known Issues / Technical Debt
+
+1. **OpenAI SDK Version**
+   - Currently on v1.10.0; v2.20.0 available
+   - Decision: Stay on v1.x for MVP stability
+   - Action: Evaluate upgrade after Week 8
+
+4. **No API Endpoints Yet**
+   - Backend runs but has no routes defined
+
+---
+
+## Metrics
+
+**Time Spent:** ~3 hours
+
+## Resources & References
+
+- FastAPI Documentation: https://fastapi.tiangolo.com/
+- SQLAlchemy 2.0 Docs: https://docs.sqlalchemy.org/
+- Alembic Tutorial: https://alembic.sqlalchemy.org/en/latest/tutorial.html
+- OpenAI API Docs: https://platform.openai.com/docs
+- Docker Compose Docs: https://docs.docker.com/compose/
+
+## files worked on/ modified:
+    .gitignore
+    DevLogs/Fiachra/2026-02-11-Setup-Revamp
+    backend/Dockerfile
+    backend/alembic.ini
+    backend/alembic/
+    backend/app/core/
+    backend/app/models/
+    backend/requirements.txt
+    backend/tests/
+    docker-compose.yml
+    frontend/Dockerfile
+
+---
+
+## Sign-off
+
+**Status:**  Complete and tested
+**Ready for Team:** Not until database connected
+**Blockers:** None

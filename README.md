@@ -1,93 +1,156 @@
-# Project6_AgentResponse
+AI-powered system for evaluating call center agent responses using LLM-as-a-Judge.
 
+Quick Setup
+Prerequisites
 
+Docker Desktop (Download here: https://www.docker.com/products/docker-desktop/)
+Gitlab
+OpenAI API Key (Contact Team Architect)
 
-## Getting started
+**Prerequisites**
+the following commands only need to be executed once on a new repo clone
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+# 1. Create environment file..
+Create a .env file in the root of the project( literally type .env into te name of the file) and copy the following content into the file
+ (don't copy backtics or 'bash' i.e. ```bash)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Warning! If you already have a .env file made, this will write over the content of the file
+```bash
+# OpenAI Configuration
+OPENAI_API_KEY= <will need to get actual key off technical architect>
 
-## Add your files
+# MySQL Configuration
+MYSQL_ROOT_PASSWORD=rootpass
+MYSQL_DATABASE=citi_eval
+MYSQL_USER=dev
+MYSQL_PASSWORD=devpass
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+# Backend Configuration
+DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
 ```
-cd existing_repo
-git remote add origin https://gitlab.scss.tcd.ie/sweng26_group27/project6_agentresponse.git
-git branch -M main
-git push -uf origin main
+NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
+
+# 2. Start everything in termainal 
+```bash
+docker-compose up -d
 ```
 
-## Integrate with your tools
+This will download a lot of dependencies the first time so it might take a while.
 
-- [ ] [Set up project integrations](https://gitlab.scss.tcd.ie/sweng26_group27/project6_agentresponse/-/settings/integrations)
+# 3. Initialize database 
+````bash
+docker-compose exec backend alembic upgrade head
+````
+This applies the database schema to MySQL.
 
-## Collaborate with your team
+# Verify Setup
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Frontend: http://localhost:3000
+Backend:  http://localhost:8000   
+API Docs: http://localhost:8000/docs
 
-## Test and Deploy
+# 4. Test OpenAI connection
+````bash
+docker-compose exec backend python tests/test_llm/test_openai.py
+````
+# Expected: 
 
-Use the built-in continuous integration in GitLab.
+API key loaded? Yes
+Responses API Success!
+API connection successful!
+Chat Completion Success!
+Response: API connection successful!
+Tokens used: 32
+Cost: $0.000005
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
 
-***
+# What's Included
 
-# Editing this README
+http://localhost:3000     → React Frontend
+http://localhost:8000     → FastAPI Backend (not setup yet)
+http://localhost:8000/docs → Interactive API Documentation
+Port 3306                 → MySQL Database (not setup yet)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**Daily Usage**
+The following commands will need to be given to setup the environment everytime you want to start up the repo
 
-## Suggestions for a good README
+# Start services
+```bash
+docker-compose up -d
+```
+# After Git Pull (Important!)
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**Always run migrations after pulling new code:**
+```bash
+# 1. Pull latest changes
+git pull origin develop
 
-## Name
-Choose a self-explaining name for your project.
+# 2. Rebuild containers (if Dockerfile/requirements changed)
+docker-compose up -d --build
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+# 3. Apply new database migrations
+docker-compose exec backend alembic upgrade head
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# 4. Restart backend
+docker-compose restart backend
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+# View logs
+```bash
+docker-compose logs -f backend
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# Stop services
+docker-compose down
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# Restart after code changes
+docker-compose restart backend
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Issues**
+Issues someone might face (feel free to expand if you come across new problems)
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+**Key Commands**
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+# Access backend shell
+```bash
+docker-compose exec backend bash
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Database Migrations
+```bash
+# Check current migration
+docker-compose exec backend alembic current
 
-## License
-For open source projects, say how it is licensed.
+# View migration history
+docker-compose exec backend alembic history
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Apply migrations (after git pull)
+docker-compose exec backend alembic upgrade head
+
+# Rollback one migration (if needed)
+docker-compose exec backend alembic downgrade -1
+```
+
+# Access MySQL
+```bash
+docker-compose exec mysql mysql -u dev -pdevpass citi_eval
+
+# Verify tables exist
+docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
+
+# Run tests
+docker-compose exec backend pytest
+```
+
+Tech Stack
+
+Backend: FastAPI + Python 3.11 + SQLAlchemy
+Frontend: React 18 + TypeScript + Tailwind CSS
+Database: MySQL 8.0
+LLM: OpenAI GPT-4o-mini
+Container: Docker + Docker Compose
+
+
