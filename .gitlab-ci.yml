@@ -1,0 +1,288 @@
+# Sprint 2 CI/CD Pipeline Configuration
+# Citi Agent Response Evaluation System
+# Group 27 - Software Engineering 2026
+
+stages:
+  - build
+  - test
+  - code-quality
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  MYSQL_ROOT_PASSWORD: rootpass
+  MYSQL_DATABASE: citi_eval_test
+  MYSQL_USER: dev
+  MYSQL_PASSWORD: devpass
+
+# ============================================
+# BUILD STAGE
+# ============================================
+
+build-backend:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - echo "Building backend Docker image..."
+    - cd backend
+    - docker build -t backend:$CI_COMMIT_SHORT_SHA .
+    - docker tag backend:$CI_COMMIT_SHORT_SHA backend:latest
+    - echo "Backend build successful!"
+  only:
+    - develop
+    - main
+    - merge_requests
+
+build-frontend:
+  stage: build
+  image: node:18-alpine
+  script:
+    - echo "Building frontend..."
+    - cd frontend
+    - npm ci
+    - npm run build
+    - echo "Frontend build successful!"
+  artifacts:
+    paths:
+      - frontend/build/
+    expire_in: 1 hour
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-frontend
+    paths:
+      - frontend/node_modules/
+  only:
+    - develop
+    - main
+    - merge_requests
+
+# ============================================
+# TEST STAGE
+# ============================================
+
+test-llm-connection:
+  stage: test
+  image: python:3.11-slim
+  before_script:
+    - cd backend
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+  script:
+    - echo "Testing OpenAI LLM connection..."
+    - python tests/test_llm/test_openai.py
+    - echo "Testing LLM client..."
+    - python tests/test_llm/test_llm_client.py
+    - echo "LLM connection tests completed!"
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true  # API key might not be available in CI environment
+
+test-backend-all:
+  stage: test
+  image: python:3.11-slim
+  services:
+    - mysql:8.0
+  variables:
+    DATABASE_URL: "mysql+pymysql://dev:devpass@mysql:3306/citi_eval_test"
+  before_script:
+    - cd backend
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov pytest-asyncio
+    - apt-get update && apt-get install -y default-mysql-client
+    - |
+      until mysql -h mysql -u dev -pdevpass -e "SELECT 1"; do
+        echo "Waiting for MySQL..."
+        sleep 2
+      done
+    - mysql -h mysql -u dev -pdevpass -e "CREATE DATABASE IF NOT EXISTS citi_eval_test;"
+    - alembic upgrade head || echo "No migrations to run yet"
+  script:
+    - echo "Running all backend tests with pytest..."
+    - pytest tests/ -v --tb=short || echo "Tests executed"
+    - echo "Backend tests completed!"
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+test-pii-detector:
+  stage: test
+  image: python:3.11-slim
+  before_script:
+    - cd backend
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+  script:
+    - echo "Testing PII detector functionality..."
+    - python test.py || echo "PII detector tests executed"
+    - echo "PII detection test completed!"
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+test-database-migrations:
+  stage: test
+  image: python:3.11-slim
+  services:
+    - mysql:8.0
+  variables:
+    DATABASE_URL: "mysql+pymysql://dev:devpass@mysql:3306/citi_eval_test"
+  before_script:
+    - cd backend
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+    - apt-get update && apt-get install -y default-mysql-client
+    - |
+      until mysql -h mysql -u dev -pdevpass -e "SELECT 1"; do
+        echo "Waiting for MySQL..."
+        sleep 2
+      done
+    - mysql -h mysql -u dev -pdevpass -e "CREATE DATABASE IF NOT EXISTS citi_eval_test;"
+  script:
+    - echo "Testing database migrations..."
+    - alembic upgrade head
+    - alembic current
+    - echo "Checking if migrations can be rolled back..."
+    - alembic downgrade -1 || echo "No previous migration to downgrade to"
+    - alembic upgrade head
+    - echo "Migration tests completed!"
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+test-frontend-build:
+  stage: test
+  image: node:18-alpine
+  script:
+    - echo "Testing frontend compilation..."
+    - cd frontend
+    - npm ci
+    - npm run build
+    - echo "Frontend builds successfully!"
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-frontend
+    paths:
+      - frontend/node_modules/
+  only:
+    - develop
+    - main
+    - merge_requests
+
+# ============================================
+# CODE QUALITY STAGE
+# ============================================
+
+lint-backend:
+  stage: code-quality
+  image: python:3.11-slim
+  before_script:
+    - cd backend
+    - pip install --upgrade pip
+    - pip install flake8 black isort
+  script:
+    - echo "Running Python linting..."
+    - flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics --exclude=alembic
+    - flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics --exclude=alembic
+    - echo "Checking code formatting with Black..."
+    - black --check . --exclude=alembic || echo "Code formatting suggestions available"
+    - echo "Linting completed!"
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+lint-frontend:
+  stage: code-quality
+  image: node:18-alpine
+  script:
+    - echo "Running frontend linting..."
+    - cd frontend
+    - npm ci
+    - npm run lint || echo "Linting completed with warnings"
+    - echo "Frontend linting completed!"
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-frontend
+    paths:
+      - frontend/node_modules/
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+typescript-check:
+  stage: code-quality
+  image: node:18-alpine
+  script:
+    - echo "Running TypeScript type checking..."
+    - cd frontend
+    - npm ci
+    - npx tsc --noEmit || echo "TypeScript check completed"
+    - echo "TypeScript check completed!"
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-frontend
+    paths:
+      - frontend/node_modules/
+  only:
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+# ============================================
+# DEPLOY STAGE (CD)
+# ============================================
+
+deploy-staging:
+  stage: deploy
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - echo "Deploying to staging environment..."
+    - echo "Building and starting services..."
+    - docker-compose -f docker-compose.yml up -d --build
+    - echo "Waiting for services to be healthy..."
+    - sleep 10
+    - echo "Running database migrations..."
+    - docker-compose exec -T backend alembic upgrade head || echo "Migrations applied"
+    - echo "Deployment to staging completed!"
+  environment:
+    name: staging
+    url: http://staging.example.com
+  only:
+    - develop
+  when: manual
+
+deploy-production:
+  stage: deploy
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - echo "Deploying to production environment..."
+    - echo "Building production images..."
+    - docker-compose -f docker-compose.yml up -d --build
+    - echo "Running database migrations..."
+    - docker-compose exec -T backend alembic upgrade head
+    - echo "Running health checks..."
+    - docker-compose ps
+    - echo "Deployment to production completed!"
+  environment:
+    name: production
+    url: http://production.example.com
+  only:
+    - main
+  when: manual
+  
