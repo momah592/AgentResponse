@@ -1,6 +1,4 @@
-# Sprint 2 CI/CD Pipeline Configuration
-# Citi Agent Response Evaluation System
-# Group 27 - Software Engineering 2026
+# CI/CD Pipeline Configuration
 
 stages:
   - build
@@ -285,4 +283,3 @@ deploy-production:
   only:
     - main
   when: manual
-  
