@@ -1,0 +1,298 @@
+LLM Client Service Implementation – Backend Development
+
+Date: February 2026
+Developer: Fiach
+Branch: feature/llm-client-service
+
+Objective
+
+Create an LLM client service to abstract OpenAI API calls, providing a clean and reusable interface for text generation with retry logic, response parsing, logging, and timeout handling.
+
+Development Process
+Pre-Implementation: OpenAI API Key Validation & Environment Setup
+
+Before implementing the LLM client service, it was necessary to verify that the OpenAI API key was correctly configured and that API calls could be made successfully from the backend environment.
+
+Issue #1: OpenAI API Requests Not Working
+
+Context:
+Initial attempts to call the OpenAI API resulted in failures or no visible output. It was unclear whether the issue was related to the API key, environment variables, or incorrect client usage.
+
+Symptoms:
+
+Requests failing without clear error messages
+
+No confirmation that the API key was valid
+
+Difficulty distinguishing configuration errors from code issues
+
+Root Cause:
+
+The API key had not been explicitly tested in isolation.
+
+Errors were not being logged clearly.
+
+OpenAI client usage needed to be aligned with the current SDK patterns.
+
+Solution Implemented:
+
+Created a minimal standalone test script to validate the API key:
+
+Loaded the API key from environment variables
+
+Made a single test completion request
+
+Added explicit error handling and logging to surface API errors.
+
+Confirmed environment variable loading in the backend runtime.
+
+Result:
+
+API key was confirmed to be valid.
+
+OpenAI API calls succeeded in isolation.
+
+Clear error messages were available when requests failed.
+
+What I Learned:
+
+Always validate third-party API keys independently before integrating them into application logic.
+
+Silent failures often indicate missing error handling or incorrect client configuration.
+
+Isolated tests significantly reduce debugging time.
+
+LLM Client Service Implementation
+
+With the API key verified, the next step was to implement a reusable LLM client service.
+
+Step 1: Creating the LLM Client Service
+
+File Created:
+
+backend/app/services/llm/llm_client.py
+
+
+Purpose:
+The llm_client service abstracts all interactions with the OpenAI API, ensuring that the rest of the application never directly depends on OpenAI SDK details.
+
+Step 2: Implementing complete() Method
+
+Functionality:
+
+Accepts a list of messages or a prompt
+
+Sends a completion request to OpenAI
+
+Returns the generated response as a plain string
+
+Design Decision:
+Calling code should never receive raw OpenAI response objects. All parsing is handled inside the client.
+
+Step 3: Retry Logic
+
+Requirement:
+Retries up to 3 times on failure.
+
+Implementation:
+
+Wrapped API calls in a retry loop
+
+Logged each failed attempt with contextual error information
+
+Applied incremental backoff between retries
+
+Example Behavior:
+
+[LLM] Attempt 1 failed: model_not_found
+[LLM] Retrying in 1s...
+[LLM] Attempt 2 failed...
+[LLM] Retrying in 2s...
+[LLM] Attempt 3 failed...
+
+
+Result:
+Transient errors no longer immediately crash execution, improving resilience.
+
+Step 4: Timeout Handling
+
+Requirement:
+Timeout after 30 seconds.
+
+Implementation:
+
+Explicit timeout passed to OpenAI API calls
+
+Prevents hanging requests under network or service issues
+
+What I Learned:
+
+External API calls must always have timeouts.
+
+Hanging requests are harder to debug than explicit failures.
+
+Step 5: Response Parsing
+
+Enhancements Added:
+
+Plain-text response parsing via complete()
+
+Structured JSON parsing via complete_json()
+
+Validation to ensure JSON responses are actually valid JSON
+
+Benefit:
+Downstream services can safely consume structured data without manual parsing.
+
+Step 6: Logging for Debugging
+
+Logging Includes:
+
+Token usage
+
+Estimated cost
+
+Retry attempts
+
+Error messages
+
+Example Output:
+
+[LLM] Tokens: 107, Cost: $0.000040
+
+
+What I Learned:
+
+Logging usage and cost is essential when working with paid APIs.
+
+Debug logs make acceptance review and supervisor testing much easier.
+
+Testing the LLM Client
+Test File Created
+
+File:
+
+backend/test_llm_client.py
+
+Test 1: Simple Text Completion
+
+Test Case:
+
+response = llm_client.complete(messages)
+
+
+Result:
+
+Response: Hello! How can I assist you today?
+
+
+✅ Confirms complete() returns a string as required.
+
+Test 2: JSON Completion
+
+Test Case:
+
+response = llm_client.complete_json(messages)
+
+
+Result:
+
+Parsed JSON: {'sentiment': 'positive', 'score': 9, 'summary': 'The service and agent were both very good.'}
+
+
+✅ Confirms response parsing and JSON validation works correctly.
+
+Test 3: Retry & Error Handling
+
+Test Case:
+
+llm_client.complete(messages, model="invalid-model-name")
+
+
+Observed Behavior:
+
+[LLM] Attempt 1 failed: model_not_found
+[LLM] Retrying...
+[LLM] Attempt 3 failed...
+Caught error as expected: LLM call failed after 3 attempts
+
+
+✅ Confirms:
+
+Retry logic works
+
+Errors are logged
+
+Exception is raised after max retries
+
+Acceptance Criteria Review
+Acceptance Criteria	Status
+
+-llm_client.complete(prompt) returns string	
+-Retries up to 3 times on failure	
+-Timeout after 30 seconds	
+-Logs API calls for debugging	
+-Abstracts OpenAI API usage	
+
+Conclusion:
+The implemented llm_client fully satisfies the acceptance criteria.
+
+Files Modified / Created
+Python Files
+
+backend/app/services/llm/llm_client.py
+
+Core LLM client implementation
+
+Retry logic
+
+Timeout handling
+
+Response parsing
+
+Logging
+
+backend/test_llm_client.py
+
+Manual test script for validating functionality
+
+Covers success, JSON parsing, and failure scenarios
+
+README Changes Required
+Recommended Updates
+
+A small README update is needed to document the new service:
+
+Add Section:
+
+Environment variable setup for OPENAI_API_KEY
+
+Basic usage example of llm_client.complete()
+
+Optional note on cost logging and retries
+
+Reason:
+Without documentation, future developers or supervisors may not know how to configure or test the LLM functionality.
+
+What I Learned Overall
+
+Testing API keys early prevents wasted debugging time.
+
+Abstracting third-party APIs improves maintainability and testability.
+
+Retry logic and timeouts are essential for production-ready integrations.
+
+Logging usage and failures is critical when dealing with paid external services.
+
+Writing a small test script is often faster than debugging inside the full application.
+
+Current Status
+Completed 
+
+-OpenAI API key tested and validated
+-LLM client service implemented
+- Retry logic and timeout handling
+-Response parsing (text + JSON)
+-Logging for debugging and cost tracking
+-Manual tests covering success and failure cases
+

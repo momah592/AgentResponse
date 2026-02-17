@@ -1,3 +1,4 @@
+import os
 from openai import OpenAI
 from pydantic import BaseModel
 
@@ -19,8 +20,8 @@ def generalAnalysisGuardrail(filepath):
     f = open(filepath)
     user_input = f.read()
 
-
-    client = OpenAI()
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    client = OpenAI(api_key=api_key)
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -42,7 +43,7 @@ def generalAnalysisGuardrail(filepath):
         ],
     )
 
-    return response.choices[0].messages.content
+    return response.choices[0].message.content
 
 
 ##########################################################################################
@@ -55,8 +56,8 @@ def toneGuardrail(filepath):
     f = open(filepath)
     user_input = f.read()
 
-
-    client = OpenAI()
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    client = OpenAI(api_key=api_key)
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -79,7 +80,7 @@ def toneGuardrail(filepath):
         ],
     )
 
-    return response.choices[0].messages.content
+    return response.choices[0].message.content
 
 
 
@@ -93,8 +94,8 @@ def profanityGuardrail(filepath):
     f = open(filepath)
     user_input = f.read()
 
-
-    client = OpenAI()
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    client = OpenAI(api_key=api_key)
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -117,4 +118,4 @@ def profanityGuardrail(filepath):
         ],
     )
 
-    return response.choices[0].messages.content
+    return response.choices[0].message.content

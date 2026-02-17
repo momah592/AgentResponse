@@ -1,3 +1,4 @@
+import os
 from pydantic import BaseModel
 
 import guardRail as gr
@@ -12,9 +13,15 @@ class ReviewOutput(BaseModel):
 from dotenv import load_dotenv
 load_dotenv()
 
+# Get the directory where this script is located
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # Creates final text file that acts as output for the whole system. Takes in each guardrail anaylsis to combine
 # into final file and save results and metrics
 def createOutputFile(analysis0, analysis1, analysis2):
+    
+    output_dir = os.path.join(SCRIPT_DIR, "outputText")
+    os.makedirs(output_dir, exist_ok=True)
     
     finalText = f"""
 Analysis Of Call Centre Audio File:\n\n
@@ -22,16 +29,25 @@ General Review:\n {analysis0}\n
 Tone Review:\n {analysis1}\n
 Profanity Review:\n {analysis2}\n
                 """
-    with open("outputText/review.txt", "w") as file:
+    output_path = os.path.join(output_dir, "review.txt")
+    with open(output_path, "w") as file:
         file.write(finalText)
 
 
 # Full evaluate function. Takes in audio path and produces the analysis as a text file saved onto the machine
 def evaluate(audioPath):
 
+    # Normalize path separators (handles both Windows and Linux)
+    audioPath = audioPath.replace("\\", "/")
+
     # GET AUDIO TRANSCRIPTION
     scriptOfAudio = ts.speechToText(audioPath)
-    textPath = "script-Text/textOfConversation.txt"
+    
+    # Create script-Text in guardrails folder
+    script_dir = os.path.join(SCRIPT_DIR, "script-Text")
+    os.makedirs(script_dir, exist_ok=True)
+    textPath = os.path.join(script_dir, "textOfConversation.txt")
+    
     ts.createNewScriptFile(textPath, scriptOfAudio)
     ts.rawTextToAnnotatedScript(textPath)
 
