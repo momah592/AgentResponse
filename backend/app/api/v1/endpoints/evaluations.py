@@ -7,7 +7,36 @@ from typing import List
 
 router = APIRouter()
 
-@router.post("/evaluations", response_model=EvaluationResponse, status_code=201)
+@router.post(
+    "/evaluations",
+    response_model=EvaluationResponse,
+    status_code=201,
+    summary="Create a new evaluation",
+    description="Submit a call centre conversation for evaluation. Returns evaluation results including overall score, compliance status, and guardrail checks.",
+    responses={
+        201: {
+            "description": "Evaluation created successfully",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "id": "abc-123",
+                        "conversation_id": "conv-456",
+                        "overall_score": 8.5,
+                        "compliance_status": "PASSED",
+                        "guardrail_results": [
+                            {
+                                "guardrail_name": "PII Detection",
+                                "passed": True,
+                                "score": 10.0,
+                                "violation_details": None
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+)
 async def create_evaluation(
     conversation_input: ConversationInput,
     db: Session = Depends(get_db)
@@ -61,7 +90,12 @@ async def create_evaluation(
     
     return evaluation
 
-@router.get("/evaluations/{evaluation_id}", response_model=EvaluationResponse)
+@router.get(
+    "/evaluations/{evaluation_id}",
+    response_model=EvaluationResponse,
+    summary="Get evaluation by ID",
+    description="Retrieve a specific evaluation by its unique ID, including all guardrail results."
+)
 async def get_evaluation(
     evaluation_id: str,
     db: Session = Depends(get_db)
@@ -74,7 +108,12 @@ async def get_evaluation(
     
     return evaluation
 
-@router.get("/evaluations", response_model=List[EvaluationResponse])
+@router.get(
+    "/evaluations",
+    response_model=List[EvaluationResponse],
+    summary="List all evaluations",
+    description="Retrieve a paginated list of all evaluations. Use skip and limit parameters to control pagination."
+)
 async def list_evaluations(
     skip: int = 0,
     limit: int = 10,

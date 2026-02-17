@@ -10,6 +10,7 @@ Base.metadata.create_all(bind=engine)
 # Initialize FastAPI app
 app = FastAPI(
     title=settings.PROJECT_NAME,
+    description = "API for evaluating CitiBank call centre AI agent conversations against compliance guardrails",  
     version=settings.VERSION,
     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
     docs_url="/docs",  # Swagger UI
@@ -36,6 +37,6 @@ async def root():
         "docs": "/docs"
     }
 
-@app.get("/health")
+@app.get("/health", summary="Health check endpoint", description = "Check if the API is running.")
 async def health_check():
     return {"status": "healthy"}
