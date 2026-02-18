@@ -1,5 +1,3 @@
-# CI/CD Pipeline Configuration
-
 stages:
   - build
   - test
@@ -12,19 +10,16 @@ variables:
   MYSQL_USER: dev
   MYSQL_PASSWORD: devpass
 
-image: python:3.9
-
 # ============================================
 # BUILD STAGE
 # ============================================
 
 build-backend:
   stage: build
-  before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install -r backend/requirements.txt
   script:
+    - echo "Checking Python and pip availability..."
+    - python3 --version || python --version || echo "Python not found"
+    - pip3 --version || pip --version || echo "pip not found"
     - echo "Validating backend structure..."
     - cd backend
     - test -f Dockerfile && echo "✓ Dockerfile found" || echo "✗ Dockerfile not found"
@@ -39,7 +34,6 @@ build-backend:
 
 build-frontend:
   stage: build
-  image: node:14
   script:
     - echo "Building frontend..."
     - cd frontend
@@ -67,9 +61,7 @@ build-frontend:
 test-llm-connection:
   stage: test
   before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install -r backend/requirements.txt
+    - pip3 install -r backend/requirements.txt
   script:
     - echo "Testing OpenAI LLM connection..."
     - cd backend
@@ -86,9 +78,7 @@ test-llm-connection:
 test-pii-detector:
   stage: test
   before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install -r backend/requirements.txt
+    - pip3 install -r backend/requirements.txt
   script:
     - echo "Testing PII detector functionality..."
     - cd backend
@@ -105,15 +95,13 @@ test-pii-detector:
 test-backend-pytest:
   stage: test
   before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install -r backend/requirements.txt
-    - pip install pytest pytest-cov pytest-mock
+    - pip3 install -r backend/requirements.txt
+    - pip3 install pytest pytest-cov pytest-mock
   script:
     - echo "Running backend tests with pytest..."
     - cd backend
-    - python -m pytest --cov-report=html --cov=src .
-    - pytest --maxfail=1 --disable-warnings --tb=short --junitxml=reports/test-report.xml
+    - python3 -m pytest --cov-report=html --cov=src .
+    - python3 -m pytest --maxfail=1 --disable-warnings --tb=short --junitxml=reports/test-report.xml
     - mkdir -p reports
     - echo "✓ Backend pytest completed!"
   artifacts:
@@ -130,9 +118,7 @@ test-backend-pytest:
 test-alembic-check:
   stage: test
   before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install -r backend/requirements.txt
+    - pip3 install -r backend/requirements.txt
   script:
     - echo "Checking Alembic migrations..."
     - cd backend
@@ -149,7 +135,6 @@ test-alembic-check:
 
 test-frontend:
   stage: test
-  image: node:14
   script:
     - echo "Testing frontend..."
     - cd frontend
@@ -174,15 +159,13 @@ test-frontend:
 lint-backend:
   stage: code-quality
   before_script:
-    - python3 -m venv .venv
-    - source .venv/bin/activate
-    - pip install flake8 black
+    - pip3 install flake8 black
   script:
     - echo "Running Python linting..."
     - cd backend
-    - flake8 --exclude .venv,alembic --count --select=E9,F63,F7,F82 --show-source --statistics || echo "Flake8 critical errors checked"
-    - flake8 --exclude .venv,alembic --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || echo "Flake8 completed"
-    - black --check . --exclude=alembic || echo "Black formatting check completed"
+    - python3 -m flake8 --exclude=alembic --count --select=E9,F63,F7,F82 --show-source --statistics || echo "Flake8 critical errors checked"
+    - python3 -m flake8 --exclude=alembic --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || echo "Flake8 completed"
+    - python3 -m black --check . --exclude=alembic || echo "Black formatting check completed"
     - echo "✓ Backend linting completed!"
   only:
     - cicd_pipeline
@@ -193,7 +176,6 @@ lint-backend:
 
 lint-frontend:
   stage: code-quality
-  image: node:14
   script:
     - echo "Running frontend linting..."
     - cd frontend
