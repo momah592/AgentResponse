@@ -20,8 +20,6 @@ image: python:3.9
 
 build-backend:
   stage: build
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -41,8 +39,6 @@ build-backend:
 
 build-frontend:
   stage: build
-  tags:
-    - citi-eval
   image: node:14
   script:
     - echo "Building frontend..."
@@ -70,8 +66,6 @@ build-frontend:
 
 test-llm-connection:
   stage: test
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -91,8 +85,6 @@ test-llm-connection:
 
 test-pii-detector:
   stage: test
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -112,8 +104,6 @@ test-pii-detector:
 
 test-backend-pytest:
   stage: test
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -139,8 +129,6 @@ test-backend-pytest:
 
 test-alembic-check:
   stage: test
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -161,8 +149,6 @@ test-alembic-check:
 
 test-frontend:
   stage: test
-  tags:
-    - citi-eval
   image: node:14
   script:
     - echo "Testing frontend..."
@@ -187,8 +173,6 @@ test-frontend:
 
 lint-backend:
   stage: code-quality
-  tags:
-    - citi-eval
   before_script:
     - python3 -m venv .venv
     - source .venv/bin/activate
@@ -209,8 +193,6 @@ lint-backend:
 
 lint-frontend:
   stage: code-quality
-  tags:
-    - citi-eval
   image: node:14
   script:
     - echo "Running frontend linting..."
@@ -235,8 +217,6 @@ lint-frontend:
 
 code-structure-check:
   stage: code-quality
-  tags:
-    - citi-eval
   script:
     - echo "Checking project structure..."
     - echo "=== Backend Structure ==="
@@ -259,8 +239,6 @@ code-structure-check:
 
 deploy-staging:
   stage: deploy
-  tags:
-    - citi-eval
   script:
     - echo "Staging deployment simulation..."
     - echo "  1. Build Docker images"
@@ -277,8 +255,6 @@ deploy-staging:
 
 deploy-production:
   stage: deploy
-  tags:
-    - citi-eval
   script:
     - echo "Production deployment simulation..."
     - echo "  1. Build production Docker images"
