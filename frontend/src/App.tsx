@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import LoginForm from './components/LoginForm';
+import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
@@ -22,11 +23,17 @@ const mockEvaluation: EvaluationResponse = {
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isOnSignUp, setIsOnSignUp] = useState(false);
   const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = () => {
     setIsLoggedIn(true);
+  };
+
+  const handleSignUp = () => {
+    setIsLoggedIn(true);
+    setIsOnSignUp(false);
   };
 
   const handleFormSubmit = (data: ConversationData) => {
@@ -45,10 +52,22 @@ function App() {
     setEvaluationData(null);
   };
 
+  // Show login/signup if not logged in
   if (!isLoggedIn) {
-    return <LoginForm onLoginSuccess={handleLogin} />;
+    return isOnSignUp ? (
+      <SignUpForm 
+        onSignUpSuccess={handleSignUp}
+        onSwitchToLogin={() => setIsOnSignUp(false)}
+      />
+    ) : (
+      <LoginForm 
+        onLoginSuccess={handleLogin}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
+      />
+    );
   }
 
+  // Show main app after login
   return (
     <div className="min-h-screen bg-primary py-8">
       {!evaluationData ? (

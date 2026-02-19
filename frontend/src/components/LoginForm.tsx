@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 
-const LoginForm: React.FC<{ onLoginSuccess: () => void }> = ({ onLoginSuccess }) => {
+const LoginForm: React.FC<{ 
+  onLoginSuccess: () => void
+  onSwitchToSignUp?: () => void
+}> = ({ onLoginSuccess, onSwitchToSignUp }) => {
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -40,7 +43,7 @@ const LoginForm: React.FC<{ onLoginSuccess: () => void }> = ({ onLoginSuccess })
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-primary py-8 flex items-center justify-center p-4">
       <div className="max-w-md w-full mx-auto px-4">
         <div className="bg-white rounded-lg shadow-md p-8">
           {/* Header */}
@@ -123,12 +126,15 @@ const LoginForm: React.FC<{ onLoginSuccess: () => void }> = ({ onLoginSuccess })
           <div className="mt-6 text-center border-t border-gray-200 pt-6">
             <p className="text-gray-600 text-sm">
               Don't have an account?{' '}
-              <a 
-                href="#signup" 
+              <button 
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSwitchToSignUp?.();
+                }}
                 className="text-primary hover:text-primary-dark font-semibold transition-colors"
               >
                 Sign Up
-              </a>
+              </button>
             </p>
           </div>
         </div>
