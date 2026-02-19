@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import LoginForm from './components/LoginForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
 
-// Mock data allows you to see the UI without a backend response [cite: 1058-1060]
+// Mock data allows you to see the UI without a backend response
 const mockEvaluation: EvaluationResponse = {
   id: "550e8400-e29b-41d4-a716-446655440000",
   overall_score: 8.5,
@@ -20,8 +21,13 @@ const mockEvaluation: EvaluationResponse = {
 };
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+  };
 
   const handleFormSubmit = (data: ConversationData) => {
     console.log('Form submitted:', data);
@@ -38,6 +44,10 @@ function App() {
   const handleReset = () => {
     setEvaluationData(null);
   };
+
+  if (!isLoggedIn) {
+    return <LoginForm onLoginSuccess={handleLogin} />;
+  }
 
   return (
     <div className="min-h-screen bg-primary py-8">
