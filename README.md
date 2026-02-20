@@ -1,28 +1,23 @@
-# Citi Bank Agent Response QA System
-
 AI-powered system for evaluating call center agent responses using LLM-as-a-Judge.
 
-## Quick Setup
+Quick Setup
+Prerequisites
 
-### Prerequisites
+Docker Desktop (Download here: https://www.docker.com/products/docker-desktop/)
+Gitlab
+OpenAI API Key (Contact Team Architect)
 
-- Docker Desktop ([Download here](https://www.docker.com/products/docker-desktop/))
-- Git
-- OpenAI API Key (Contact Team Architect)
+**Prerequisites**
+the following commands only need to be executed once on a new repo clone
 
----
+# 1. Create environment file..
+Create a .env file in the root of the project( literally type .env into te name of the file) and copy the following content into the file
+ (don't copy backtics or 'bash' i.e. ```bash)
 
-## Initial Setup (One-Time)
-
-### 1. Create environment file
-
-Create a `.env` file in the root of the project (literally type `.env` as the filename) and copy the following content into the file (don't copy backticks or `bash`):
-
-**Warning!** If you already have a `.env` file, this will overwrite its content.
-
+Warning! If you already have a .env file made, this will write over the content of the file
 ```bash
 # OpenAI Configuration
-OPENAI_API_KEY=<will need to get actual key off technical architect>
+OPENAI_API_KEY= <will need to get actual key off technical architect>
 
 # MySQL Configuration
 MYSQL_ROOT_PASSWORD=rootpass
@@ -33,40 +28,33 @@ MYSQL_PASSWORD=devpass
 # Backend Configuration
 DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
 ```
+NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
 
-**NEVER COMMIT YOUR .env FILE!** It has been added to `.gitignore` (it won't be added to commit when you do `git add .`). Do not alter the `.gitignore` file unless you get approval to do so.
-
-### 2. Start everything in terminal
-
+# 2. Start everything in termainal 
 ```bash
 docker-compose up -d
 ```
 
 This will download a lot of dependencies the first time so it might take a while.
 
-### 3. Initialize database
-
-```bash
+# 3. Initialize database 
+````bash
 docker-compose exec backend alembic upgrade head
-```
-
+````
 This applies the database schema to MySQL.
 
-### 4. Verify Setup
+# Verify Setup
 
-**Access Points:**
-- Frontend: http://localhost:3000
-- Backend: http://localhost:8000
-- API Docs: http://localhost:8000/docs
-- MySQL: Port 3306
+Frontend: http://localhost:3000
+Backend:  http://localhost:8000   
+API Docs: http://localhost:8000/docs
 
-**Test OpenAI connection:**
-```bash
+# 4. Test OpenAI connection
+````bash
 docker-compose exec backend python tests/test_llm/test_openai.py
-```
+````
+# Expected: 
 
-**Expected output:**
-```
 API key loaded? Yes
 Responses API Success!
 API connection successful!
@@ -74,23 +62,25 @@ Chat Completion Success!
 Response: API connection successful!
 Tokens used: 32
 Cost: $0.000005
-```
 
----
 
-## Daily Usage
+# What's Included
 
-The following commands will need to be executed to setup the environment every time you want to start up the repo.
+http://localhost:3000     → React Frontend
+http://localhost:8000     → FastAPI Backend (not setup yet)
+http://localhost:8000/docs → Interactive API Documentation
+Port 3306                 → MySQL Database (not setup yet)
 
-### Start services
+**Daily Usage**
+The following commands will need to be given to setup the environment everytime you want to start up the repo
+
+# Start services
 ```bash
 docker-compose up -d
 ```
+# After Git Pull (Important!)
 
-### After Git Pull (Important!)
-
-**Always run migrations after starting a new branch:**
-
+**Always run migrations after pulling new code:**
 ```bash
 # 1. Pull latest changes
 git pull origin develop
@@ -107,56 +97,24 @@ docker-compose restart backend
 
 **Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
 
-### View logs
+# View logs
 ```bash
 docker-compose logs -f backend
-```
 
-### Stop services
-```bash
+# Stop services
 docker-compose down
-```
 
-### Restart after code changes
-```bash
+# Restart after code changes
 docker-compose restart backend
 ```
 
-### Rebuild docker if requirements.txt or Dockerfile modified
-```bash
-docker-compose up -d --build
-```
----
+**Issues**
+Issues someone might face (feel free to expand if you come across new problems)
 
-## Audio Evaluation Feature
 
-### Run Audio Evaluation
+**Key Commands**
 
-To evaluate audio files using the Whisper transcription and LLM evaluation:
-
-```bash
-# Run evaluation script
-docker-compose exec backend python app/services/evaluation/guardrails/evaluate.py
-```
-
-You'll be prompted to enter an audio file path:
-```
-Audio Path: /path/to/your/audio/file.wav
-```
-### example paths
-```
-app/services/evaluation/guardrails/script-Audio/hello.mp3
-app/services/evaluation/guardrails/script-Audio/script.mp3
-app/services/evaluation/guardrails/script-Audio/summation.mp3
-```
-
-**The evaluation results will be saved to `review.txt` in outputText the guardrails (backend/app/services/evaluation/guardrails/outputText) directory.**
-
-**Supported audio formats:** WAV, MP3, M4A
-
-## Key Commands
-
-### Access backend shell
+# Access backend shell
 ```bash
 docker-compose exec backend bash
 ```
@@ -176,36 +134,23 @@ docker-compose exec backend alembic upgrade head
 docker-compose exec backend alembic downgrade -1
 ```
 
-### Access MySQL
+# Access MySQL
 ```bash
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval
 
 # Verify tables exist
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
-```
 
-### Run tests
-```bash
+# Run tests
 docker-compose exec backend pytest
 ```
 
----
+Tech Stack
 
-## Tech Stack
+Backend: FastAPI + Python 3.11 + SQLAlchemy
+Frontend: React 18 + TypeScript + Tailwind CSS
+Database: MySQL 8.0
+LLM: OpenAI GPT-4o-mini
+Container: Docker + Docker Compose
 
-- **Backend:** FastAPI + Python 3.11 + SQLAlchemy
-- **Frontend:** React 18 + TypeScript + Tailwind CSS
-- **Database:** MySQL 8.0
-- **LLM:** OpenAI GPT-4o-mini + Whisper (for audio transcription)
-- **Container:** Docker + Docker Compose
 
----
-
-## Common Issues
-
-Issues someone might face (feel free to expand if you come across new problems)
-
-### Audio Processing Issues
-- Ensure audio file path is correct and accessible within the Docker container
-- Audio files should be in WAV, MP3, or M4A format
-- FFmpeg is pre-installed in the Docker container for audio processing

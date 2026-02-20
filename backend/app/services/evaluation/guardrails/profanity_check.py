@@ -1,4 +1,3 @@
-# backend/app/services/evaluation/guardrails/profanity_check.py
 
 """
 Profanity Check Guardrail - STUB (OPTIONAL for MVP)
