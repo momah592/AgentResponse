@@ -1,68 +1,72 @@
-import sys
-from pathlib import Path
+# backend/tests/test_llm_client.py
 
-# Ensure backend is on PYTHONPATH
-ROOT_DIR = Path(__file__).resolve().parents[2]  # Changed: go up 2 levels to be in backend folder
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-print("Testing LLM Client...\n")
-
-# Import AFTER path setup - Changed to absolute import
+import pytest
+import asyncio
 from app.services.llm.llm_client import LLMClient
 
 
-def run_tests():
-    llm_client = LLMClient()
-   
-    # Test 1: Simple completion
-    print("Test 1: Simple text completion")
-
+@pytest.mark.asyncio
+async def test_llm_client_basic():
+    """Test basic LLM client functionality."""
+    
+    client = LLMClient(model="gpt-4o-mini")
+    
     messages = [
         {"role": "system", "content": "You are a helpful assistant."},
-        {"role": "user", "content": "Say hello!"}
+        {"role": "user", "content": "Say hello in JSON format with a 'message' field."}
     ]
+    
+    response = await client.complete(messages, force_json=True)
+    
+    assert response is not None
+    assert len(response) > 0
+    print(f"Response: {response}")
 
-    response = llm_client.complete(messages)
-    print(f"Response: {response}\n")
 
-
-    # Test 2: JSON completion
-
-    print("Test 2: JSON completion")
-
+@pytest.mark.asyncio
+async def test_llm_client_json():
+    """Test JSON parsing."""
+    
+    client = LLMClient()
+    
     messages = [
-        {"role": "system", "content": "You are a data analyzer."},
-        {"role": "user", "content": (
-            "Analyze this text:\n"
-            "\"The service was excellent and the agent was very helpful.\"\n\n"
-            "Return JSON with:\n"
-            "{\n"
-            "  \"sentiment\": \"positive/negative/neutral\",\n"
-            "  \"score\": 0-10,\n"
-            "  \"summary\": \"brief summary\"\n"
-            "}"
-        )}
+        {"role": "system", "content": "Respond in JSON."},
+        {"role": "user", "content": "Return JSON with 'test': true"}
     ]
+    
+    result = await client.complete_json(messages)
+    
+    assert isinstance(result, dict)
+    assert "test" in result
+    print(f"Parsed JSON: {result}")
 
-    response = llm_client.complete_json(messages)
-    print(f"Parsed JSON: {response}\n")
 
-
-    # Test 3: Error handling
-    print("Test 3: Error handling (invalid model)")
-
-    try:
-        llm_client.complete(
-            [{"role": "user", "content": "test"}],
-            model="invalid-model-name"
-        )
-        raise AssertionError("Expected error was not raised")
-    except Exception as e:
-        print(f"Caught error as expected: {e}\n")
-
-    print("All LLM client tests passed!")
+@pytest.mark.asyncio
+async def test_parallel_calls():
+    """Test that multiple calls can run in parallel."""
+    
+    client = LLMClient()
+    
+    messages = [
+        {"role": "user", "content": "Return JSON: {'number': 1}"}
+    ]
+    
+    # Run 3 calls in parallel
+    tasks = [
+        client.complete_json(messages),
+        client.complete_json(messages),
+        client.complete_json(messages)
+    ]
+    
+    results = await asyncio.gather(*tasks)
+    
+    assert len(results) == 3
+    assert all(isinstance(r, dict) for r in results)
+    print("✓ Parallel execution works!")
 
 
 if __name__ == "__main__":
-    run_tests()
+    # Run tests
+    asyncio.run(test_llm_client_basic())
+    asyncio.run(test_llm_client_json())
+    asyncio.run(test_parallel_calls())
