@@ -1,4 +1,4 @@
-from backend.app.services.evaluation.guardrails.pii_detector import redact_file
+from backend.app.services.evaluation.guardrails.pii_redactor import redact_file
 
 transcript = redact_file(
     "big_test_transcript.txt", 

@@ -1,0 +1,210 @@
+**Branch:** `aiConversing-1.10-docker-integration`  
+**Date:** February 20, 2026  
+**Developer:** Fiachra  
+**Objective:** Established complete MVP architecture for LLM evaluation system with 5 guardrails, async orchestrator, and proper error handling. Integrated teammate's PII redactor code into the evaluation pipeline.
+
+1. Architecture Decisions
+Prompt Engineering Over Fine-Tuning (For MVP)
+
+Decision: Use base gpt-4o-mini with prompts instead of fine-tuned model
+Rationale:
+
+Fine-tuning costs 2x more ($0.30 vs $0.15 per 1M tokens)
+Need baseline accuracy first before justifying cost increase
+Faster iteration during development
+
+
+Action Item: Team to compare base vs fine-tuned performance in Phase 2
+
+Function-Based Architecture
+
+Decision: Use simple function-based guardrails, not abstract base classes
+Rationale: Simpler for 12-week timeline, easier for team to learn
+Structure: Each guardrail has generate_X_prompt(conversation: str) -> list
+
+PII Architecture: Evaluation vs Redaction Separation
+
+Decision: Separate PII evaluation (scoring) from redaction (storage)
+Flow:
+
+  1. Transcribe → raw transcript with PII
+  2. Evaluate → detect PII and judge severity (scores conversation)
+  3. Redact → clean PII before database storage
+  4. Store → only redacted version in MySQL
+
+Rationale:
+
+Guardrail needs to see actual PII to score agent performance
+Database should never store raw PII (GDPR/privacy compliance)
+Backend calls detect_and_redact() separately before db.add()
+
+
+
+
+2. Files Created/Updated
+LLM Client (llm_client.py)
+Status: Updated to async
+
+Changed from synchronous to AsyncOpenAI for parallel execution
+Added force_json parameter to ensure structured responses
+Implemented retry logic with exponential backoff
+Added model parameter to constructor
+Removed singleton pattern for better testability
+
+Orchestrator (orchestrator.py)
+Status: Complete with 5 guardrails
+
+Runs 5 guardrails in parallel using asyncio.gather()
+Weights: PII (35%), Accuracy (25%), Completeness (20%), Tone (10%), Profanity (10%)
+Robust error handling: continues evaluation even if individual guardrails fail
+Tracks failed guardrails in metadata
+Compliance checking with auto-fail on critical violations
+
+Guardrails Package (guardrails/)
+Completeness Check (completeness_check.py)
+
+Status: Full implementation
+Evaluates if agent fully addressed customer's question
+6 comprehensive test cases
+Scores: 10 (complete), 7-9 (mostly complete), 4-6 (incomplete), 0-3 (very incomplete)
+
+PII Detection (pii_detection.py)
+
+Status: Minimal stub using teammate's code
+Wraps pii_redactor.py functions (extract_regex_pii, contains_llm_pii)
+Severity classification:
+
+HIGH: passwords, SSN, account numbers → score 0, auto-fail
+MEDIUM: email, phone → score 4, fail
+LOW: partial info → score 7, warning
+NONE: last 4 digits → score 10, pass
+
+
+Main function: evaluate_pii_directly(conversation) for orchestrator
+
+PII Redactor (pii_redactor.py)
+
+Status: Fixed bugs in teammate's code
+Fixed line 73: client.responses.create → client.chat.completions.create
+Fixed line 74: input= → messages=
+Fixed line 84: response.output_text → response.choices[0].message.content
+Hybrid regex + LLM detection for emails and phone numbers
+Used by backend to clean transcripts before database storage
+
+Tone Analysis (tone_analysis.py)
+
+Status: Minimal stub
+TODO: Implement professional vs unprofessional tone criteria
+
+Accuracy Check (accuracy_check.py)
+
+Status: Minimal stub
+TODO: Implement accuracy verification logic
+
+Profanity Check (profanity_check.py)
+
+Status: Minimal stub (bonus guardrail)
+TODO: Implement profanity detection
+Note: Agent profanity = auto-fail, customer profanity = noted but not auto-fail
+
+
+3. Key Technical Details
+Parallel Execution
+python# Runs all guardrails simultaneously (3-5 seconds instead of 12+ seconds)
+tasks = [pii_task, tone_task, completeness_task, accuracy_task, profanity_task]
+results = await asyncio.gather(*tasks, return_exceptions=True)
+Error Handling
+
+Uses return_exceptions=True in asyncio.gather()
+Failed guardrails return standardized error results with score 0
+Evaluation continues even if individual guardrails fail
+Tracks which guardrails failed in metadata.failed_guardrails
+
+Compliance Logic
+python# Critical auto-fail conditions:
+- PII severity == "high" → "FAILED - Critical PII Violation"
+- Accuracy score < 3 → "FAILED - Critical Accuracy Issue"  
+- Profanity speaker == "agent" AND severity == "high" → "FAILED - Agent Used Profanity"
+```
+
+## 4. Integration Points
+
+### For Backend Team
+- Orchestrator expects: `orchestrator = EvaluationOrchestrator(llm_client)`
+- Call: `result = await orchestrator.evaluate(conversation)`
+- Returns: Complete evaluation with scores, compliance status, and guardrail results
+- Backend must call `detect_and_redact(transcript)` before saving to database
+
+### For Frontend Team
+- Receives redacted transcript with `[email]`, `[phone]` placeholders
+- Shows overall score, compliance status, and individual guardrail scores
+- Displays transcription quality metadata (confidence, warnings)
+
+---
+
+## 5. File Structure
+```
+backend/app/services/
+├── llm/
+│   └── llm_client.py (async, updated)
+└── evaluation/
+    ├── orchestrator.py (complete, 5 guardrails)
+    └── guardrails/
+        ├── __init__.py (imports all guardrails)
+        ├── transcribe.py (complete, from teammate)
+        ├── pii_redactor.py (complete, bugs fixed)
+        ├── pii_detection.py (minimal stub, uses pii_redactor)
+        ├── completeness_check.py (full implementation)
+        ├── tone_analysis.py (minimal stub)
+        ├── accuracy_check.py (minimal stub)
+        └── profanity_check.py (minimal stub)
+
+6. Outstanding Work
+Phase 1 Completion (Week 2-3)
+
+Implement tone_analysis.py (1-2 days)
+Implement accuracy_check.py (1-2 days)
+Implement profanity_check.py (optional, 1 day)
+Run validation on test conversations
+Integrate with backend API endpoints
+
+Phase 2 (Week 5-8)
+
+Compare base vs fine-tuned model performance
+Add efficiency metrics (conciseness, clarity, relevance)
+Implement caching (Redis) for cost optimization
+Enhanced transcription with confidence scores
+Performance monitoring
+
+
+7. Testing Commands
+bash# Test orchestrator locally (no Docker)
+cd backend
+python tests/test_llm/test_orchestrator.py
+
+# Test in Docker (if needed for transcription)
+docker-compose restart backend
+docker-compose exec backend python tests/test_llm/test_orchestrator.py
+
+
+8. Cost Estimates
+
+MVP testing (50-100 conversations): ~$5
+Phase 2 (500 conversations): ~$15
+Production (1000 conversations/month): ~$30-40/month with caching
+
+
+9. Team Communication
+Decisions Made
+
+Keep fine-tuned model work for Phase 2 comparison
+Use PII redactor for both detection and storage privacy
+Profanity check added as 5th guardrail (good addition from original work)
+
+Next Steps
+
+Backend team: Integrate orchestrator into /api/v1/calls/upload endpoint
+LLM team: Complete remaining guardrail stubs 
+
+
+Status: Orchestrator architecture complete and testable. 3 of 5 guardrails need implementation.
