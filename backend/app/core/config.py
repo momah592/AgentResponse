@@ -1,32 +1,19 @@
-import os
 from functools import lru_cache
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # MySQL Database
-    DATABASE_URL: str            
-    OPENAI_API_KEY: str         # passed to backend
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Derived database URL
-    @property
-    def DATABASE_URL(self) -> str:
-        return f"mysql+pymysql://{self.MYSQL_USER}:{self.MYSQL_PASSWORD}@localhost:3306/{self.MYSQL_DATABASE}"
+    DATABASE_URL: str
+    OPENAI_API_KEY: str = (
+        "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"
+    )
+    ENVIRONMENT: str = "development"
 
-    # OpenAI
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-
-    # Environment
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-
-    # FastAPI
     PROJECT_NAME: str = "Citi Evaluation API"
     VERSION: str = "1.0.0"
     API_V1_PREFIX: str = "/api/v1"
-
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
 
 
 @lru_cache()
