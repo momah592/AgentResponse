@@ -1,0 +1,29 @@
+Agent: Good morning, thank you for calling Horizon Bank. My name is Sarah. How may I help you today?
+
+Customer: Good morning. Im calling to query a charge on my account that I dont recognize.
+
+Agent: I can help with that. Before we proceed, Ill need to complete a brief security check. Could you please confirm your full name and date of birth?
+
+Customer: Yes. My name is Daniel Morris, and my date of birth is 14 June 1985.
+
+Agent: Thank you, Mr. Morris. For the final verification step, could you confirm the first line of your address?
+
+Customer: Its 18 Willow Crescent.
+
+Agent: Perfect, thank you for confirming. I can now access your account. You mentioned an unfamiliar chargecould you tell me the amount and date of the transaction?
+
+Customer: Its a charge for 72.50 from yesterday, listed as Online Services Ltd.
+
+Agent: I see that transaction on your account. This charge was made using your debit card for a subscription renewal that was set up three months ago. Does that sound familiar?
+
+Customer: Ah, yesthat would be for a software service I use. I didnt realize it was renewing automatically.
+
+Agent: Thats understandable. The charge is valid, but I can help you place a reminder for future renewals if youd like.
+
+Customer: Yes, that would be helpful. Thank you.
+
+Agent: Ive set that up for you. Is there anything else I can assist you with today?
+
+Customer: No, that covers everything. Thank you for your help.
+
+Agent: Youre very welcome, Mr. Morris. Thank you for calling Horizon Bank. Enjoy the rest of your day.
