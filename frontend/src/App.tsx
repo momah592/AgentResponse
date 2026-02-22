@@ -5,7 +5,7 @@ import ConversationForm, { ConversationData } from './components/ConversationFor
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
 
-// Mock data allows you to see the UI without a backend response
+
 const mockEvaluation: EvaluationResponse = {
   id: "550e8400-e29b-41d4-a716-446655440000",
   overall_score: 8.5,
