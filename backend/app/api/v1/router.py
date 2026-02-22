@@ -1,24 +1,28 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import analytics, calls, evaluations, guardrails
 
 api_router = APIRouter()
 
-api_router.include_router(
-    evaluations.router,
-    tags=["evaluations"]
-)
+# Import and include routers (only if they exist)
+try:
+    from app.api.v1.endpoints import evaluations
+    api_router.include_router(evaluations.router, tags=["evaluations"])
+except ImportError:
+    pass
 
-api_router.include_router(
-    guardrails.router,
-    tags=["guardrails"]
-)
+try:
+    from app.api.v1.endpoints import guardrails
+    api_router.include_router(guardrails.router, tags=["guardrails"])
+except ImportError:
+    pass
 
-api_router.include_router(
-    calls.router,
-    tags=["calls"]
-)
+try:
+    from app.api.v1.endpoints import calls
+    api_router.include_router(calls.router, tags=["calls"])
+except ImportError:
+    pass
 
-api_router.include_router(
-    analytics.router,
-    tags=["analytics"]
-)
+try:
+    from app.api.v1.endpoints import analytics
+    api_router.include_router(analytics.router, tags=["analytics"])
+except ImportError:
+    pass

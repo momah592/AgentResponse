@@ -57,7 +57,7 @@ Status: Complete with 5 guardrails
 Runs 5 guardrails in parallel using asyncio.gather()
 Weights: PII (35%), Accuracy (25%), Completeness (20%), Tone (10%), Profanity (10%)
 Robust error handling: continues evaluation even if individual guardrails fail
-Tracks failed guardrails in metadata
+Tracks failed guardrails in conversation_metadata
 Compliance checking with auto-fail on critical violations
 
 Guardrails Package (guardrails/)
@@ -118,7 +118,7 @@ Error Handling
 Uses return_exceptions=True in asyncio.gather()
 Failed guardrails return standardized error results with score 0
 Evaluation continues even if individual guardrails fail
-Tracks which guardrails failed in metadata.failed_guardrails
+Tracks which guardrails failed in conversation_metadata.failed_guardrails
 
 Compliance Logic
 python# Critical auto-fail conditions:
@@ -138,7 +138,7 @@ python# Critical auto-fail conditions:
 ### For Frontend Team
 - Receives redacted transcript with `[email]`, `[phone]` placeholders
 - Shows overall score, compliance status, and individual guardrail scores
-- Displays transcription quality metadata (confidence, warnings)
+- Displays transcription quality conversation_metadata (confidence, warnings)
 
 ---
 

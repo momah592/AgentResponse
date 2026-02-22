@@ -42,7 +42,7 @@ python# 4 Core Tables Implemented:
 
 1. conversations
    - Stores agent-customer interaction data
-   - Fields: id, agent_id, customer_query, agent_response, timestamp, metadata
+   - Fields: id, agent_id, customer_query, agent_response, timestamp, conversation_metadata
    - Indexes: agent_id, timestamp
    
 2. evaluations
@@ -84,8 +84,8 @@ def get_url():
     return os.getenv("DATABASE_URL", 
                      "mysql+pymysql://dev:devpass@mysql:3306/citi_eval")
 
-# Set target metadata for auto-generation
-target_metadata = Base.metadata
+# Set target conversation_metadata for auto-generation
+target_conversation_metadata = Base.conversation_metadata
 
 **Migration Workflow Established:**
 1. Developer modifies `database_models.py`
@@ -517,7 +517,7 @@ sqlmysql> DESCRIBE conversations;
 | customer_query | text          | NO   |     | NULL    |       |
 | agent_response | text          | NO   |     | NULL    |       |
 | timestamp      | datetime      | NO   | MUL | NULL    |       |
-| metadata       | json          | YES  |     | NULL    |       |
+| conversation_metadata       | json          | YES  |     | NULL    |       |
 | created_at     | datetime      | YES  |     | NULL    |       |
 +----------------+---------------+------+-----+---------+-------+
 
@@ -529,7 +529,7 @@ mysql> DESCRIBE evaluations;
 | conversation_id     | varchar(36)   | NO   | MUL | NULL    |       |
 | overall_score       | decimal(5,2)  | YES  |     | NULL    |       |
 | compliance_status   | varchar(20)   | YES  |     | NULL    |       |
-| evaluation_metadata | json          | YES  |     | NULL    |       |
+| evaluation_conversation_metadata | json          | YES  |     | NULL    |       |
 | evaluated_at        | datetime      | YES  |     | NULL    |       |
 +---------------------+---------------+------+-----+---------+-------+
 

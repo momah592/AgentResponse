@@ -58,7 +58,7 @@ Agent: Great! Have a wonderful day.
             print(f"  {status} {name}: {score}/10")
         
         print(f"\nWeights Used:")
-        for name, weight in result['metadata']['weights_used'].items():
+        for name, weight in result['conversation_metadata']['weights_used'].items():
             print(f"  {name}: {weight*100}%")
         
         print("\n✓ TEST PASSED - Orchestrator works!")

@@ -3,7 +3,7 @@ import { EvaluationResponse } from '../types';
 
 // Create axios instance with base URL
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000',
+  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1',  // ← CHANGED: Added /api/v1
 });
 
 // Input interface for creating evaluations
@@ -23,7 +23,7 @@ export const createEvaluation = async (
     formData.append('audio_file', conversation.audio_file);
 
     const response = await api.post<EvaluationResponse>(
-      '/api/v1/evaluations',
+      '/calls/upload',  // ← CHANGED: Removed /api/v1
       formData,
       {
         headers: {

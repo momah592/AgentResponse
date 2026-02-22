@@ -67,9 +67,9 @@ Cost: $0.000005
 # What's Included
 
 http://localhost:3000     → React Frontend
-http://localhost:8000     → FastAPI Backend (not setup yet)
+http://localhost:8000     → FastAPI Backend 
 http://localhost:8000/docs → Interactive API Documentation
-Port 3306                 → MySQL Database (not setup yet)
+Port 3306                 → MySQL Database 
 
 **Daily Usage**
 The following commands will need to be given to setup the environment everytime you want to start up the repo
@@ -145,9 +145,52 @@ docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
 docker-compose exec backend pytest
 ```
 
-Tech Stack
+# Verify Database Contents
+Check that data is being saved correctly:
+```bash
+# Connect to MySQL
+docker exec -it citi_mysql mysql -udev -pdevpass citi_eval
 
-Backend: FastAPI + Python 3.11 + SQLAlchemy
+# View recent conversations
+SELECT id, agent_id, timestamp FROM conversations ORDER BY created_at DESC LIMIT 5;
+
+# View evaluations
+SELECT id, overall_score, compliance_status FROM evaluations ORDER BY created_at DESC LIMIT 5;
+
+# View guardrail results
+SELECT guardrail_name, passed, score FROM guardrail_results ORDER BY created_at DESC LIMIT 10;
+
+# Exit MySQL
+exit
+```
+
+**Tests**
+
+## Integration Test (Full Pipeline)
+Tests the complete flow: Audio → Transcription → Evaluation → Database
+```bash
+docker-compose exec backend python tests/test_integration.py
+```
+
+Expected output: Full pipeline test showing LLM evaluation and database save.
+
+## Guardrail Tests
+Tests individual guardrail implementations:
+```bash
+# Test completeness guardrail (6 test cases)
+docker-compose exec backend pytest tests/test_llm/test_completeness.py -v
+
+# View detailed AI responses
+docker-compose exec backend pytest tests/test_llm/test_completeness.py -v -s
+```
+
+Expected: 6 passed tests covering complete, incomplete, and partial responses.
+
+
+
+# Tech Stack
+
+Backend: FastAPI + Python 3.11 + SQLAlchemy + Alembic
 Frontend: React 18 + TypeScript + Tailwind CSS
 Database: MySQL 8.0
 LLM: OpenAI GPT-4o-mini
