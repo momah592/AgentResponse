@@ -108,7 +108,7 @@ class EvaluationOrchestrator:
                 "accuracy": accuracy,
                 "profanity_check": profanity  # ← NEW
             },
-            "metadata": {
+            "conversation_metadata": {
                 "weights_used": self.weights,
                 "model": self.llm.model,
                 "failed_guardrails": self._get_failed_guardrails(

@@ -1,27 +1,58 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 from datetime import datetime
-from enum import Enum
+
+
+# ACTIVE SCHEMAS (Currently Used)
+
+class GuardrailResultSchema(BaseModel):
+    """Schema for individual guardrail evaluation result"""
+    passed: bool
+    score: float
+    severity: str
+    reason: str
+    pii_found: Optional[list] = None
+    missing_elements: Optional[list] = None
+    violation_details: Optional[Dict[str, Any]] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class ProcessingTimeSchema(BaseModel):
+    """Schema for processing time breakdown"""
+    transcription: float
+    evaluation: float
+    redaction: float
+    total: float
+
+
+class CallEvaluationResponse(BaseModel):
+    """Response schema for POST /api/v1/calls/upload endpoint"""
+    id: str
+    conversation_id: str
+    transcript: str
+    overall_score: float
+    compliance_status: str
+    guardrails: Dict[str, GuardrailResultSchema]
+    evaluated_at: str
+    processing_time: ProcessingTimeSchema
+    
+    class Config:
+        from_attributes = True
+
+
+"""
+FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
 
 class ComplianceStatus(str, Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
 
-# Request schemas
 class ConversationInput(BaseModel):
     agent_id: str = Field(..., min_length=1, max_length=50)
     customer_query: str = Field(..., min_length=1)
     agent_response: str = Field(..., min_length=1)
-
-# Response schemas
-class GuardrailResultSchema(BaseModel):
-    name: str
-    passed: bool
-    score: Optional[float] = None
-    violation_details: Optional[Dict[str, Any]] = None
-    
-    class Config:
-        from_attributes = True
 
 class ConversationSchema(BaseModel):
     id: str
@@ -38,9 +69,10 @@ class EvaluationResponse(BaseModel):
     conversation_id: str
     conversation: ConversationSchema
     overall_score: float
-    compliance_status: ComplianceStatus
-    guardrail_results: List[GuardrailResultSchema]
+    compliance_status: str
+    guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
     
     class Config:
         from_attributes = True
+"""
