@@ -9,8 +9,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 # Import your models
-from app.models.database_models import Base
-from app.core.config import settings
+from app.core.database import Base
+from app.models import database_models
 
 # this is the Alembic Config object
 config = context.config
@@ -22,9 +22,11 @@ if config.config_file_name is not None:
 # Set target metadata
 target_metadata = Base.metadata
 
+
 # Get database URL from environment
 def get_url():
     return os.getenv("DATABASE_URL", "mysql+pymysql://dev:devpass@mysql:3306/citi_eval")
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
@@ -39,11 +41,12 @@ def run_migrations_offline() -> None:
     with context.begin_transaction():
         context.run_migrations()
 
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     configuration = config.get_section(config.config_ini_section)
     configuration["sqlalchemy.url"] = get_url()
-    
+
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",
@@ -51,13 +54,11 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()
+
 
 if context.is_offline_mode():
     run_migrations_offline()
