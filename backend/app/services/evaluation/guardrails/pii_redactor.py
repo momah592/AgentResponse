@@ -1,3 +1,4 @@
+import os
 import re
 from dataclasses import dataclass
 from dotenv import load_dotenv
@@ -57,10 +58,11 @@ def extract_regex_pii(transcription):
     return detected
 
 def contains_llm_pii(transcription):
-    client = OpenAI()
-    response = client.responses.create(  
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    client = OpenAI(api_key=api_key)
+    response = client.chat.completions.create(  # ← FIXED: was client.responses.create
         model="gpt-4o-mini",
-        input =[  
+        messages=[  # ← FIXED: was input=
             {
                 "role": "system",
                 "content": (
@@ -75,7 +77,7 @@ def contains_llm_pii(transcription):
         ],
     )
     
-    output = response.output_text.strip()
+    output = response.choices[0].message.content.strip()  # ← FIXED: was response.output_text.strip()
     
     if output.upper() == "NONE":
         return []

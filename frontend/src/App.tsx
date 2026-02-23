@@ -1,44 +1,68 @@
 import React, { useState } from 'react';
+import LoginForm from './components/LoginForm';
+import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
+import { createEvaluation } from './services/api';
 
-// Mock data allows you to see the UI without a backend response [cite: 1058-1060]
-const mockEvaluation: EvaluationResponse = {
-  id: "550e8400-e29b-41d4-a716-446655440000",
-  overall_score: 8.5,
-  compliance_status: 'PASSED',
-  guardrails: [
-    { name: "PII Detection", passed: true, details: "No sensitive data found" },
-    { name: "Tone Analysis", passed: true, details: "Professional and empathetic" },
-    { name: "Completeness", passed: true, details: "All customer questions addressed" }
-  ],
-  metrics: {
-    effectiveness: { accuracy: 9.0, completeness: 8.0 },
-    efficiency: { conciseness: 8.5, clarity: 9.0 }
-  }
-};
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isOnSignUp, setIsOnSignUp] = useState(false);
   const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleFormSubmit = (data: ConversationData) => {
+
+  const handleFormSubmit = async (data: ConversationData) => {
     console.log('Form submitted:', data);
     
-    // Simulate API call
     setIsLoading(true);
+    setError(null);
     
-    setTimeout(() => {
-      setEvaluationData(mockEvaluation);
+    try {
+      // Call API
+      const result = await createEvaluation(data);
+      setEvaluationData(result);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      setError(errorMessage);
+      console.error('Evaluation error:', err);
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
+  const handleLogin = () => {
+  setIsLoggedIn(true);
+ };
+
+const handleSignUp = () => {
+  setIsLoggedIn(true);
+  setIsOnSignUp(false);
+};
 
   const handleReset = () => {
     setEvaluationData(null);
+    setError(null);
   };
 
+  // Show login/signup if not logged in
+  if (!isLoggedIn) {
+    return isOnSignUp ? (
+      <SignUpForm 
+        onSignUpSuccess={handleSignUp}
+        onSwitchToLogin={() => setIsOnSignUp(false)}
+      />
+    ) : (
+      <LoginForm 
+        onLoginSuccess={handleLogin}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
+      />
+    );
+  }
+
+  // Show main app after login
   return (
     <div className="min-h-screen bg-primary py-8">
       {!evaluationData ? (
@@ -51,7 +75,26 @@ function App() {
               </div>
             </div>
           ) : (
+            <>
             <ConversationForm onSubmit={handleFormSubmit} />
+              
+              {/* Error Display */}
+              {error && (
+                <div className="max-w-2xl mx-auto px-4 mt-4">
+                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+                    <div className="flex items-start">
+                      <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                      <div>
+                        <strong className="font-bold">Error: </strong>
+                        <span>{error}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       ) : (
