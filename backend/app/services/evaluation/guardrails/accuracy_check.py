@@ -1,5 +1,3 @@
-# backend/app/services/evaluation/guardrails/accuracy_check.py
-
 """
 Accuracy Check Guardrail - STUB
 

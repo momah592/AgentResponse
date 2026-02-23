@@ -109,24 +109,34 @@ async def upload_and_evaluate_call(
         # Step 6: Save to database (ONLY redacted transcript)
         conversation_record = Conversation(
             agent_id=agent_id,
-            full_transcript=redacted_transcript,   #stores full annotated conversation
             customer_query=extract_customer_part(redacted_transcript),
             agent_response=extract_agent_part(redacted_transcript),
+            full_transcript=redacted_transcript,  
+            source_type="audio",  
             timestamp=datetime.utcnow(),
             conversation_metadata={
                 "audio_filename": audio_file.filename,
                 "redaction_applied": True,
                 "file_size": len(content)
-            }
+            },
         )
         db.add(conversation_record)
         db.flush()
         
+       # Extract enum-compatible compliance status
+        compliance_str = evaluation_result["compliance_status"]
+        if "PASSED" in compliance_str:
+            compliance_value = "PASSED"
+        elif "WARNING" in compliance_str:
+            compliance_value = "WARNING"
+        else:
+            compliance_value = "FAILED"
+
         # Save evaluation record
         evaluation_record = Evaluation(
             conversation_id=conversation_record.id,
             overall_score=evaluation_result["overall_score"],
-            compliance_status=evaluation_result["compliance_status"],
+            compliance_status=compliance_value,  # Changed: use enum value
             evaluation_metadata=evaluation_result["guardrails"]
         )
         db.add(evaluation_record)
