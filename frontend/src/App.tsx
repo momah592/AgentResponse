@@ -57,7 +57,7 @@ const handleSignUp = () => {
     ) : (
       <LoginForm 
         onLoginSuccess={handleLogin}
-        onSwitchToSignup={() => setIsOnSignUp(true)}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
       />
     );
   }
