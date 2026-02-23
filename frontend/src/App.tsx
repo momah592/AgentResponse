@@ -1,13 +1,19 @@
 import React, { useState } from 'react';
+import LoginForm from './components/LoginForm';
+import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
 import { EvaluationResponse } from './types';
 import { createEvaluation } from './services/api';
 
+
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isOnSignUp, setIsOnSignUp] = useState(false);
   const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
 
   const handleFormSubmit = async (data: ConversationData) => {
     console.log('Form submitted:', data);
@@ -27,12 +33,36 @@ function App() {
       setIsLoading(false);
     }
   };
+  const handleLogin = () => {
+  setIsLoggedIn(true);
+ };
+
+const handleSignUp = () => {
+  setIsLoggedIn(true);
+  setIsOnSignUp(false);
+};
 
   const handleReset = () => {
     setEvaluationData(null);
     setError(null);
   };
 
+  // Show login/signup if not logged in
+  if (!isLoggedIn) {
+    return isOnSignUp ? (
+      <SignUpForm 
+        onSignUpSuccess={handleSignUp}
+        onSwitchToLogin={() => setIsOnSignUp(false)}
+      />
+    ) : (
+      <LoginForm 
+        onLoginSuccess={handleLogin}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
+      />
+    );
+  }
+
+  // Show main app after login
   return (
     <div className="min-h-screen bg-primary py-8">
       {!evaluationData ? (

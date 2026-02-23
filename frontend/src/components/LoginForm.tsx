@@ -1,0 +1,146 @@
+import React, { useState } from 'react';
+
+const LoginForm: React.FC<{ 
+  onLoginSuccess: () => void
+  onSwitchToSignUp?: () => void
+}> = ({ onLoginSuccess, onSwitchToSignUp }) => {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  });
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name as keyof typeof errors]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validate = () => {
+    const newErrors: { email?: string; password?: string } = {};
+    
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
+    }
+
+    if (!formData.password) {
+      newErrors.password = 'Password is required';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (validate()) {
+      console.log('Login attempt:', formData);
+      onLoginSuccess();
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-primary py-8 flex items-center justify-center p-4">
+      <div className="max-w-md w-full mx-auto px-4">
+        <div className="bg-white rounded-lg shadow-md p-8">
+          {/* Header */}
+          <div className="mb-8 pb-6 border-b border-gray-200">
+            <div className="flex items-center gap-2">
+              <div className="bg-primary text-white px-3 py-1 rounded font-bold text-xl">
+                Agent Response
+              </div>
+            </div>
+          </div>
+
+          {/* Form Content */}
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Sign In to Your Account</h2>
+          
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Email Field */}
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-transparent ${
+                  errors.email ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="you@example.com"
+              />
+              {errors.email && (
+                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+              )}
+            </div>
+
+            {/* Password Field */}
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                Password *
+              </label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-transparent ${
+                  errors.password ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Enter your password"
+              />
+              {errors.password && (
+                <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+              )}
+            </div>
+
+            {/* Forgot Password Link */}
+            <div className="text-right">
+              <a 
+                href="#forgot-password" 
+                className="text-sm text-primary hover:text-primary-dark font-medium transition-colors"
+              >
+                Forgot Password?
+              </a>
+            </div>
+
+            {/* Sign In Button */}
+            <div className="pt-4">
+              <button
+                type="submit"
+                className="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors font-medium"
+              >
+                Sign In
+              </button>
+            </div>
+          </form>
+
+          {/* Sign Up Link */}
+          <div className="mt-6 text-center border-t border-gray-200 pt-6">
+            <p className="text-gray-600 text-sm">
+              Don't have an account?{' '}
+              <button 
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSwitchToSignUp?.();
+                }}
+                className="text-primary hover:text-primary-dark font-semibold transition-colors"
+              >
+                Sign Up
+              </button>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginForm;
