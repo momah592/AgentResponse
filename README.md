@@ -27,6 +27,9 @@ MYSQL_PASSWORD=devpass
 
 # Backend Configuration
 DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
+
+#Environment
+ENVIRONMENT=development
 ```
 NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
 
