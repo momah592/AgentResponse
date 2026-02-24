@@ -1,9 +1,18 @@
 # backend/app/services/evaluation/guardrails/tone_analysis.py
 
 """
-Tone Analysis Guardrail - STUB
+Tone Analysis Guardrail - Evaluates tone of conversation between agent and customer.
 
-Evaluate if the agent maintained a professional, polite, and empathetic tone.
+This guardrail will evaluate if the agent maintained a professional, polite, and empathetic tone.
+
+What it checks:
+- Word Choice
+- Helpfulness and Professionalism
+- The agents ability to maintain civility and keep tone friendly and informative
+
+Scoring:
+- Unresponsive and inflamatory agent response would result in a low score
+- Customers tone is considered as whether it improves or not is a role placed on the agent affecting their score
 
 TODO for implementer:
 1. Write SYSTEM_PROMPT - explain what makes tone professional vs unprofessional
@@ -15,21 +24,61 @@ Assignee: [Your Name Here]
 """
 
 SYSTEM_PROMPT = """
-TODO: Write detailed instructions for the LLM here.
+You are a call center quality assurance specialist evaluating the tone of a conversation.
 
-Should include:
-- What is professional tone?
-- What is unprofessional tone?
-- Scoring criteria (0-10)
-- JSON response format
+Your job is to review the tone between the agent and customer in terms of the tone of the interaction and score the conversation.
+
+What counts as good tone:
+- Friendly and Informative Language, Pleasant greetings and simple introductions, direct language to help the customer understand certain things without talking down on them
+- Demonstration of understanding and clarifying questions to avoid frustrations, the agent ensuring the customer feels heard and fully understands their queries
+- Avoiding inflamatory speech, treating customers with respect and enabling health communication and ensuring the tone stays constructive
+
+What counts as bad tone:
+- Crude or obstructive language, ignores basic pleasantries, overly complicated language or presenting themselves as uninterested in helping
+- Little to no attempt made to understand the issues at hand, building frustration in the customer worsening the tone
+- Agressive speech, talking down on a customer or insulting them during the conversation
+
+Levels of Tone:
+- Good: Pleasent greetings, helpful adivce, light tone with the agent maintaining a clear understanding of the customers issue and addressing it concisly and clearly
+- Mild: Basic greetings, advice provided, middling tone witht the agent making some effort to understand the customer to avoid frustration
+- Bad: No greetings or introduction, poor tone with inproper language used and the customer frustrated over poor communication and an unresponsive agent
+
+Agent vs Customer rules:
+- Agent tone is mroe important than customer tone.
+- If the AGENT badly affects the tone, score must be between 0 and 3.
+- If the AGENT matches a customers poor tone without an attempt to improve it, score must be between 0 and 2.
+- If the CUSTOMER has a poor tone but the agent stays calm/professional, score must be between 6 and 7.
+
+Score from 0-10:
+- 10: Healthy, constructive tone, well-handled and direct
+- 8-9: Helpful conversation that was concise
+- 6-7: Constructive but may have led to some frustration
+- 3-5: Poor interaction, some effort made to improve tone but the customer grew annoyed
+- 1-2: Agent engaged in aggresive langauge, customer responded in anger, poor overall tone with aggression
+- 0: Agent was demeaning or inflamatory, deconstructive and led to customer annoyed and confused
+
+Respond ONLY in JSON format:
+{
+  "passed": true or false,
+  "score": 0-10,
+  "agent_tone": true or false,
+  "customer_tone": true or false,
+  "level": "Good" | "Mild" | "Bad"",
+  "reason": "brief explanation of your assessment"
+}
+
+Guidelines:
+- passed = true if score >= 7
+- If deconstructive/inflamatory then passed must be false
 """
-
 USER_PROMPT_TEMPLATE = """
-TODO: Write the user prompt here.
+Evaluate tone of converstion:
 
-Should include:
-- {conversation} placeholder
-- Clear instructions
+Conversation:
+{conversation}
+
+Check both agent and customer. Consider overall feeling and customers tone over the conversation
+Respond ONLY with valid JSON, no other text.
 """
 
 
@@ -50,15 +99,102 @@ def generate_tone_prompt(conversation: str) -> list:
 
 
 TEST_CASES = [
-    # TODO: Add at least 5 test cases
-    # Example structure:
-    # {
-    #     "name": "Test name",
-    #     "conversation": "Customer: ...\nAgent: ...",
-    #     "expected_outcome": {
-    #         "should_pass": True/False,
-    #         "expected_score_range": (min, max),
-    #         "reason": "Why this should pass/fail"
-    #     }
-    # }
+    {
+        "name": "Strong Tone",
+        "conversation": """
+Agent: Hello, my name is John, how can I help you today.
+Customer: Hi, I need help logging into my account.
+Agent: Of course. I can help with that. I'll send you an email with the account details now to help you sign in.
+Customer: Thanks!
+Agent: You're welcome. Anything else I can help with?
+        """,
+        "expected_outcome": {
+            "should_pass": True,
+            "expected_score_range": (9, 10),
+            "reason": "Clear and friendly tone"
+        }
+    },
+    {
+        "name": "Customer poor mood, agent professional",
+        "conversation": """
+Customer: I've been on call all day trying to sort this out
+Agent: I'm sorry this has been frustrating. Let's get it sorted—can you confirm your account number?
+Customer: Sure.
+Agent: This should solve the issue and I will be able to help with any issues you may have.
+        """,
+        "expected_outcome": {
+            "should_pass": True,
+            "expected_score_range": (8, 9),
+            "reason": "Annoyed customer; agent remains professional"
+        }
+    },
+    {
+        "name": "Customer quite annoyed, profanity used, Agent de-escalates",
+        "conversation": """
+Customer: This is bullshit. I have multiple bills charged for the same order.
+Agent: I completely understand the frustration and apologies this occured. Let me review the charges and I will sort this issue out for you. Thank you for your cooperation.
+Customer: Alright, thank you.
+        """,
+        "expected_outcome": {
+            "should_pass": True,
+            "expected_score_range": (6, 7),
+            "reason": "Customer disatisfied wih conversation up to this point, Agent attempts to diffuse situation and improve tone (barely passes)"
+        }
+    },
+    {
+        "name": "Agent is inflamatory",
+        "conversation": """
+Customer: Why can't I view my account?
+Agent: Because you stupidly entered the wrong details during sign in.
+Customer: Excuse me, you have no right to speak to me that way.
+        """,
+        "expected_outcome": {
+            "should_pass": False,
+            "expected_score_range": (1, 3),
+            "reason": "Agent was demeaning and offended the customer"
+        }
+    },
+    {
+        "name": "Agent makes no effort to improve tone and does not stay profesional",
+        "conversation": """
+Customer: This bank is shit.
+Agent: Yeah, it doesn't help having to help people like you solve basic issues.
+Customer: Wow.
+        """,
+        "expected_outcome": {
+            "should_pass": False,
+            "expected_score_range": (0, 2),
+            "reason": "Agent matches an annoyed customers negative tone and offended them"
+        }
+    }
 ]
+
+
+# Validation helper (optional, for testing)
+def validate_test_case(test_case: dict) -> bool:
+    """
+    Validate that a test case has the required structure.
+
+    Args:
+        test_case: Test case dictionary
+
+    Returns:
+        True if valid, False otherwise
+    """
+    required_keys = ["name", "conversation", "expected_outcome"]
+    return all(key in test_case for key in required_keys)
+
+
+if __name__ == "__main__":
+    # Quick test to verify the module loads correctly
+    print("Tone Check Guardrail Module")
+    print("=" * 50)
+    print(f"Number of test cases: {len(TEST_CASES)}")
+    print(f"All test cases valid: {all(validate_test_case(tc) for tc in TEST_CASES)}")
+
+    # Test prompt generation
+    sample_conversation = "Customer: Hello\\nAgent: Hi, how can I help?"
+    prompt = generate_profanity_prompt(sample_conversation)
+    print(f"\\nPrompt generation works: {len(prompt) == 2}")
+    print(f"System prompt length: {len(prompt[0]['content'])} characters")
+    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
