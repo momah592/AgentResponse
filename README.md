@@ -196,14 +196,14 @@ Expected output: Full pipeline test showing LLM evaluation and database save.
 ## Guardrail Tests
 Tests individual guardrail implementations:
 ```bash
-# Test completeness guardrail (6 test cases)
-docker-compose exec backend pytest tests/test_llm/test_completeness.py -v
+# Test guardrail
+docker-compose exec backend pytest <insert path to guardrail test file here> -v -s
 
 # View detailed AI responses
-docker-compose exec backend pytest tests/test_llm/test_completeness.py -v -s
+docker-compose exec backend pytest <insert path to guardrail test file here> -v -s
 ```
 
-Expected: 6 passed tests covering complete, incomplete, and partial responses.
+Expected: all passed tests covering complete, incomplete, and partial responses.
 
 # Tech Stack
 
