@@ -128,7 +128,7 @@ class EvaluationOrchestrator:
             PII detection result
         """
         try:
-            result = pii_detection.evaluate_pii_directly(conversation)
+            result = await pii_detection.evaluate_pii_directly(conversation, self.llm)
             return result
         except Exception as e:
             print(f"[Orchestrator] PII detection failed: {e}")
