@@ -11,11 +11,10 @@ OpenAI API Key (Contact Team Architect)
 the following commands only need to be executed once on a new repo clone
 
 # 1. Create environment file..
-Create a .env file in the root of the project( literally type .env into te name of the file) and copy the following content into the file
- (don't copy backtics or 'bash' i.e. ```bash)
+Create a .env file in the root of the project( literally create a new file and give the name of the file '.env'.
 
-Warning! If you already have a .env file made, this will write over the content of the file
-```bash
+Next copy the following content into the file (don't copy backtics or 'bash' i.e. ```bash)
+```
 # OpenAI Configuration
 OPENAI_API_KEY= <will need to get actual key off technical architect>
 
@@ -31,9 +30,14 @@ DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
 #Environment
 ENVIRONMENT=development
 ```
-NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
+**NEVER COMMIT YOUR .env FILE!** It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
 
-# 2. Start everything in termainal 
+**NEVER HAVE THE ACTUAL OPENAI KEY STRING IN A FILE OUTSIDE THE .env**
+
+# 2. Start docker and download dependencies
+
+Make sure your docker desktop app is actually running on your laptop and run
+
 ```bash
 docker-compose up -d
 ```
@@ -41,10 +45,14 @@ docker-compose up -d
 This will download a lot of dependencies the first time so it might take a while.
 
 # 3. Initialize database 
-````bash
+```bash
 docker-compose exec backend alembic upgrade head
-````
-This applies the database schema to MySQL.
+```
+This creates all the database tables. If you get a "table already exists" error,
+run this instead (this can happen if the DB was set up previously):
+```bash
+docker-compose exec backend alembic stamp head
+```
 
 # Verify Setup
 
@@ -140,6 +148,12 @@ docker-compose exec backend alembic downgrade -1
 # Access MySQL
 ```bash
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval
+
+# See last transcript:
+SELECT full_transcript 
+FROM conversations 
+ORDER BY created_at DESC 
+LIMIT 1;
 
 # Verify tables exist
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
