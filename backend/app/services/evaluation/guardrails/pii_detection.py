@@ -95,6 +95,59 @@ def generate_pii_prompt(conversation: str) -> list:
         }
     ]
 
+async def evaluate_pii_directly(conversation: str, llm_client) -> dict:
+    """
+    Evaluate conversation for PII using LLM.
+    
+    Args:
+        conversation: Full conversation text with Agent:/Customer: labels
+        llm_client: LLMClient instance for making API calls
+        
+    Returns:
+        dict with keys: passed, score, severity, pii_found, reason
+    """
+    import json
+    
+    # Generate prompt
+    messages = generate_pii_prompt(conversation)
+    
+    try:
+        # Call LLM
+        response = await llm_client.complete(messages)
+        
+        # Parse JSON response
+        result = json.loads(response)
+        
+        # Ensure all required fields are present
+        return {
+            "passed": result.get("passed", False),
+            "score": result.get("score", 0),
+            "severity": result.get("severity", "high"),
+            "pii_found": result.get("pii_found", []),
+            "reason": result.get("reason", "PII detection completed")
+        }
+        
+    except json.JSONDecodeError as e:
+        # LLM didn't return valid JSON
+        return {
+            "error": True,
+            "passed": False,
+            "score": 0,
+            "severity": "high",
+            "pii_found": [],
+            "reason": f"PII detection failed: Invalid JSON response from LLM"
+        }
+    except Exception as e:
+        # Other error
+        return {
+            "error": True,
+            "passed": False,
+            "score": 0,
+            "severity": "high",
+            "pii_found": [],
+            "reason": f"PII detection failed: {str(e)}"
+        }
+
 
 TEST_CASES = [
     {
@@ -186,7 +239,6 @@ def validate_test_case(test_case: dict) -> bool:
     """
     required_keys = ["name", "conversation", "expected_outcome"]
     return all(key in test_case for key in required_keys)
-
 
 if __name__ == "__main__":
     print("PII Detection Guardrail Module")
