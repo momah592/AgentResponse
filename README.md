@@ -77,7 +77,7 @@ Cost: $0.000005
 
 # What's Included
 
-http://localhost:3000     → React Frontend
+http://localhost:3000     → React Frontend (**Clink this link or put this url in your browser to see the interface**)
 http://localhost:8000     → FastAPI Backend 
 http://localhost:8000/docs → Interactive API Documentation
 Port 3306                 → MySQL Database 
@@ -96,17 +96,19 @@ docker-compose up -d
 # 1. Pull latest changes
 git pull origin develop
 
-# 2. Rebuild containers (if Dockerfile/requirements changed)
-docker-compose up -d --build
-
-# 3. Apply new database migrations
+# 2. Apply new database migrations
 docker-compose exec backend alembic upgrade head
 
-# 4. Restart backend
+# 3. Restart backend
 docker-compose restart backend
 ```
 
 **Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
+
+```bash
+# If any new dependencies added (Dockerfile/requirements files modified), rebuild containers as well:
+docker-compose up -d --build
+```
 
 # View logs
 ```bash
@@ -149,12 +151,6 @@ docker-compose exec backend alembic downgrade -1
 ```bash
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval
 
-# See last transcript:
-SELECT full_transcript 
-FROM conversations 
-ORDER BY created_at DESC 
-LIMIT 1;
-
 # Verify tables exist
 docker-compose exec mysql mysql -u dev -pdevpass citi_eval -e "SHOW TABLES;"
 
@@ -176,6 +172,12 @@ SELECT id, overall_score, compliance_status FROM evaluations ORDER BY created_at
 
 # View guardrail results
 SELECT guardrail_name, passed, score FROM guardrail_results ORDER BY created_at DESC LIMIT 10;
+
+# See last transcript:
+SELECT full_transcript 
+FROM conversations 
+ORDER BY created_at DESC 
+LIMIT 1;
 
 # Exit MySQL
 exit
@@ -202,8 +204,6 @@ docker-compose exec backend pytest tests/test_llm/test_completeness.py -v -s
 ```
 
 Expected: 6 passed tests covering complete, incomplete, and partial responses.
-
-
 
 # Tech Stack
 
