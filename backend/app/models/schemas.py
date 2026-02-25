@@ -1,12 +1,15 @@
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 from datetime import datetime
+from enum import Enum
 
 
 # ACTIVE SCHEMAS (Currently Used)
 
+
 class GuardrailResultSchema(BaseModel):
     """Schema for individual guardrail evaluation result"""
+
     passed: bool
     score: float
     severity: str
@@ -14,13 +17,14 @@ class GuardrailResultSchema(BaseModel):
     pii_found: Optional[list] = None
     missing_elements: Optional[list] = None
     violation_details: Optional[Dict[str, Any]] = None
-    
+
     class Config:
         from_attributes = True
 
 
 class ProcessingTimeSchema(BaseModel):
     """Schema for processing time breakdown"""
+
     transcription: float
     evaluation: float
     redaction: float
@@ -29,6 +33,7 @@ class ProcessingTimeSchema(BaseModel):
 
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
+
     id: str
     conversation_id: str
     transcript: str
@@ -37,22 +42,29 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
-    
+
     class Config:
         from_attributes = True
 
 
-"""
-FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
-
 class ComplianceStatus(str, Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
+    WARNING = "WARNING"
+
 
 class ConversationInput(BaseModel):
     agent_id: str = Field(..., min_length=1, max_length=50)
     customer_query: str = Field(..., min_length=1)
     agent_response: str = Field(..., min_length=1)
+    timestamp: datetime
+    source_type: str = "audio"
+    full_transcript: Optional[str] = None
+    conversation_metadata: Optional[Dict[str, Any]] = None
+
+
+"""
+FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
 
 class ConversationSchema(BaseModel):
     id: str
