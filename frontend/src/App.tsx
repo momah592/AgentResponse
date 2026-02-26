@@ -3,6 +3,7 @@ import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
+import PipelineStepper from './components/PipelineStepper'; // ← NEW
 import { EvaluationResponse } from './types';
 import { createEvaluation } from './services/api';
 
@@ -22,7 +23,6 @@ function App() {
     setError(null);
     
     try {
-      // Call API
       const result = await createEvaluation(data);
       setEvaluationData(result);
     } catch (err) {
@@ -33,21 +33,21 @@ function App() {
       setIsLoading(false);
     }
   };
-  const handleLogin = () => {
-  setIsLoggedIn(true);
- };
 
-const handleSignUp = () => {
-  setIsLoggedIn(true);
-  setIsOnSignUp(false);
-};
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+  };
+
+  const handleSignUp = () => {
+    setIsLoggedIn(true);
+    setIsOnSignUp(false);
+  };
 
   const handleReset = () => {
     setEvaluationData(null);
     setError(null);
   };
 
-  // Show login/signup if not logged in
   if (!isLoggedIn) {
     return isOnSignUp ? (
       <SignUpForm 
@@ -62,23 +62,16 @@ const handleSignUp = () => {
     );
   }
 
-  // Show main app after login
   return (
     <div className="min-h-screen bg-primary py-8">
       {!evaluationData ? (
         <>
           {isLoading ? (
-            <div className="max-w-2xl mx-auto px-4">
-              <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-                <p className="text-gray-600">Evaluating conversation...</p>
-              </div>
-            </div>
+            <PipelineStepper /> // ← CHANGED: replaces the inline spinner div
           ) : (
             <>
-            <ConversationForm onSubmit={handleFormSubmit} />
-              
-              {/* Error Display */}
+              <ConversationForm onSubmit={handleFormSubmit} />
+
               {error && (
                 <div className="max-w-2xl mx-auto px-4 mt-4">
                   <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">

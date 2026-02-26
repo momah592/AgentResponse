@@ -11,13 +11,13 @@ load_dotenv()
 class ReviewOutput(BaseModel):
         scriptOut: str
 
+# Load Whisper model once at startup, not on every request
+_whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+
 # Uses whisper to convert an audio file at a specified path into text
 def speechToText(audioPath):
-    # Load the model (consider moving this outside if calling multiple times)
-    model = WhisperModel("base", device="cpu", compute_type="int8")
-    
     # Transcribe audio
-    segments, info = model.transcribe(audioPath)
+    segments, info = _whisper_model.transcribe(audioPath)
     
     # Collect text from all segments
     text = " ".join([segment.text for segment in segments])
@@ -45,11 +45,16 @@ def rawTextToAnnotatedScript(filepath):
             {
                 "role": "system",
                 "content": (
-                "You are a text analyser that will read a text file "
-                "and review each sentence to determine whether they "
-                "were said by a call centre agent or by a bank user. "
-                "You should convert the text file into a script with"
-                " each line annotated with the word \"Agent\" or \"Customer\"."
+                    "You are processing a raw call centre transcript from a speech-to-text engine. "
+                    "Do the following in a single pass:\n\n"
+                    "1. CORRECT transcription errors: Fix only obvious speech-to-text mistakes where "
+                    "the intended word is clear from context (e.g. 'cost' -> 'cause', misheard words). "
+                    "Do NOT rephrase, reword, or improve the language — only fix clear transcription mistakes.\n\n"
+                    "2. ANNOTATE speakers: Label each line with either 'Agent:' or 'Customer:' based on context. "
+                    "Call centre agents typically greet, ask verification questions, and provide solutions. "
+                    "Customers describe problems and ask questions.\n\n"
+                    "Return ONLY the corrected, annotated transcript. "
+                    "No explanations, no preamble, and no markdown formatting or code fences."
                 ),
             },
             {
@@ -59,5 +64,12 @@ def rawTextToAnnotatedScript(filepath):
         ],
     )
 
+    result = response.choices[0].message.content.strip()
+
+    # Strip markdown code fences if the LLM includes them despite instructions
+    if result.startswith("```"):
+        lines = result.split("\n")
+        result = "\n".join(lines[1:-1]).strip()
+
     f = open(filepath, "w")
-    f.write(response.choices[0].message.content)
+    f.write(result)
