@@ -11,11 +11,10 @@ OpenAI API Key (Contact Team Architect)
 the following commands only need to be executed once on a new repo clone
 
 # 1. Create environment file..
-Create a .env file in the root of the project( literally type .env into te name of the file) and copy the following content into the file
- (don't copy backtics or 'bash' i.e. ```bash)
+Create a .env file in the root of the project( literally create a new file and give the name of the file '.env'.
 
-Warning! If you already have a .env file made, this will write over the content of the file
-```bash
+Next copy the following content into the file (don't copy backtics or 'bash' i.e. ```bash)
+```
 # OpenAI Configuration
 OPENAI_API_KEY= <will need to get actual key off technical architect>
 
@@ -31,9 +30,14 @@ DATABASE_URL=mysql+pymysql://dev:devpass@mysql:3306/citi_eval
 #Environment
 ENVIRONMENT=development
 ```
-NEVER COMMIT YOUR .env FILE! It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
+**NEVER COMMIT YOUR .env FILE!** It has been added to the .gitignore file for this reason (it won't be added to commit when you do `git add .`). Do not alter the .gitignore file unless you get approval to do so.
 
-# 2. Start everything in termainal 
+**NEVER HAVE THE ACTUAL OPENAI KEY STRING IN A FILE OUTSIDE THE .env**
+
+# 2. Start docker and download dependencies
+
+Make sure your docker desktop app is actually running on your laptop and run
+
 ```bash
 docker-compose up -d
 ```
@@ -41,10 +45,14 @@ docker-compose up -d
 This will download a lot of dependencies the first time so it might take a while.
 
 # 3. Initialize database 
-````bash
+```bash
 docker-compose exec backend alembic upgrade head
-````
-This applies the database schema to MySQL.
+```
+This creates all the database tables. If you get a "table already exists" error,
+run this instead (this can happen if the DB was set up previously):
+```bash
+docker-compose exec backend alembic stamp head
+```
 
 # Verify Setup
 
@@ -69,7 +77,7 @@ Cost: $0.000005
 
 # What's Included
 
-http://localhost:3000     → React Frontend
+http://localhost:3000     → React Frontend (**Clink this link or put this url in your browser to see the interface**)
 http://localhost:8000     → FastAPI Backend 
 http://localhost:8000/docs → Interactive API Documentation
 Port 3306                 → MySQL Database 
@@ -88,17 +96,19 @@ docker-compose up -d
 # 1. Pull latest changes
 git pull origin develop
 
-# 2. Rebuild containers (if Dockerfile/requirements changed)
-docker-compose up -d --build
-
-# 3. Apply new database migrations
+# 2. Apply new database migrations
 docker-compose exec backend alembic upgrade head
 
-# 4. Restart backend
+# 3. Restart backend
 docker-compose restart backend
 ```
 
 **Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
+
+```bash
+# If any new dependencies added (Dockerfile/requirements files modified), rebuild containers as well:
+docker-compose up -d --build
+```
 
 # View logs
 ```bash
@@ -163,6 +173,12 @@ SELECT id, overall_score, compliance_status FROM evaluations ORDER BY created_at
 # View guardrail results
 SELECT guardrail_name, passed, score FROM guardrail_results ORDER BY created_at DESC LIMIT 10;
 
+# See last transcript:
+SELECT full_transcript 
+FROM conversations 
+ORDER BY created_at DESC 
+LIMIT 1;
+
 # Exit MySQL
 exit
 ```
@@ -180,16 +196,14 @@ Expected output: Full pipeline test showing LLM evaluation and database save.
 ## Guardrail Tests
 Tests individual guardrail implementations:
 ```bash
-# Test completeness guardrail (6 test cases)
-docker-compose exec backend pytest tests/test_llm/test_completeness.py -v
+# Test guardrail
+docker-compose exec backend pytest <insert path to guardrail test file here> -v -s
 
 # View detailed AI responses
-docker-compose exec backend pytest tests/test_llm/test_completeness.py -v -s
+docker-compose exec backend pytest <insert path to guardrail test file here> -v -s
 ```
 
-Expected: 6 passed tests covering complete, incomplete, and partial responses.
-
-
+Expected: all passed tests covering complete, incomplete, and partial responses.
 
 # Tech Stack
 

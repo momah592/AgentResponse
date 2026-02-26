@@ -69,6 +69,8 @@ async def upload_and_evaluate_call(
         with open(audio_path, "wb") as f:
             content = await audio_file.read()
             f.write(content)
+
+        print("[DEBUG] Audio saved, starting transcription...")
         
         # Step 2: Transcribe audio to text
         transcription_start = time.time()
