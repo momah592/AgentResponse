@@ -4,16 +4,16 @@ export interface GuardrailResult {
   severity?: string;
   reason: string;
   violation_details?: any;
+  offending_lines?: string[];  // ← NEW: specific lines that caused the violation
 }
 
 export interface EvaluationResponse {
   id: string;
   conversation_id: string;
-  transcript: string;  // ← ADDED: Backend returns this
+  transcript: string;
   overall_score: number;
-  compliance_status: string;  // ← CHANGED: Not limited to 'PASSED' | 'FAILED'
+  compliance_status: string;
   
-  // ← CHANGED: Object, not array
   guardrails: {
     pii_detection: GuardrailResult;
     tone_analysis: GuardrailResult;
@@ -22,9 +22,8 @@ export interface EvaluationResponse {
     profanity_check: GuardrailResult;
   };
   
-  evaluated_at: string;  // ← ADDED
+  evaluated_at: string;
   
-  // ← ADDED: Processing time info
   processing_time: {
     transcription: number;
     evaluation: number;

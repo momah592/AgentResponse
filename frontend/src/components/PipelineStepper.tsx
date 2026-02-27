@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 
 const PIPELINE_STEPS = [
-  { id: 'upload',       label: 'Uploading audio file',      duration: 1500 },
-  { id: 'transcribe',   label: 'Transcribing with Whisper', duration: 4000 },
-  { id: 'annotate',     label: 'Identifying speakers',      duration: 2500 },
-  { id: 'pii',          label: 'Detecting PII',             duration: 1500 },
-  { id: 'tone',         label: 'Analysing tone',            duration: 1500 },
-  { id: 'completeness', label: 'Checking completeness',     duration: 1500 },
-  { id: 'accuracy',     label: 'Verifying accuracy',        duration: 1500 },
-  { id: 'scoring',      label: 'Calculating final score',   duration: 1000 },
+  { id: 'upload',       label: 'Uploading audio file',      duration: 1500,  final: false },
+  { id: 'transcribe',   label: 'Transcribing with Whisper', duration: 10000, final: false },
+  { id: 'annotate',     label: 'Identifying speakers',      duration: 2500,  final: false },
+  { id: 'pii',          label: 'Detecting PII',             duration: 2500,  final: false },
+  { id: 'tone',         label: 'Analysing tone',            duration: 2500,  final: false },
+  { id: 'completeness', label: 'Checking completeness',     duration: 2500,  final: false },
+  { id: 'accuracy',     label: 'Verifying accuracy',        duration: 2500,  final: false },
+  { id: 'scoring',      label: 'Calculating final score',   duration: 99999, final: true  },
 ];
 
 const PipelineStepper: React.FC = () => {
@@ -16,24 +16,21 @@ const PipelineStepper: React.FC = () => {
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
 
   useEffect(() => {
-    let stepIndex = 0;
-    let elapsed = 0;
+    let cumulativeDelay = 0;
 
-    const advance = () => {
-      if (stepIndex >= PIPELINE_STEPS.length) return;
-      elapsed += PIPELINE_STEPS[stepIndex].duration;
+    PIPELINE_STEPS.forEach((step, index) => {
+      cumulativeDelay += step.duration;
+
+      // Final step stays as active (spinning) forever — real results will replace the stepper
+      if (step.final) return;
 
       setTimeout(() => {
-        setCompletedSteps(prev => [...prev, stepIndex]);
-        stepIndex += 1;
-        if (stepIndex < PIPELINE_STEPS.length) {
-          setCurrentStep(stepIndex);
-          advance();
+        setCompletedSteps(prev => [...prev, index]);
+        if (index + 1 < PIPELINE_STEPS.length) {
+          setCurrentStep(index + 1);
         }
-      }, elapsed);
-    };
-
-    advance();
+      }, cumulativeDelay);
+    });
   }, []);
 
   return (
@@ -49,7 +46,7 @@ const PipelineStepper: React.FC = () => {
             </svg>
           </div>
           <h2 className="text-xl font-bold text-gray-800">Evaluating Conversation</h2>
-          <p className="text-sm text-gray-400 mt-1">This usually takes 10–20 seconds</p>
+          <p className="text-sm text-gray-400 mt-1">This usually takes 20–30 seconds</p>
         </div>
 
         {/* Steps */}

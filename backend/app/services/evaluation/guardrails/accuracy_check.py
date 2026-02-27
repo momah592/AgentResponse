@@ -58,8 +58,14 @@ Respond ONLY in JSON format:
   "agent_accuracy": true or false,
   "customer_direction": true or false,
   "level": "Good" | "Mild" | "Bad"",
-  "reason": "brief explanation of your assessment"
+  "reason": "brief explanation of your assessment",
+  "offending_lines": ["exact line from transcript that demonstrated poor accuracy, copied verbatim including Agent: or Customer: prefix"]
 }
+```
+And add to Guidelines:
+```
+- offending_lines must be an empty array [] if passed is true
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
 
 Guidelines:
 - passed = true if score >= 7
