@@ -90,7 +90,6 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
           <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-2 max-h-80 overflow-y-auto font-mono">
             {lines.map((line, i) => {
               const violations = lineViolationMap.get(line.trim());
-              const tooltipText = violations ? `⚠ ${violations.join(', ')}` : undefined;
 
               return (
                 <div
