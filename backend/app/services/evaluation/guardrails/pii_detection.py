@@ -56,8 +56,14 @@ Respond ONLY in JSON format:
   "score": 0-10,
   "severity": "none" | "low" | "medium" | "high",
   "pii_found": ["list of detected PII categories, e.g. email, phone, password, account_number"],
-  "reason": "brief explanation of your assessment"
+  "reason": "brief explanation of your assessment",
+  "offending_lines": ["exact line from transcript that contained PII, copied verbatim including Agent: or Customer: prefix"]
 }
+```
+And add to Guidelines:
+```
+- offending_lines must be an empty array [] if no PII was found
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
 
 Guidelines:
 - passed = true only if severity is "none" or "low"

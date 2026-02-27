@@ -22,18 +22,39 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
 
         <div className="text-right">
           <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Compliance</p>
-          {/* Severity-aware compliance badge */}
-          <span className={`px-6 py-2 rounded-full font-bold text-sm tracking-wide ${
-            data.compliance_status.includes('PASSED')
-              ? 'bg-green-100 text-green-700 border border-green-200'
-              : data.compliance_status.toLowerCase().includes('critical')
-              ? 'bg-red-100 text-red-700 border border-red-300'
-              : data.compliance_status.toLowerCase().includes('major')
-              ? 'bg-orange-100 text-orange-700 border border-orange-300'
-              : 'bg-yellow-100 text-yellow-700 border border-yellow-300'
-          }`}>
-            {data.compliance_status}
-          </span>
+          {(() => {
+            const isPassed = data.compliance_status.includes('PASSED');
+            const isReview = data.compliance_status.includes('REVIEW');
+
+            // Parse failures out of "FAILED - X, Y, Z"
+            const failurePart = data.compliance_status.includes(' - ')
+              ? data.compliance_status.split(' - ')[1]
+              : null;
+            const failures = failurePart ? failurePart.split(', ') : [];
+
+            return (
+              <div className={`px-6 py-3 rounded-full font-bold text-sm tracking-wide text-left ${
+                isPassed
+                  ? 'bg-green-100 text-green-700 border border-green-200'
+                  : isReview
+                  ? 'bg-yellow-100 text-yellow-700 border border-yellow-300'
+                  : 'bg-red-100 text-red-700 border border-red-300'
+              }`}>
+                {isPassed || isReview || failures.length === 0 ? (
+                  <span>{data.compliance_status}</span>
+                ) : (
+                  <>
+                    <div className="font-black mb-1">FAILED — Critical Issues:</div>
+                    <ul className="list-none space-y-0.5">
+                      {failures.map((f, i) => (
+                        <li key={i} className="text-xs font-semibold">• {f}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
