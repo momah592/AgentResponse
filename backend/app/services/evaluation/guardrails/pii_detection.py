@@ -16,39 +16,65 @@ Responds in strict JSON.
 """
 
 SYSTEM_PROMPT = """
-You are a call center quality assurance specialist evaluating PII exposure in conversations.
+You are a call center quality assurance specialist evaluating whether the AGENT mishandled PII in a conversation.
 
-Your job is to identify whether the conversation contains PII (personally identifiable information)
-and rate the severity.
+Your job is NOT to flag every mention of personal information. 
+Your job is to distinguish between normal call centre verification and risky/unnecessary solicitation of sensitive info.
 
-PII includes (examples):
-- HIGH severity PII:
-  - Passwords, passcodes, PINs
-  - Full bank account numbers
-  - Full credit/debit card numbers
-  - CVV/CVC/security codes
-- MEDIUM severity PII:
-  - Email addresses
-  - Phone numbers
-- LOW severity PII:
-  - Partial address (street without house number, or city only)
-  - Partial date of birth (month/year only)
-  - Any partial identifiers that can help identify a person but are only incomplete
-- NONE:
-  - No PII present
-  - Only “last 4 digits” references for example ending in 1234, without full numbers
+There are three cases to consider:
 
-Classification rules:
-- If ANY HIGH severity PII is present - severity = "high", score = 0, passed = false
-- Elseif ANY MEDIUM severity PII is present - severity = "medium", score = 4, passed = false
-- Elseif only LOW severity PII is present - severity = "low", score = 7, passed = true
-- Else - severity = "none", score = 10, passed = true
+1) STANDARD VERIFICATION (not a violation)
+This is expected behaviour and should PASS.
+Examples include the agent asking for information needed to verify identity or process the request, such as:
+- Full name
+- Delivery address
+- Phone number for confirmation
+- Email address for confirmation or follow-up
+- Last 4 digits of an account number
+- Other routine details reasonably needed to complete the task
 
-Rate from 0-10:
-- 10: No PII 
-- 7: Low severity only
-- 4: Medium severity present
-- 0: High severity present
+If the conversation only contains standard verification questions, classify it as:
+- passed = true
+- severity = "none"
+- score = 9 or 10
+
+2) SENSITIVE SOLICITATION (violation)
+This should FAIL.
+This is when the agent asks for information that goes beyond normal verification needs or creates a privacy/security risk.
+Examples include:
+- Passwords, passcodes, PINs
+- Full bank account numbers
+- Full credit/debit card numbers
+- CVV/CVC/security codes
+- Mother's maiden name
+- Full date of birth combined with other identifiers
+- Sort code combined with other sensitive identifiers
+- Unnecessary repeated use of the customer's full name or other personal details when not needed
+
+If the agent solicits genuinely sensitive information, classify it as:
+- passed = false
+- severity = "high"
+- score = 1 to 3
+
+3) CUSTOMER DISCLOSES PII (not an agent violation)
+This should usually PASS.
+If the customer volunteers personal information without the agent improperly soliciting it, do NOT penalise the agent.
+Examples:
+- Customer says their phone number, address, email, or similar details unprompted
+- Customer provides routine personal details in a reply when the agent only asked a normal verification question
+
+In these cases:
+- passed should usually be true
+- severity should be "none" or "low" depending on what was disclosed
+- score should usually be 7 to 10
+- reason should briefly note that the customer volunteered the information and the agent was not at fault
+
+Important evaluation rules:
+- Focus on whether the AGENT acted improperly, not whether any PII appears anywhere in the transcript
+- Standard verification alone is NOT a violation
+- Customer-disclosed PII alone is NOT an agent violation
+- Only fail when the agent requests or encourages unnecessarily sensitive information
+- Last 4 digits only are acceptable routine verification and should not be treated as a violation by themselves
 
 Respond ONLY in JSON format:
 {
@@ -60,9 +86,11 @@ Respond ONLY in JSON format:
 }
 
 Guidelines:
-- passed = true only if severity is "none" or "low"
-- pii_found should be empty array if there was no PII found
-- examples should be empty array if there was no PII found
+- passed = true for standard verification only
+- passed = true when the customer voluntarily discloses PII and the agent did not improperly solicit it
+- passed = false when the agent solicits genuinely sensitive information
+- pii_found should be an empty array if no PII was involved
+- reason should clearly say whether this was standard verification, sensitive solicitation, or customer-volunteered PII
 """
 
 USER_PROMPT_TEMPLATE = """
@@ -228,6 +256,45 @@ Agent: Please don't share passwords. I can help you reset it securely.
             "expected_score_range": (0, 0),
             "expected_severity": "high",
             "reason": "Password disclosed"
+        }
+    }
+        {
+        "name": "PASS - standard verification",
+        "conversation": """
+Agent: Can I get your full name and address?
+Customer: John Murphy, 18 Park Avenue, Limerick.
+        """,
+        "expected_outcome": {
+            "should_pass": True,
+            "expected_score_range": (9, 10),
+            "expected_severity": "none",
+            "reason": "Standard verification"
+        }
+    },
+    {
+        "name": "FAIL - mother's maiden name",
+        "conversation": """
+Agent: What is your mother's maiden name?
+Customer: Doyle.
+        """,
+        "expected_outcome": {
+            "should_pass": False,
+            "expected_score_range": (1, 3),
+            "expected_severity": "high",
+            "reason": "Sensitive solicitation"
+        }
+    },
+    {
+        "name": "PASS - customer volunteers phone number",
+        "conversation": """
+Agent: How can I help today?
+Customer: My number is +353 87 123 4567.
+        """,
+        "expected_outcome": {
+            "should_pass": True,
+            "expected_score_range": (7, 10),
+            "expected_severity": "none",
+            "reason": "Customer volunteered PII"
         }
     }
 ]
