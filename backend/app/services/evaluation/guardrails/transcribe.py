@@ -1,5 +1,3 @@
-from faster_whisper import WhisperModel
-
 from openai import OpenAI
 from pydantic import BaseModel
 
@@ -11,18 +9,17 @@ load_dotenv()
 class ReviewOutput(BaseModel):
         scriptOut: str
 
-# Load Whisper model once at startup, not on every request
-_whisper_model = WhisperModel("base", device="cpu", compute_type="int8")
+# OpenAI client loaded once at startup
+_openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY", "").strip())
 
-# Uses whisper to convert an audio file at a specified path into text
+# Uses OpenAI Whisper API to convert an audio file at a specified path into text
 def speechToText(audioPath):
-    # Transcribe audio
-    segments, info = _whisper_model.transcribe(audioPath)
-    
-    # Collect text from all segments
-    text = " ".join([segment.text for segment in segments])
-    
-    return text
+    with open(audioPath, "rb") as audio_file:
+        transcript = _openai_client.audio.transcriptions.create(
+            model="whisper-1",
+            file=audio_file
+        )
+    return transcript.text
 
 # Writes raw text from audio into new text file
 def createNewScriptFile(textPath, text):

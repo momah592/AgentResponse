@@ -36,11 +36,24 @@ ENVIRONMENT=development
 
 # 2. Start docker and download dependencies
 
-Make sure your docker desktop app is actually running on your laptop and run
+Make sure your docker desktop app is actually running on your laptop.
 
+**Mac:**
 ```bash
 docker-compose up -d
 ```
+
+**Windows:** Due to memory limitations, run only the backend and database in Docker and run the frontend natively:
+```bash
+docker-compose up backend mysql -d
+```
+Then in a separate terminal:
+```bash
+cd frontend
+npm install
+npm start
+```
+> `npm install` only needs to be run once on a new clone. After that just use `npm start`.
 
 This will download a lot of dependencies the first time so it might take a while.
 
@@ -85,10 +98,21 @@ Port 3306                 → MySQL Database
 **Daily Usage**
 The following commands will need to be given to setup the environment everytime you want to start up the repo
 
-# Start services
+**Mac:**
 ```bash
 docker-compose up -d
 ```
+
+**Windows:**
+```bash
+docker-compose up backend mysql -d
+```
+Then in a separate terminal:
+```bash
+cd frontend
+npm start
+```
+
 # After Git Pull (Important!)
 
 **Always run migrations after pulling new code:**
@@ -108,6 +132,9 @@ docker-compose restart backend
 ```bash
 # If any new dependencies added (Dockerfile/requirements files modified), rebuild containers as well:
 docker-compose up -d --build
+
+# Windows:
+docker-compose up backend mysql -d --build
 ```
 
 # View logs
@@ -212,5 +239,3 @@ Frontend: React 18 + TypeScript + Tailwind CSS
 Database: MySQL 8.0
 LLM: OpenAI GPT-4o-mini
 Container: Docker + Docker Compose
-
-
