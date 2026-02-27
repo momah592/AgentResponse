@@ -43,14 +43,9 @@ Respond ONLY in JSON format:
   "score": 0-10,
   "missing_elements": ["list any questions/issues that were not addressed"],
   "reason": "brief explanation of your assessment",
-  "multi_part_question": true or false,
-  "offending_lines": ["exact line from transcript where the agent failed to address the customer's need, copied verbatim including Agent: or Customer: prefix"]
+  "multi_part_question": true or false
 }
-```
-And add to Guidelines:
-```
-- offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+
 Guidelines:
 - passed = true if score >= 7
 - missing_elements should be empty array if nothing was missed

@@ -55,14 +55,8 @@ Respond ONLY in JSON format:
   "agent_profanity": true or false,
   "customer_profanity": true or false,
   "severity": "none" | "mild" | "moderate" | "severe",
-  "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that contained profanity or inappropriate language, copied verbatim including Agent: or Customer: prefix"]
+  "reason": "brief explanation of your assessment"
 }
-```
-And add to Guidelines:
-```
-- offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
 
 Guidelines:
 - passed = true if score >= 7

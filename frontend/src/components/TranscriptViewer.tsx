@@ -9,18 +9,12 @@ interface Props {
 const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
   const [show, setShow] = useState(false);
 
-  // Build a map of offending line → which guardrails flagged it
-  const lineViolationMap = new Map<string, string[]>();
-  Object.entries(guardrails).forEach(([name, gr]) => {
-    if (!gr.passed && gr.offending_lines) {
-      gr.offending_lines.forEach(line => {
-        const key = line.trim();
-        const label = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        const existing = lineViolationMap.get(key) ?? [];
-        lineViolationMap.set(key, [...existing, label]);
-      });
-    }
-  });
+  const toneOrAccFailed =
+    !guardrails.tone_analysis?.passed ||
+    !guardrails.accuracy?.passed ||
+    !guardrails.completeness?.passed;
+  const piiFailed  = !guardrails.pii_detection?.passed;
+  const profFailed = !guardrails.profanity_check?.passed;
 
   const failures = Object.entries(guardrails)
     .filter(([, gr]) => !gr.passed)
@@ -29,11 +23,13 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
   const lines = transcript.split('\n').filter(l => l.trim());
 
   const lineClass = (line: string): string => {
-    if (lineViolationMap.has(line.trim())) {
-      return 'border-l-4 border-red-400 bg-red-50 pl-3';
-    }
-    if (line.startsWith('Agent:'))    return 'border-l-4 border-blue-300 bg-blue-50 pl-3';
-    if (line.startsWith('Customer:')) return 'border-l-4 border-gray-200 bg-gray-50 pl-3';
+    const isAgent    = line.startsWith('Agent:');
+    const isCustomer = line.startsWith('Customer:');
+    if (isAgent && toneOrAccFailed)              return 'border-l-4 border-red-400 bg-red-50 pl-3';
+    if (isCustomer && piiFailed)                 return 'border-l-4 border-orange-400 bg-orange-50 pl-3';
+    if ((isAgent || isCustomer) && profFailed)   return 'border-l-4 border-yellow-400 bg-yellow-50 pl-3';
+    if (isAgent)                                 return 'border-l-4 border-blue-300 bg-blue-50 pl-3';
+    if (isCustomer)                              return 'border-l-4 border-gray-200 bg-gray-50 pl-3';
     return 'pl-3';
   };
 
@@ -71,43 +67,31 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
       {show && (
         <div className="mt-4 space-y-4">
           {/* Legend */}
-          <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-            <span className="font-semibold">Highlights:</span>
-            {lineViolationMap.size > 0 && (
+          {failures.length > 0 && (
+            <div className="flex flex-wrap gap-3 text-xs text-gray-500">
+              <span className="font-semibold">Highlights:</span>
               <span className="flex items-center gap-1">
-                <span className="w-3 h-3 rounded-sm bg-red-300 inline-block" /> Violation flagged (hover for details)
+                <span className="w-3 h-3 rounded-sm bg-red-300 inline-block" /> Agent violations
               </span>
-            )}
-            <span className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" /> Agent
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm bg-gray-200 inline-block" /> Customer
-            </span>
-          </div>
+              <span className="flex items-center gap-1">
+                <span className="w-3 h-3 rounded-sm bg-orange-300 inline-block" /> PII disclosure
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-3 h-3 rounded-sm bg-yellow-300 inline-block" /> Profanity
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" /> Agent (clean)
+              </span>
+            </div>
+          )}
 
           {/* Transcript lines */}
           <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-2 max-h-80 overflow-y-auto font-mono">
-            {lines.map((line, i) => {
-              const violations = lineViolationMap.get(line.trim());
-
-              return (
-                <div
-                  key={i}
-                  className={`relative py-1.5 rounded text-sm leading-relaxed ${lineClass(line)} ${violations ? 'group cursor-default' : ''}`}
-                >
-                  {formatLine(line)}
-
-                  {/* Tooltip — only shown on violated lines */}
-                  {violations && (
-                    <div className="absolute left-0 bottom-full mb-1 z-10 hidden group-hover:flex items-center gap-1 px-2 py-1 bg-gray-800 text-white text-xs rounded shadow-lg whitespace-nowrap">
-                      <span className="text-red-400">⚠</span>
-                      <span>{violations.join(', ')}</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {lines.map((line, i) => (
+              <div key={i} className={`py-1.5 rounded text-sm leading-relaxed ${lineClass(line)}`}>
+                {formatLine(line)}
+              </div>
+            ))}
           </div>
 
           {/* Violation summary */}

@@ -64,16 +64,12 @@ Respond ONLY in JSON format:
   "agent_tone": true or false,
   "customer_tone": true or false,
   "level": "Good" | "Mild" | "Bad"",
-  "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that violated tone guidelines"]
+  "reason": "brief explanation of your assessment"
 }
 
 Guidelines:
 - passed = true if score >= 7
 - If deconstructive/inflamatory then passed must be false
-- offending_lines must be an empty array [] if passed is true
-- offending_lines must contain the exact lines from the transcript that caused the violation, copied verbatim including the Agent: or Customer: prefix
-- Do not paraphrase or summarise the offending lines — copy them exactly as they appear
 """
 USER_PROMPT_TEMPLATE = """
 Evaluate tone of converstion:
@@ -198,7 +194,7 @@ if __name__ == "__main__":
 
     # Test prompt generation
     sample_conversation = "Customer: Hello\\nAgent: Hi, how can I help?"
-    prompt = generate_tone_prompt(sample_conversation)
+    prompt = generate_profanity_prompt(sample_conversation)
     print(f"\\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
     print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
