@@ -41,7 +41,7 @@ test-backend-integration:
     - merge_requests
   allow_failure: true
 
-  test-frontend-ts:
+test-frontend-ts:
   stage: test
   tags:
     - docker
