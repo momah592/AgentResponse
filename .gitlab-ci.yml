@@ -1,5 +1,8 @@
 test-backend-ci:
   stage: test
+  tags:
+    - docker
+  image: python:3.11-slim
   before_script:
     - cd backend
     - python3 -m pip install -r requirements.txt --quiet
@@ -17,6 +20,9 @@ test-backend-ci:
 
 test-backend-integration:
   stage: test
+  tags:
+    - docker
+  image: python:3.11-slim
   before_script:
     - cd backend
     - python3 -m pip install -r requirements.txt --quiet
