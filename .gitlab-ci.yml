@@ -1,10 +1,9 @@
 test-backend-ci:
   stage: test
-  image: python:3.11-slim
   before_script:
     - cd backend
-    - pip install -r requirements.txt --quiet
-    - pip install pytest pytest-asyncio pytest-mock --quiet
+    - python3 -m pip install -r requirements.txt --quiet
+    - python3 -m pip install pytest pytest-asyncio pytest-mock --quiet
   script:
     - echo "Running CI tests (no API key required)..."
     - python3 -m pytest tests/test_ci.py -v --tb=short
@@ -18,11 +17,10 @@ test-backend-ci:
 
 test-backend-integration:
   stage: test
-  image: python:3.11-slim
   before_script:
     - cd backend
-    - pip install -r requirements.txt --quiet
-    - pip install pytest pytest-asyncio pytest-mock --quiet
+    - python3 -m pip install -r requirements.txt --quiet
+    - python3 -m pip install pytest pytest-asyncio pytest-mock --quiet
   script:
     - echo "Running integration tests (requires OPENAI_API_KEY)..."
     - python3 -m pytest tests/ --ignore=tests/test_ci.py -v --tb=short || echo "Integration tests completed"
