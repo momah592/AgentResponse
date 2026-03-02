@@ -3,6 +3,9 @@ test-backend-ci:
   tags:
     - docker
   image: python:3.11-slim
+  variables:
+    DATABASE_URL: "mysql+pymysql://ci:ci@localhost:3306/ci_test"
+    OPENAI_API_KEY: "sk-fake-key-for-ci"
   before_script:
     - cd backend
     - python3 -m pip install -r requirements.txt --quiet
