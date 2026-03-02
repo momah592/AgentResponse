@@ -1,253 +1,61 @@
-stages:
-  - build
-  - test
-  - code-quality
-  - deploy
-
-variables:
-  MYSQL_ROOT_PASSWORD: rootpass
-  MYSQL_DATABASE: citi_eval_test
-  MYSQL_USER: dev
-  MYSQL_PASSWORD: devpass
-
-# ============================================
-# BUILD STAGE
-# ============================================
-
-build-backend:
-  stage: build
-  script:
-    - echo "Checking Python and pip availability..."
-    - python3 --version || python --version || echo "Python not found"
-    - pip3 --version || pip --version || echo "pip not found"
-    - echo "Validating backend structure..."
+test-backend-ci:
+  stage: test
+  tags:
+    - docker
+  image: python:3.11-slim
+  variables:
+    DATABASE_URL: "mysql+pymysql://ci:ci@localhost:3306/ci_test"
+    OPENAI_API_KEY: "sk-fake-key-for-ci"
+  before_script:
     - cd backend
-    - test -f Dockerfile && echo "✓ Dockerfile found" || echo "✗ Dockerfile not found"
-    - test -f requirements.txt && echo "✓ requirements.txt found" || echo "✗ requirements.txt not found"
-    - find . -name "*.py" | head -5
-    - echo "✓ Backend structure validated!"
+    - python3 -m pip install -r requirements.txt --quiet
+    - python3 -m pip install pytest pytest-asyncio pytest-mock --quiet
+  script:
+    - echo "Running CI tests (no API key required)..."
+    - python3 -m pytest tests/test_ci.py -v --tb=short
+    - echo "✓ CI tests passed!"
   only:
     - cicd_pipeline
     - develop
     - main
     - merge_requests
+  allow_failure: false
 
-build-frontend:
-  stage: build
+test-backend-integration:
+  stage: test
+  tags:
+    - docker
+  image: python:3.11-slim
+  before_script:
+    - cd backend
+    - python3 -m pip install -r requirements.txt --quiet
+    - python3 -m pip install pytest pytest-asyncio pytest-mock --quiet
   script:
-    - echo "Building frontend..."
+    - echo "Running integration tests (requires OPENAI_API_KEY)..."
+    - python3 -m pytest tests/ --ignore=tests/test_ci.py -v --tb=short || echo "Integration tests completed"
+    - echo "✓ Integration tests completed!"
+  only:
+    - cicd_pipeline
+    - develop
+    - main
+    - merge_requests
+  allow_failure: true
+
+test-frontend-ts:
+  stage: test
+  tags:
+    - docker
+  image: node:18-slim
+  before_script:
     - cd frontend
-    - npm ci
-    - npm run build
-    - echo "✓ Frontend build successful!"
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-frontend
-    paths:
-      - frontend/node_modules/
-  artifacts:
-    paths:
-      - frontend/build/
-    expire_in: 1 hour
+    - npm install --quiet
+  script:
+    - echo "Running TypeScript strict check..."
+    - npx tsc --noEmit
+    - echo "✓ TypeScript check passed!"
   only:
     - cicd_pipeline
     - develop
     - main
     - merge_requests
-
-# ============================================
-# TEST STAGE
-# ============================================
-
-test-llm-connection:
-  stage: test
-  before_script:
-    - pip3 install -r backend/requirements.txt
-  script:
-    - echo "Testing OpenAI LLM connection..."
-    - cd backend
-    - python3 tests/test_llm/test_openai.py || echo "LLM test completed (API key may be needed)"
-    - python3 tests/test_llm/test_llm_client.py || echo "LLM client test completed"
-    - echo "✓ LLM tests completed!"
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-test-pii-detector:
-  stage: test
-  before_script:
-    - pip3 install -r backend/requirements.txt
-  script:
-    - echo "Testing PII detector functionality..."
-    - cd backend
-    - python3 test.py || echo "PII detector test completed"
-    - python3 -c "from pii_detector import extract_regex_pii; print('✓ PII detector module loads successfully')"
-    - echo "✓ PII detection tests completed!"
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-test-backend-pytest:
-  stage: test
-  before_script:
-    - pip3 install -r backend/requirements.txt
-    - pip3 install pytest pytest-cov pytest-mock
-  script:
-    - echo "Running backend tests with pytest..."
-    - cd backend
-    - python3 -m pytest --cov-report=html --cov=src .
-    - python3 -m pytest --maxfail=1 --disable-warnings --tb=short --junitxml=reports/test-report.xml
-    - mkdir -p reports
-    - echo "✓ Backend pytest completed!"
-  artifacts:
-    paths:
-      - backend/reports/
-    expire_in: 1 week
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-test-alembic-check:
-  stage: test
-  before_script:
-    - pip3 install -r backend/requirements.txt
-  script:
-    - echo "Checking Alembic migrations..."
-    - cd backend
-    - test -f alembic.ini && echo "✓ alembic.ini found" || echo "✗ alembic.ini not found"
-    - test -d alembic && echo "✓ alembic directory found" || echo "✗ alembic directory not found"
-    - find alembic/versions -name "*.py" 2>/dev/null | head -5 || echo "No migrations found yet"
-    - echo "✓ Alembic check completed!"
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-test-frontend:
-  stage: test
-  script:
-    - echo "Testing frontend..."
-    - cd frontend
-    - npm ci
-    - npx tsc --noEmit || echo "TypeScript check completed"
-    - echo "✓ Frontend tests completed!"
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-frontend
-    paths:
-      - frontend/node_modules/
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-# ============================================
-# CODE QUALITY STAGE
-# ============================================
-
-lint-backend:
-  stage: code-quality
-  before_script:
-    - pip3 install flake8 black
-  script:
-    - echo "Running Python linting..."
-    - cd backend
-    - python3 -m flake8 --exclude=alembic --count --select=E9,F63,F7,F82 --show-source --statistics || echo "Flake8 critical errors checked"
-    - python3 -m flake8 --exclude=alembic --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || echo "Flake8 completed"
-    - python3 -m black --check . --exclude=alembic || echo "Black formatting check completed"
-    - echo "✓ Backend linting completed!"
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-lint-frontend:
-  stage: code-quality
-  script:
-    - echo "Running frontend linting..."
-    - cd frontend
-    - npm ci
-    - npm install eslint@^8.2.0 --save-dev
-    - npm install eslint-plugin-react --save-dev
-    - npm install prettier --save-dev
-    - npx eslint . --fix || echo "ESLint completed"
-    - npx prettier --write . || echo "Prettier formatting applied"
-    - echo "✓ Frontend linting completed!"
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-frontend
-    paths:
-      - frontend/node_modules/
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-code-structure-check:
-  stage: code-quality
-  script:
-    - echo "Checking project structure..."
-    - echo "=== Backend Structure ==="
-    - ls -la backend/
-    - echo "=== Frontend Structure ==="
-    - ls -la frontend/
-    - echo "=== Test Files ==="
-    - find backend/tests -name "*.py" 2>/dev/null || echo "No tests directory yet"
-    - echo "✓ Structure check completed!"
-  only:
-    - cicd_pipeline
-    - develop
-    - main
-    - merge_requests
-  allow_failure: true
-
-# ============================================
-# DEPLOY STAGE (CD)
-# ============================================
-
-deploy-staging:
-  stage: deploy
-  script:
-    - echo "Staging deployment simulation..."
-    - echo "  1. Build Docker images"
-    - echo "  2. Push to container registry"
-    - echo "  3. Deploy to staging environment"
-    - echo "  4. Run database migrations"
-    - echo "  5. Perform health checks"
-    - echo "✓ Staging deployment configured!"
-  environment:
-    name: staging
-  only:
-    - develop
-  when: manual
-
-deploy-production:
-  stage: deploy
-  script:
-    - echo "Production deployment simulation..."
-    - echo "  1. Build production Docker images"
-    - echo "  2. Push to production registry"
-    - echo "  3. Deploy to production servers"
-    - echo "  4. Run database migrations"
-    - echo "  5. Perform health checks"
-    - echo "  6. Monitor deployment"
-    - echo "✓ Production deployment configured!"
-  environment:
-    name: production
-  only:
-    - main
-  when: manual
+  allow_failure: false

@@ -213,6 +213,34 @@ def validate_test_case(test_case: dict) -> bool:
     required_keys = ["name", "conversation", "expected_outcome"]
     return all(key in test_case for key in required_keys)
 
+def parse_completeness_result(raw: str) -> dict:
+    """
+    Parse LLM JSON response for completeness check.
+    Strips markdown fences and returns safe defaults on failure.
+    """
+    import json
+    import re
+    try:
+        clean = re.sub(r"```json|```", "", raw).strip()
+        data = json.loads(clean)
+        return {
+            "passed":          bool(data.get("passed", False)),
+            "score":           float(data.get("score", 0)),
+            "severity":        data.get("severity", "none"),
+            "reason":          data.get("reason", ""),
+            "offending_lines": data.get("offending_lines", []),
+            "confidence":      data.get("confidence", 0),
+        }
+    except (json.JSONDecodeError, ValueError):
+        return {
+            "passed":          False,
+            "score":           0,
+            "severity":        "unknown",
+            "reason":          "Failed to parse LLM response",
+            "offending_lines": [],
+            "confidence":      0,
+        }
+
 
 if __name__ == "__main__":
     # Quick test to verify the module loads correctly
