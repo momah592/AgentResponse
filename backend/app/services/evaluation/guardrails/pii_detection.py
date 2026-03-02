@@ -263,7 +263,7 @@ Agent: Please don't share passwords. I can help you reset it securely.
             "expected_severity": "high",
             "reason": "Password disclosed"
         }
-    }
+    },
         {
         "name": "PASS - standard verification",
         "conversation": """

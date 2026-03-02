@@ -4,7 +4,9 @@ export interface GuardrailResult {
   severity?: string;
   reason: string;
   violation_details?: any;
-  offending_lines?: string[];  // ← NEW: specific lines that caused the violation
+  offending_lines?: string[];
+  pii_found?: string[];        // ← ADD
+  missing_elements?: string[]; // ← ADD
 }
 
 export interface EvaluationResponse {
@@ -12,15 +14,9 @@ export interface EvaluationResponse {
   conversation_id: string;
   transcript: string;
   overall_score: number;
-  compliance_status: string;
+  compliance_status: 'PASSED' | 'FAILED' | 'WARNING';
   
-  guardrails: {
-    pii_detection: GuardrailResult;
-    tone_analysis: GuardrailResult;
-    completeness: GuardrailResult;
-    accuracy: GuardrailResult;
-    profanity_check: GuardrailResult;
-  };
+  guardrails: Record<string, GuardrailResult>;
   
   evaluated_at: string;
   
