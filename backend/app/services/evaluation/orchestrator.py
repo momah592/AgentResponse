@@ -242,6 +242,24 @@ class EvaluationOrchestrator:
         except json.JSONDecodeError as e:
             raise ValueError(f"Invalid JSON: {str(e)}")
 
+def calculate_overall_score(guardrails: dict) -> float:
+    """
+    Standalone function for testing.
+    Calculates weighted overall score from guardrail results.
+    """
+    weights = {
+    "pii_detection":   0.35,
+    "accuracy":        0.25,
+    "completeness":    0.20,
+    "tone_analysis":   0.10,   
+    "profanity_check": 0.10,   
+    }
+    total = sum(
+        guardrails[name]["score"] * weight
+        for name, weight in weights.items()
+        if name in guardrails
+    )
+    return round(total, 2)
 
 if __name__ == "__main__":
     print("Orchestrator module loaded successfully")
@@ -250,6 +268,6 @@ if __name__ == "__main__":
         "pii_detection": 0.35,
         "accuracy": 0.25,
         "completeness": 0.20,
-        "tone": 0.10,
-        "profanity": 0.10
+        "tone_analysis":  0.10,
+        "profanity_check": 0.10
     })
