@@ -40,3 +40,22 @@ test-backend-integration:
     - main
     - merge_requests
   allow_failure: true
+
+  test-frontend-ts:
+  stage: test
+  tags:
+    - docker
+  image: node:18-slim
+  before_script:
+    - cd frontend
+    - npm install --quiet
+  script:
+    - echo "Running TypeScript strict check..."
+    - npx tsc --noEmit
+    - echo "✓ TypeScript check passed!"
+  only:
+    - cicd_pipeline
+    - develop
+    - main
+    - merge_requests
+  allow_failure: false
