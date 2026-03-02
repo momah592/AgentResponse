@@ -62,6 +62,36 @@ class ConversationInput(BaseModel):
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
 
+class EvaluationResponse(BaseModel):
+    id: str
+    conversation_id: str
+    agent_id: str
+    overall_score: float
+    compliance_status: ComplianceStatus
+    guardrail_results: Dict[str, GuardrailResultSchema]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class EvaluationListItem(BaseModel):
+    id: str
+    agent_id: str
+    overall_score: float
+    compliance_status: ComplianceStatus
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class AgentAnalyticsResponse(BaseModel):
+    agent_id: str
+    total_evaluations: int
+    average_score: float
+    compliance_rate: float
+
 
 """
 FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
@@ -71,18 +101,6 @@ class ConversationSchema(BaseModel):
     agent_id: str
     customer_query: str
     agent_response: str
-    created_at: datetime
-    
-    class Config:
-        from_attributes = True
-
-class EvaluationResponse(BaseModel):
-    id: str
-    conversation_id: str
-    conversation: ConversationSchema
-    overall_score: float
-    compliance_status: str
-    guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
     
     class Config:

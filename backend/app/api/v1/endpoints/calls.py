@@ -28,7 +28,7 @@ UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 
-@router.post("/calls/upload")
+@router.post("/upload")
 async def upload_and_evaluate_call(
     audio_file: UploadFile = File(...),
     agent_id: str = Form(...),
@@ -205,7 +205,7 @@ def extract_agent_part(conversation: str) -> str:
     return '\n'.join(lines)
 
 
-@router.get("/calls/{conversation_id}")
+@router.get("/{conversation_id}")
 async def get_conversation(
     conversation_id: str,
     db: Session = Depends(get_db)
