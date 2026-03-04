@@ -168,6 +168,7 @@ async def upload_and_evaluate_call(
             "overall_score": evaluation_result["overall_score"],
             "compliance_status": evaluation_result["compliance_status"],
             "guardrails": evaluation_result["guardrails"],
+            "metrics": evaluation_result.get("metrics", {}),
             "evaluated_at": evaluation_record.evaluated_at.isoformat(),
             "processing_time": {
                 "transcription": round(transcription_time, 2),
