@@ -11,7 +11,10 @@ from app.services.evaluation.guardrails import (
     accuracy_check,
     profanity_check
 )
-
+from app.services.evaluation.metrics.resolution_estimator import (
+    generate_resolution_prompt,
+    parse_resolution_result
+)
 
 class EvaluationOrchestrator:
     """
@@ -26,7 +29,11 @@ class EvaluationOrchestrator:
     - Completeness (20%)
     - Tone (10%)
     - Profanity (10%)
+
+    Metrics (informational only, do not affect overall_score or compliance_status):
+    - Resolution Estimator
     """
+
     
     def __init__(self, llm_client: LLMClient):
         self.llm = llm_client
@@ -63,8 +70,12 @@ class EvaluationOrchestrator:
                 profanity_check.generate_profanity_prompt(conversation)
             )
         ]
+        resolution_task = self._run_metric(
+            "resolution",
+            generate_resolution_prompt(conversation)
+        )
         
-        all_tasks = [pii_task] + guardrail_tasks
+        all_tasks = [pii_task] + guardrail_tasks + [resolution_task]
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
         
         pii = self._handle_result(results[0], "pii_detection")
@@ -72,6 +83,8 @@ class EvaluationOrchestrator:
         completeness = self._handle_result(results[2], "completeness_check")
         accuracy = self._handle_result(results[3], "accuracy_check")
         profanity = self._handle_result(results[4], "profanity_check")
+        resolution_raw = self._handle_result(results[5], "resolution")
+
         
         scores = self._collect_scores(pii, tone, completeness, accuracy, profanity)
         overall_score = self._calculate_overall_score(scores)
@@ -88,6 +101,9 @@ class EvaluationOrchestrator:
                 "completeness": completeness,
                 "accuracy": accuracy,
                 "profanity_check": profanity
+            },
+            "metrics": {
+                "resolution": parse_resolution_result(json.dumps(resolution_raw))
             },
             "conversation_metadata": {
                 "weights_used": self.weights,
@@ -119,6 +135,17 @@ class EvaluationOrchestrator:
         except Exception as e:
             print(f"[Orchestrator] {name} failed: {e}")
             return self._create_error_result(name, str(e))
+    async def _run_metric(self, name: str, prompt: list) -> Dict:
+        """
+        Run an informational metric — skips guardrail validation since
+        metrics do not return passed/score fields.
+        """
+        try:
+            response = await self.llm.complete(prompt, force_json=True)
+            return self._parse_json_raw(response)
+        except Exception as e:
+            print(f"[Orchestrator] {name} metric failed: {e}")
+            return {"error": True, "reason": f"{name} failed: {str(e)}"}
     
     def _handle_result(self, result: Any, guardrail_name: str) -> Dict:
         if isinstance(result, Exception):
@@ -239,6 +266,23 @@ class EvaluationOrchestrator:
             
             return result
             
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid JSON: {str(e)}")
+    def _parse_json_raw(self, response: str) -> Dict:
+        """Parse JSON for metrics — no score/passed fields expected or injected."""
+        try:
+            cleaned = response.strip()
+
+            if cleaned.startswith("```"):
+                parts = cleaned.split("```")
+                if len(parts) >= 2:
+                    cleaned = parts[1]
+                    if cleaned.startswith("json"):
+                        cleaned = cleaned[4:]
+                cleaned = cleaned.strip()
+
+            return json.loads(cleaned)
+
         except json.JSONDecodeError as e:
             raise ValueError(f"Invalid JSON: {str(e)}")
 
