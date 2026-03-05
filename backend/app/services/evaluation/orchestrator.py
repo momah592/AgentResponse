@@ -15,7 +15,10 @@ from app.services.evaluation.metrics.resolution_estimator import (
     generate_resolution_prompt,
     parse_resolution_result
 )
-
+from app.services.evaluation.metrics.response_quality import (
+    generate_response_quality_prompt,
+    parse_response_quality_result
+)
 class EvaluationOrchestrator:
     """
     Orchestrates evaluation of call center conversations.
@@ -74,8 +77,12 @@ class EvaluationOrchestrator:
             "resolution",
             generate_resolution_prompt(conversation)
         )
-        
-        all_tasks = [pii_task] + guardrail_tasks + [resolution_task]
+        response_quality_task = self._run_metric(
+            "response_quality",
+            generate_response_quality_prompt(conversation)
+            )
+
+        all_tasks = [pii_task] + guardrail_tasks + [resolution_task, response_quality_task]
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
         
         pii = self._handle_result(results[0], "pii_detection")
@@ -84,7 +91,7 @@ class EvaluationOrchestrator:
         accuracy = self._handle_result(results[3], "accuracy_check")
         profanity = self._handle_result(results[4], "profanity_check")
         resolution_raw = self._handle_result(results[5], "resolution")
-
+        response_quality_raw = self._handle_result(results[6], "response_quality")
         
         scores = self._collect_scores(pii, tone, completeness, accuracy, profanity)
         overall_score = self._calculate_overall_score(scores)
@@ -103,7 +110,8 @@ class EvaluationOrchestrator:
                 "profanity_check": profanity
             },
             "metrics": {
-                "resolution": parse_resolution_result(json.dumps(resolution_raw))
+                "resolution": parse_resolution_result(json.dumps(resolution_raw)),  # ✅
+                "response_quality": parse_response_quality_result(json.dumps(response_quality_raw))
             },
             "conversation_metadata": {
                 "weights_used": self.weights,
