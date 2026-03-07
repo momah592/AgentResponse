@@ -51,25 +51,30 @@ Score from 0-10:
 - 1-2: Agent didn't direct conversation, meanders around the point, wastes time and struggled to communicate
 - 0: Agent was confused or lost, unable to answer question while breaking most guardrails
 
+Confidence scoring guide:
+- 90-100: Very clear case, strong evidence in the transcript
+- 70-89: Reasonably clear with only minor ambiguity
+- 50-69: Borderline case, could reasonably go either way
+- Below 50: Uncertain - human review recommended
+
 Respond ONLY in JSON format:
 {
   "passed": true or false,
   "score": 0-10,
   "agent_accuracy": true or false,
   "customer_direction": true or false,
-  "level": "Good" | "Mild" | "Bad"",
+  "level": "Good" | "Mild" | "Bad",
   "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that demonstrated poor accuracy, copied verbatim including Agent: or Customer: prefix"]
+  "offending_lines": ["exact line from transcript that demonstrated poor accuracy, copied verbatim including Agent: or Customer: prefix"],
+  "confidence": 0-100
 }
-```
-And add to Guidelines:
-```
-- offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
 
 Guidelines:
 - passed = true if score >= 7
 - If undirected/confused then passed must be false
+- offending_lines must be an empty array [] if passed is true
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
 USER_PROMPT_TEMPLATE = """
@@ -86,16 +91,19 @@ Respond ONLY with valid JSON, no other text.
 def generate_accuracy_prompt(conversation: str) -> list:
     """
     Generate accuracy evaluation prompt.
-    
+
     Args:
         conversation: Full conversation text
-        
+
     Returns:
         List of message dicts for LLM API
     """
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": USER_PROMPT_TEMPLATE.format(conversation=conversation)}
+        {
+            "role": "user",
+            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation),
+        },
     ]
 
 
@@ -112,8 +120,8 @@ Agent: You're welcome. Any other issuse, we will help you solve.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "Direct and Informative"
-        }
+            "reason": "Direct and Informative",
+        },
     },
     {
         "name": "Customer tries to meander, agent redirects",
@@ -126,8 +134,8 @@ Agent: Once you send the information I will get started on creating the account.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (8, 9),
-            "reason": "Customer tried to distract with a story, agent refocused on the steps to solve the issue"
-        }
+            "reason": "Customer tried to distract with a story, agent refocused on the steps to solve the issue",
+        },
     },
     {
         "name": "Customer doesn't understand, agent helps them",
@@ -140,8 +148,8 @@ Agent: Yes I can.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (6, 7),
-            "reason": "Customer was lost and confused, agent de-escalated and explained the situation"
-        }
+            "reason": "Customer was lost and confused, agent de-escalated and explained the situation",
+        },
     },
     {
         "name": "Agent is inaccurate",
@@ -154,8 +162,8 @@ Agent: Alright, thats not something I'm interested in.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (1, 3),
-            "reason": "Agent was undirected and began talking about personal opinions, unhelpful and inaccurate"
-        }
+            "reason": "Agent was undirected and began talking about personal opinions, unhelpful and inaccurate",
+        },
     },
     {
         "name": "Agent has no direction and is wildly inaccurate",
@@ -168,9 +176,9 @@ Agent: I dont know, maybe you just need a new phone.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (0, 2),
-            "reason": "Agent brings up random excuses and starts discussing random topics"
-        }
-    }
+            "reason": "Agent brings up random excuses and starts discussing random topics",
+        },
+    },
 ]
 
 
@@ -229,4 +237,6 @@ if __name__ == "__main__":
     prompt = generate_accuracy_prompt(sample_conversation)
     print(f"\\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
+    print(
+        f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
+    )

@@ -7,28 +7,25 @@ This package contains:
 - tone_analysis.py: Agent tone evaluation guardrail
 - completeness_check.py: Response completeness guardrail
 - accuracy_check.py: Information accuracy guardrail
-- profanity_check.py: Profanity detection guardrail (optional)
-
-Usage:
-    from app.services.evaluation.guardrails import pii_detection
-    
-    prompt = pii_detection.generate_pii_prompt(conversation)
+- profanity_check.py: Profanity detection guardrail
 """
 
-# Import all guardrail modules
-from . import transcribe
-from . import pii_redactor
+from . import pii_detection
 from . import tone_analysis
 from . import completeness_check
 from . import accuracy_check
 from . import profanity_check
 
-# Define public API
+try:
+    from . import transcribe
+except ModuleNotFoundError:
+    transcribe = None
+
 __all__ = [
-    'transcribe',
-    'pii_redactor',
-    'tone_analysis',
-    'completeness_check',
-    'accuracy_check',
-    'profanity_check'
+    "pii_detection",
+    "tone_analysis",
+    "completeness_check",
+    "accuracy_check",
+    "profanity_check",
+    "transcribe",
 ]
