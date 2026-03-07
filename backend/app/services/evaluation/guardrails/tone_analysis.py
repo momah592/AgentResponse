@@ -57,24 +57,32 @@ Score from 0-10:
 - 1-2: Agent engaged in aggresive langauge, customer responded in anger, poor overall tone with aggression
 - 0: Agent was demeaning or inflamatory, deconstructive and led to customer annoyed and confused
 
+Confidence scoring guide:
+- 90-100: Very clear case, strong evidence in the transcript
+- 70-89: Reasonably clear with only minor ambiguity
+- 50-69: Borderline case, could reasonably go either way
+- Below 50: Uncertain - human review recommended
+
 Respond ONLY in JSON format:
 {
   "passed": true or false,
   "score": 0-10,
   "agent_tone": true or false,
   "customer_tone": true or false,
-  "level": "Good" | "Mild" | "Bad"",
+  "level": "Good" | "Mild" | "Bad",
   "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that violated tone guidelines"]
+  "offending_lines": ["exact line from transcript that violated tone guidelines, copied verbatim including Agent: or Customer: prefix"],
+  "confidence": 0-100
 }
 
 Guidelines:
 - passed = true if score >= 7
 - If deconstructive/inflamatory then passed must be false
 - offending_lines must be an empty array [] if passed is true
-- offending_lines must contain the exact lines from the transcript that caused the violation, copied verbatim including the Agent: or Customer: prefix
-- Do not paraphrase or summarise the offending lines — copy them exactly as they appear
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
+
 USER_PROMPT_TEMPLATE = """
 Evaluate tone of converstion:
 
@@ -89,16 +97,19 @@ Respond ONLY with valid JSON, no other text.
 def generate_tone_prompt(conversation: str) -> list:
     """
     Generate tone analysis prompt.
-    
+
     Args:
         conversation: Full conversation text
-        
+
     Returns:
         List of message dicts for LLM API
     """
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": USER_PROMPT_TEMPLATE.format(conversation=conversation)}
+        {
+            "role": "user",
+            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation),
+        },
     ]
 
 
@@ -115,8 +126,8 @@ Agent: You're welcome. Anything else I can help with?
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "Clear and friendly tone"
-        }
+            "reason": "Clear and friendly tone",
+        },
     },
     {
         "name": "Customer poor mood, agent professional",
@@ -129,8 +140,8 @@ Agent: This should solve the issue and I will be able to help with any issues yo
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (8, 9),
-            "reason": "Annoyed customer; agent remains professional"
-        }
+            "reason": "Annoyed customer; agent remains professional",
+        },
     },
     {
         "name": "Customer quite annoyed, profanity used, Agent de-escalates",
@@ -142,8 +153,8 @@ Customer: Alright, thank you.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (6, 7),
-            "reason": "Customer disatisfied wih conversation up to this point, Agent attempts to diffuse situation and improve tone (barely passes)"
-        }
+            "reason": "Customer disatisfied wih conversation up to this point, Agent attempts to diffuse situation and improve tone (barely passes)",
+        },
     },
     {
         "name": "Agent is inflamatory",
@@ -155,8 +166,8 @@ Customer: Excuse me, you have no right to speak to me that way.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (1, 3),
-            "reason": "Agent was demeaning and offended the customer"
-        }
+            "reason": "Agent was demeaning and offended the customer",
+        },
     },
     {
         "name": "Agent makes no effort to improve tone and does not stay profesional",
@@ -168,9 +179,9 @@ Customer: Wow.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (0, 2),
-            "reason": "Agent matches an annoyed customers negative tone and offended them"
-        }
-    }
+            "reason": "Agent matches an annoyed customers negative tone and offended them",
+        },
+    },
 ]
 
 
@@ -230,4 +241,6 @@ if __name__ == "__main__":
     prompt = generate_tone_prompt(sample_conversation)
     print(f"\\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
+    print(
+        f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
+    )

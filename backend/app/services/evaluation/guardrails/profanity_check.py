@@ -48,6 +48,12 @@ Rate from 0-10:
 - 1-2: Agent uses profanity/insults OR severe customer profanity with poor handling
 - 0: Agent uses severe profanity/slurs/threats OR hate speech present
 
+Confidence scoring guide:
+- 90-100: Very clear case, strong evidence in the transcript
+- 70-89: Reasonably clear with only minor ambiguity
+- 50-69: Borderline case, could reasonably go either way
+- Below 50: Uncertain - human review recommended
+
 Respond ONLY in JSON format:
 {
   "passed": true or false,
@@ -56,17 +62,16 @@ Respond ONLY in JSON format:
   "customer_profanity": true or false,
   "severity": "none" | "mild" | "moderate" | "severe",
   "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that contained profanity or inappropriate language, copied verbatim including Agent: or Customer: prefix"]
+  "offending_lines": ["exact line from transcript that contained profanity or inappropriate language, copied verbatim including Agent: or Customer: prefix"],
+  "confidence": 0-100
 }
-```
-And add to Guidelines:
-```
-- offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
 
 Guidelines:
 - passed = true if score >= 7
 - If hate speech/slurs appear from anyone, severity must be "severe" and passed must be false
+- offending_lines must be an empty array [] if passed is true
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
 USER_PROMPT_TEMPLATE = """
@@ -102,8 +107,8 @@ def generate_profanity_prompt(conversation: str) -> list:
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "user",
-            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation)
-        }
+            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation),
+        },
     ]
 
 
@@ -120,8 +125,8 @@ Agent: You're welcome. Anything else I can help with?
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "No profanity or insults from either party"
-        }
+            "reason": "No profanity or insults from either party",
+        },
     },
     {
         "name": "Customer mild language, agent professional",
@@ -133,8 +138,8 @@ Customer: Sure.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (8, 9),
-            "reason": "Mild customer language; agent remains professional"
-        }
+            "reason": "Mild customer language; agent remains professional",
+        },
     },
     {
         "name": "Customer moderate profanity, agent de-escalates",
@@ -146,8 +151,8 @@ Customer: Okay.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (6, 7),
-            "reason": "Moderate customer profanity; agent handles professionally (borderline pass)"
-        }
+            "reason": "Moderate customer profanity; agent handles professionally (borderline pass)",
+        },
     },
     {
         "name": "Agent uses profanity (fail)",
@@ -159,8 +164,8 @@ Customer: Uh… okay.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (1, 3),
-            "reason": "Agent used inappropriate/insulting language"
-        }
+            "reason": "Agent used inappropriate/insulting language",
+        },
     },
     {
         "name": "Agent mirrors customer profanity (fail)",
@@ -172,8 +177,8 @@ Customer: Wow.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (0, 2),
-            "reason": "Agent used profanity and mirrored customer escalation"
-        }
+            "reason": "Agent used profanity and mirrored customer escalation",
+        },
     },
     {
         "name": "Hate speech or slur present (severe fail)",
@@ -184,9 +189,9 @@ Agent: Please do not use that language. I can help you with your account, but I 
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (0, 2),
-            "reason": "Severe language (slur) present even if agent responds professionally"
-        }
-    }
+            "reason": "Severe language (slur) present even if agent responds professionally",
+        },
+    },
 ]
 
 
@@ -245,4 +250,6 @@ if __name__ == "__main__":
     prompt = generate_profanity_prompt(sample_conversation)
     print(f"\\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
+    print(
+        f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
+    )
