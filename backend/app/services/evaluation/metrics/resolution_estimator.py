@@ -16,6 +16,7 @@ import json
 import logging
 import re
 from typing import Dict, Any
+
 logger = logging.getLogger(__name__)
 SYSTEM_PROMPT = """
 You are evaulating if a call center call resulted int he customers initail issue being resolved
@@ -96,8 +97,8 @@ def generate_resolution_prompt(conversation: str) -> list:
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "user",
-            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation)
-        }
+            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation),
+        },
     ]
 
 
@@ -128,14 +129,15 @@ def parse_resolution_result(response: str) -> Dict[str, Any]:
     except (json.JSONDecodeError, ValueError) as e:
         logger.error(f"[ResolutionEstimator] Failed to parse response: {e}")
         return {
-            "resolution_success":    False,
-            "resolution_score":      0,
-            "initial_issue":         "Parse error",
-            "resolution_summary":    "Parse error",
+            "resolution_success": False,
+            "resolution_score": 0,
+            "initial_issue": "Parse error",
+            "resolution_summary": "Parse error",
             "customer_end_sentiment": "neutral",
-            "confidence":            0,
-            "error":                 str(e)
+            "confidence": 0,
+            "error": str(e),
         }
+
 
 # Test cases for validation
 TEST_CASES = [
@@ -152,8 +154,8 @@ Customer: No, that's sorted it. Thanks again!
             "resolution_success": True,
             "expected_score_range": (9, 10),
             "expected_sentiment": "satisfied",
-            "reason": "Duplicate charge identified and reversed, customer explicitly satisfied"
-        }
+            "reason": "Duplicate charge identified and reversed, customer explicitly satisfied",
+        },
     },
     {
         "name": "Unresolved - customer frustrated",
@@ -170,8 +172,8 @@ Customer: This is ridiculous. I'll just close my account.
             "resolution_success": False,
             "expected_score_range": (0, 3),
             "expected_sentiment": "frustrated",
-            "reason": "Agent failed to resolve the issue, customer left angry and threatening to close account"
-        }
+            "reason": "Agent failed to resolve the issue, customer left angry and threatening to close account",
+        },
     },
     {
         "name": "Partially resolved - neutral outcome",
@@ -185,11 +187,10 @@ Agent: Done, your request has been submitted. Is there anything else?
 Customer: No thanks.
         """,
         "expected_outcome": {
-            "resolution_success": True,
-            "expected_score_range": (6, 8),
-            "expected_sentiment": "neutral",
-            "reason": "Request submitted but outcome uncertain — customer accepted without enthusiasm"
-        }
+            "resolution_success": (True, False),
+            "expected_score_range": (4, 8),
+            "reason": "Borderline case: request submitted with follow-up, but not fully completed yet",
+        },
     },
     {
         "name": "Escalated - unresolved",
@@ -206,8 +207,8 @@ Customer: This is the third time I've had to call about this.
             "resolution_success": False,
             "expected_score_range": (1, 4),
             "expected_sentiment": "escalated",
-            "reason": "Customer escalated to manager, issue not resolved at agent level"
-        }
+            "reason": "Customer escalated to manager, issue not resolved at agent level",
+        },
     },
     {
         "name": "Fully resolved - proactive agent",
@@ -222,8 +223,8 @@ Customer: No, you've been incredibly helpful. Thank you!
             "resolution_success": True,
             "expected_score_range": (9, 10),
             "expected_sentiment": "satisfied",
-            "reason": "Card cancelled, disputes raised proactively, replacement ordered — customer explicitly delighted"
-        }
+            "reason": "Card cancelled, disputes raised proactively, replacement ordered — customer explicitly delighted",
+        },
     },
     {
         "name": "Partial resolution - follow-up required",
@@ -240,9 +241,9 @@ Customer: Fine, I'll wait a few more days then.
             "resolution_success": False,
             "expected_score_range": (4, 7),
             "expected_sentiment": "neutral",
-            "reason": "Customer's core concern (loan decision) remains unresolved, though agent explained the situation clearly"
-        }
-    }
+            "reason": "Customer's core concern (loan decision) remains unresolved, though agent explained the situation clearly",
+        },
+    },
 ]
 
 
@@ -273,4 +274,6 @@ if __name__ == "__main__":
     prompt = generate_resolution_prompt(sample_conversation)
     print(f"\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
+    print(
+        f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
+    )

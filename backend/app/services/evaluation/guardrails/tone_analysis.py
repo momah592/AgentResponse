@@ -207,26 +207,36 @@ def parse_tone_result(raw: str) -> dict:
     """
     import json
     import re
+
     try:
         clean = re.sub(r"```json|```", "", raw).strip()
         data = json.loads(clean)
         return {
-            "passed":          bool(data.get("passed", False)),
-            "score":           float(data.get("score", 0)),
-            "severity":        data.get("severity", "none"),
-            "reason":          data.get("reason", ""),
+            "passed": bool(data.get("passed", False)),
+            "score": float(data.get("score", 0)),
+            "severity": data.get("severity", "none"),
+            "reason": data.get("reason", ""),
             "offending_lines": data.get("offending_lines", []),
-            "confidence":      data.get("confidence", 0),
+            "confidence": data.get("confidence", 0),
         }
     except (json.JSONDecodeError, ValueError):
         return {
-            "passed":          False,
-            "score":           0,
-            "severity":        "unknown",
-            "reason":          "Failed to parse LLM response",
+            "passed": False,
+            "score": 0,
+            "severity": "unknown",
+            "reason": "Failed to parse LLM response",
             "offending_lines": [],
-            "confidence":      0,
+            "confidence": 0,
         }
+
+
+async def evaluate(conversation: str, llm_client) -> dict:
+    """
+    Evaluate the tone of a conversation using the LLM client.
+    """
+    prompt = generate_tone_prompt(conversation)
+    raw_response = await llm_client.complete(prompt)
+    return parse_tone_result(raw_response)
 
 
 if __name__ == "__main__":
