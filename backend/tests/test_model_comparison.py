@@ -1,12 +1,12 @@
 from app.services.llm.llm_client import LLMClient
-from app.services.evaluation.orchestrator import EvaluationOrchestrator, MODEL_1_DISPLAY, MODEL_2_DISPLAY
+from app.services.evaluation.orchestrator import EvaluationOrchestrator, MODEL_1, MODEL_2
 
 import asyncio
 
 async def main():
 
-    llm1 = LLMClient(model=MODEL_1_DISPLAY)
-    llm2 = LLMClient(model=MODEL_2_DISPLAY)
+    llm1 = LLMClient(model=MODEL_1)
+    llm2 = LLMClient(model=MODEL_2)
 
     orchestrator = EvaluationOrchestrator()
     orchestrator.llm_client = llm1

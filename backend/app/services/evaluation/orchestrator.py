@@ -3,19 +3,23 @@
 import asyncio
 import json
 from typing import Dict, Any
-from backend.app.services.llm.llm_client import LLMClient
-from backend.app.services.evaluation.guardrails import (
+from app.services.llm.llm_client import LLMClient
+from app.services.evaluation.guardrails import (
     pii_detection,      
     tone_analysis,      
     completeness_check, 
     accuracy_check,
     profanity_check
 )
-from backend.app.services.evaluation.metrics.resolution_estimator import (
+from app.services.evaluation.meta_judge import (
+    generate_meta_judge_prompt,
+    parse_meta_judge_result
+)
+from app.services.evaluation.metrics.resolution_estimator import (
     generate_resolution_prompt,
     parse_resolution_result
 )
-from backend.app.services.evaluation.metrics.response_quality import (
+from app.services.evaluation.metrics.response_quality import (
     generate_response_quality_prompt,
     parse_response_quality_result
 )
@@ -75,7 +79,17 @@ class EvaluationOrchestrator:
         model1_result = self._parse_json(model1_raw)
         model2_result = self._parse_json(model2_raw)
 
-        # Log if models disagree on pass/fail for debugging
+        meta_prompt = generate_meta_judge_prompt(
+            guardrail_name,
+            MODEL_1_DISPLAY,
+            model1_result,
+            MODEL_2_DISPLAY,
+            model2_result
+        )
+
+        meta_raw = await self.llm_client.complete(meta_prompt, force_json=True)
+        meta_result = parse_meta_judge_result(meta_raw)
+
         if model1_result.get("passed") != model2_result.get("passed"):
             import logging
             logging.getLogger(__name__).info(
@@ -87,11 +101,9 @@ class EvaluationOrchestrator:
         return {
             MODEL_1_DISPLAY: model1_result,
             MODEL_2_DISPLAY: model2_result,
-            # meta_judge key will be added by issue 10b
-            # For now, use model1 result as the authoritative verdict
-            # (this will be replaced by meta-judge verdict in 10b)
-            "_interim_passed": model1_result.get("passed", False),
-            "_interim_score":  model1_result.get("score", 0),
+            "meta_judge": meta_result,
+            "_interim_passed": meta_result["final_passed"],
+            "_interim_score": meta_result["final_score"],
         }
 
 
@@ -230,7 +242,7 @@ class EvaluationOrchestrator:
     
     async def _run_pii_detection(self, conversation: str) -> Dict:
         try:
-            result = await pii_detection.evaluate_pii_directly(conversation, self.llm)
+            result = await pii_detection.evaluate_pii_directly(conversation, self.llm_client)
             return result
         except Exception as e:
             print(f"[Orchestrator] PII detection failed: {e}")
@@ -238,7 +250,7 @@ class EvaluationOrchestrator:
     
     async def _run_guardrail(self, name: str, prompt: list) -> Dict:
         try:
-            response = await self.llm.complete(prompt, force_json=True)
+            response = await self.llm_client.complete(prompt, force_json=True)
             result = self._parse_json(response)
             
             if not self._validate_result(result):
@@ -255,7 +267,7 @@ class EvaluationOrchestrator:
         metrics do not return passed/score fields.
         """
         try:
-            response = await self.llm.complete(prompt, force_json=True)
+            response = await self.llm_client.complete(prompt, force_json=True)
             return self._parse_json_raw(response)
         except Exception as e:
             print(f"[Orchestrator] {name} metric failed: {e}")
