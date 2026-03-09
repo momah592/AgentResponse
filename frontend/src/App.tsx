@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAuth } from './context/AuthContext';
 import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
@@ -9,12 +10,22 @@ import { createEvaluation } from './services/api';
 
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isOnSignUp, setIsOnSignUp] = useState(false);
-  const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
+  const { isLoggedIn, isLoading: authLoading, logout } = useAuth();
+  const [isOnSignUp, setIsOnSignUp] = useState(false); const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  
+  
+if (authLoading) {
+  return (
+    <div className="min-h-screen bg-primary flex items-center justify-center">
+      <div className="text-white text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+        <p>Loading...</p>
+      </div>
+    </div>
+  );
+}
 
   const handleFormSubmit = async (data: ConversationData) => {
     console.log('Form submitted:', data);
@@ -34,14 +45,6 @@ function App() {
     }
   };
 
-  const handleLogin = () => {
-    setIsLoggedIn(true);
-  };
-
-  const handleSignUp = () => {
-    setIsLoggedIn(true);
-    setIsOnSignUp(false);
-  };
 
   const handleReset = () => {
     setEvaluationData(null);
@@ -51,19 +54,27 @@ function App() {
   if (!isLoggedIn) {
     return isOnSignUp ? (
       <SignUpForm 
-        onSignUpSuccess={handleSignUp}
-        onSwitchToLogin={() => setIsOnSignUp(false)}
-      />
+  onSignUpSuccess={() => setIsOnSignUp(false)}
+  onSwitchToLogin={() => setIsOnSignUp(false)}
+  />
     ) : (
       <LoginForm 
-        onLoginSuccess={handleLogin}
-        onSwitchToSignUp={() => setIsOnSignUp(true)}
-      />
+  onLoginSuccess={() => {}}
+  onSwitchToSignUp={() => setIsOnSignUp(true)}
+/>
     );
   }
 
   return (
     <div className="min-h-screen bg-primary py-8">
+      <div className="max-w-6xl mx-auto px-4 mb-6 flex justify-end">
+  <button
+    onClick={logout}
+    className="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition-colors font-medium"
+  >
+    Logout
+  </button>
+</div>
       {!evaluationData ? (
         <>
           {isLoading ? (
