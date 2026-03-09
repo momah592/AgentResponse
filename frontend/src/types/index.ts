@@ -7,6 +7,7 @@ export interface GuardrailResult {
   offending_lines?: string[];
   pii_found?: string[];        // ← ADD
   missing_elements?: string[]; // ← ADD
+  confidence?: number;       // ← ADD
 }
 
 export interface EvaluationResponse {
