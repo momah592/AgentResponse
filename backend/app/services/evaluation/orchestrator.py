@@ -28,7 +28,7 @@ from app.services.evaluation.metrics.response_quality import (
 MODEL_1 = "gpt-4o-mini"
 MODEL_1_DISPLAY = "GPT-4o-mini"
 
-MODEL_2 = "claude-sonnet-4-5"   # ← team decision goes here
+MODEL_2 = "claude-sonnet-4-5"
 MODEL_2_DISPLAY = "Claude Sonnet"
 
 
