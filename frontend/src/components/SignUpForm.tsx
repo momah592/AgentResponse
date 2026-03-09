@@ -1,40 +1,68 @@
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () => void }> = ({ 
   onSignUpSuccess, 
   onSwitchToLogin 
 }) => {
+  const { signup, isLoading, error } = useAuth();
   const [formData, setFormData] = useState({
-    fullName: '',
+    username: '',
     email: '',
     password: '',
     confirmPassword: ''
   });
   const [errors, setErrors] = useState<{ 
-    fullName?: string; 
+    username?: string; 
     email?: string; 
     password?: string;
     confirmPassword?: string;
   }>({});
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+   
     if (errors[name as keyof typeof errors]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
+
+   
+    if (name === 'password') {
+      const passwordError = validatePassword(value);
+      setErrors(prev => ({ 
+        ...prev, 
+        password: passwordError || ''  // Set error if exists, or clear it
+      }));
+    }
+  };
+   const validatePassword = (password: string): string | null => {
+    if (!password) {
+      return 'Password is required';
+    }
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters';
+    }
+    if (!/\d/.test(password)) {
+      return 'Password must contain at least one number';
+    }
+    if (!/[!@#$%^&*()_+\-=\]{};':"\\|,.<>?]/.test(password)) {
+      return 'Password must contain at least one special character (!@#$%^&* etc.)';
+    }
+    return null;
   };
 
   const validate = () => {
     const newErrors: { 
-      fullName?: string; 
+       username?: string; 
       email?: string; 
       password?: string;
       confirmPassword?: string;
     } = {};
     
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Full name is required';
+    if (!formData.username.trim()) {
+      newErrors.username = 'Username is required';
     }
 
     if (!formData.email.trim()) {
@@ -43,11 +71,11 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
       newErrors.email = 'Please enter a valid email';
     }
 
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) {
+      newErrors.password = passwordError;
     }
+
 
     if (!formData.confirmPassword) {
       newErrors.confirmPassword = 'Please confirm your password';
@@ -59,16 +87,15 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (validate()) {
-      console.log('Sign up attempt:', { 
-        fullName: formData.fullName, 
-        email: formData.email 
-      });
+  if (validate()) {
+    const success = await signup(formData.username, formData.email, formData.password);
+    if (success) {
       onSignUpSuccess();
     }
+   }
   };
 
   return (
@@ -90,22 +117,23 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Full Name Field */}
             <div>
-              <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
-                Full Name *
+              <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
+                Username *
               </label>
               <input
                 type="text"
-                id="fullName"
-                name="fullName"
-                value={formData.fullName}
+                id="username"
+                name="username"
+                value={formData.username}
                 onChange={handleChange}
                 className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-transparent ${
-                  errors.fullName ? 'border-red-500' : 'border-gray-300'
+                  errors.username ? 'border-red-500' : 'border-gray-300'
                 }`}
-                placeholder="John Doe"
+                 placeholder="Username"
+                
               />
-              {errors.fullName && (
-                <p className="mt-1 text-sm text-red-600">{errors.fullName}</p>
+              {errors.username && (
+                <p className="mt-1 text-sm text-red-600">{errors.username}</p>
               )}
             </div>
 
@@ -148,6 +176,9 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
               />
               {errors.password && (
                 <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+              )} 
+              {formData.password && !errors.password && (
+             <p className="mt-1 text-sm text-green-600">✓ Password meets requirements</p>
               )}
             </div>
 
@@ -170,17 +201,26 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
               {errors.confirmPassword && (
                 <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>
               )}
+                {formData.confirmPassword && formData.password === formData.confirmPassword && !errors.confirmPassword && (
+               <p className="mt-1 text-sm text-green-600">✓ Passwords match</p>
+                )}
             </div>
 
             {/* Create Account Button */}
             <div className="pt-4">
               <button
                 type="submit"
-                className="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors font-medium"
+                disabled={isLoading}
+                className="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Create Account
+                {isLoading ? 'Creating Account...' : 'Create Account'}
               </button>
             </div>
+                {error && (
+            <div className="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+                  <p className="text-sm">{error}</p>
+                </div>
+              )}
           </form>
 
           {/* Sign In Link */}
