@@ -25,8 +25,9 @@ class LLMClient:
             model: Model name to use (default: gpt-4o-mini)
         """
         # Load .env explicitly
-        dotenv_path = Path(__file__).resolve().parents[4] / ".env"
-        load_dotenv(dotenv_path)
+        # dotenv_path = Path(__file__).resolve().parents[4] / ".env"
+        # load_dotenv(dotenv_path)
+        load_dotenv()
 
         # Force HTTP/1.1 + timeout (Windows-safe)
         http_client = httpx.AsyncClient(  
@@ -34,7 +35,7 @@ class LLMClient:
             timeout=30.0
         )
 
-        if "gpt-4o-mini" in model:
+        if "gpt" in model:
             api_key = os.getenv("OPENAI_API_KEY")
             if not api_key:
                 raise ValueError(
@@ -46,7 +47,7 @@ class LLMClient:
                 http_client=http_client
             )
 
-        elif "claude-sonnet-4-5" in model:
+        elif "claude" in model:
             api_key = os.getenv("ANTHROPIC_API_KEY")
             if not api_key:
                 raise ValueError(
