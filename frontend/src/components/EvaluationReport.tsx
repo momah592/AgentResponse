@@ -4,6 +4,7 @@ import ScoreGauge from './ScoreGauge';           // ← NEW
 import GuardrailCard from './GuardrailCard';     // ← NEW
 import TranscriptViewer from './TranscriptViewer'; // ← NEW
 import ProcessingTime from './ProcessingTime';   // ← NEW
+import ResolutionCard from './ResolutionCard';
 
 interface Props {
   data: EvaluationResponse;
@@ -57,6 +58,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
           })()}
         </div>
       </div>
+
+      {/* Resolution Section */}
+      {data.metrics?.resolution && (
+        <ResolutionCard resolution={data.metrics.resolution} />
+      )}
 
       {/* 2. Guardrails Section */}
       <section>

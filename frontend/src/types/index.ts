@@ -1,3 +1,19 @@
+export type EndSentiment = 'satisfied' | 'neutral' | 'frustrated' | 'escalated';
+
+export interface ResolutionMetric {
+  resolution_success: boolean;
+  resolution_score: number;
+  initial_issue: string;
+  resolution_summary: string;
+  customer_end_sentiment: EndSentiment;
+  confidence: number;
+}
+
+export interface Metrics {
+  resolution?: ResolutionMetric;
+  // response_quality will be added in a separate issue
+}
+
 export interface SingleModelResult {
   passed: boolean;
   score: number;
@@ -26,8 +42,8 @@ export interface GuardrailResult {
   reason: string;
   violation_details?: any;
   offending_lines?: string[];
-  pii_found?: string[];        // ← ADD
-  missing_elements?: string[]; // ← ADD
+  pii_found?: string[];
+  missing_elements?: string[];
   model_comparison?: ModelComparison;
 }
 
@@ -37,15 +53,13 @@ export interface EvaluationResponse {
   transcript: string;
   overall_score: number;
   compliance_status: 'PASSED' | 'FAILED' | 'WARNING';
-  
   guardrails: Record<string, GuardrailResult>;
-  
   evaluated_at: string;
-  
   processing_time: {
     transcription: number;
     evaluation: number;
     redaction: number;
     total: number;
   };
+  metrics?: Metrics;
 }
