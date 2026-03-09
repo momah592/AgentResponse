@@ -17,6 +17,7 @@ Next copy the following content into the file (don't copy backtics or 'bash' i.e
 ```
 # OpenAI Configuration
 OPENAI_API_KEY= <will need to get actual key off technical architect>
+ANTHROPIC_API_KEY=<will need to get actual key off technical architect>
 
 # MySQL Configuration
 MYSQL_ROOT_PASSWORD=rootpass
@@ -130,7 +131,10 @@ docker-compose restart backend
 **Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
 
 ```bash
-# If any new dependencies added (Dockerfile/requirements files modified), rebuild containers as well:
+# If any new dependencies added to backend (Dockerfile/requirements files modified), rebuild containers as well:
+docker compose up --build backend
+
+# Or if frontend and backend ependecies altered:
 docker-compose up -d --build
 
 # Windows:

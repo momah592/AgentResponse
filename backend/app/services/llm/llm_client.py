@@ -1,4 +1,5 @@
-from openai import AsyncOpenAI 
+from openai import AsyncOpenAI
+from anthropic import AsyncAnthropic
 import httpx
 import os
 import json
@@ -16,7 +17,7 @@ class LLMClient:
     Designed to work with EvaluationOrchestrator for parallel guardrail execution.
     """
 
-    def __init__(self, model: str = "gpt-4o-mini"):  
+    def __init__(self, model: str):
         """
         Initialize OpenAI client.
         
@@ -25,15 +26,8 @@ class LLMClient:
         """
         # Load .env explicitly
         dotenv_path = Path(__file__).resolve().parents[4] / ".env"
-        load_dotenv(dotenv_path)
-
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError(
-                f"OPENAI_API_KEY not found. Expected in {dotenv_path}"
-            )
-
-        api_key = api_key.strip()
+        # load_dotenv(dotenv_path)
+        load_dotenv()
 
         # Force HTTP/1.1 + timeout (Windows-safe)
         http_client = httpx.AsyncClient(  
@@ -41,10 +35,25 @@ class LLMClient:
             timeout=30.0
         )
 
-        self.client = AsyncOpenAI(  
-            api_key=api_key,
-            http_client=http_client
-        )
+        if "gpt" in model:
+            api_key = os.getenv("OPENAI_API_KEY")
+            if not api_key:
+                raise ValueError(
+                    f"OPENAI_API_KEY not found. Expected in {dotenv_path}"
+                )
+            
+            self.client = AsyncOpenAI(  
+                api_key=api_key.strip(),
+                http_client=http_client
+            )
+
+        elif "claude" in model:
+            api_key = os.getenv("ANTHROPIC_API_KEY")
+            if not api_key:
+                raise ValueError(
+                    f"ANTHROPIC_API_KEY not found. Expected in {dotenv_path}"
+                )
+            self.client = AsyncAnthropic(api_key=api_key.strip())
 
         self.model = model  
         self.max_retries = 3
@@ -81,15 +90,33 @@ class LLMClient:
                     "max_tokens": max_tokens
                 }
                 
-                if force_json:
+                if force_json and "gpt-4o-mini" in model:
                     api_params["response_format"] = {"type": "json_object"}
                 
-                response = await self.client.chat.completions.create(**api_params)  # ← await
+                if "gpt-4o-mini" in model:
 
-                content = response.choices[0].message.content
+                    response = await self.client.chat.completions.create(**api_params)
 
-    
-                tokens_used = response.usage.total_tokens
+                    content = response.choices[0].message.content
+                    tokens_used = response.usage.total_tokens
+
+
+                elif "claude-sonnet-4-5" in model:
+
+                    response = await self.client.messages.create(
+                        model=model,
+                        messages=messages,
+                        max_tokens=max_tokens,
+                        temperature=temperature
+                    )
+
+                    content = response.content[0].text
+
+                    tokens_used = (
+                        response.usage.input_tokens +
+                        response.usage.output_tokens
+                    )
+
                 cost = self._calculate_cost(tokens_used, model)
                 print(f"[LLM] Model: {model}, Tokens: {tokens_used}, Cost: ${cost:.6f}")
 
@@ -175,10 +202,11 @@ class LLMClient:
         # Updated pricing (as of Feb 2024)
         # gpt-4o-mini: $0.15/1M input, $0.60/1M output
         # Simplified: average to $0.375/1M
-        if "gpt-4o-mini" in model:
+        if "gpt-4o-mini" in model or "claude-sonnet-4-5" in model:
             cost_per_token = 0.375 / 1_000_000
         elif "ft:" in model:  # Fine-tuned models cost 2x
             cost_per_token = 0.75 / 1_000_000
+
         else:
             cost_per_token = 0.5 / 1_000_000  # Default estimate
         
