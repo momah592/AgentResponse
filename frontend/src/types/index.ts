@@ -1,3 +1,24 @@
+export interface SingleModelResult {
+  passed: boolean;
+  score: number;
+  reason: string;
+  offending_lines?: string[];
+  confidence?: number;
+}
+
+export interface MetaJudgeResult {
+  final_score: number;
+  final_passed: boolean;
+  agreed: boolean;
+  reasoning: string;
+  confidence: number;
+}
+
+export interface ModelComparison {
+  [modelName: string]: SingleModelResult | MetaJudgeResult;
+  meta_judge: MetaJudgeResult;
+}
+
 export interface GuardrailResult {
   passed: boolean;
   score: number;
@@ -7,6 +28,7 @@ export interface GuardrailResult {
   offending_lines?: string[];
   pii_found?: string[];        // ← ADD
   missing_elements?: string[]; // ← ADD
+  model_comparison?: ModelComparison;
 }
 
 export interface EvaluationResponse {
