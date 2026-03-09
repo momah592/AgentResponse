@@ -25,7 +25,7 @@ class LLMClient:
             model: Model name to use (default: gpt-4o-mini)
         """
         # Load .env explicitly
-        # dotenv_path = Path(__file__).resolve().parents[4] / ".env"
+        dotenv_path = Path(__file__).resolve().parents[4] / ".env"
         # load_dotenv(dotenv_path)
         load_dotenv()
 
