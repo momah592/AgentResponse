@@ -102,16 +102,27 @@ class LLMClient:
 
 
                 elif "claude-sonnet-4-5" in model:
+                    # Extract system message if present — Anthropic requires it as top-level param
+                    system_prompt = None
+                    claude_messages = []
+                    for msg in messages:
+                        if msg["role"] == "system":
+                            system_prompt = msg["content"]
+                        else:
+                            claude_messages.append(msg)
 
-                    response = await self.client.messages.create(
-                        model=model,
-                        messages=messages,
-                        max_tokens=max_tokens,
-                        temperature=temperature
-                    )
+                    claude_params = {
+                        "model": model,
+                        "messages": claude_messages,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature
+                    }
+                    if system_prompt:
+                        claude_params["system"] = system_prompt
+
+                    response = await self.client.messages.create(**claude_params)
 
                     content = response.content[0].text
-
                     tokens_used = (
                         response.usage.input_tokens +
                         response.usage.output_tokens

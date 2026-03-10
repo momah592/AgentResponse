@@ -11,10 +11,10 @@ from app.services.evaluation.guardrails import (
     accuracy_check,
     profanity_check,
 )
-# from app.services.evaluation.meta_judge import (
-#     generate_meta_judge_prompt,
-#     parse_meta_judge_result
-# )
+from app.services.evaluation.meta_judge import (
+    generate_meta_judge_prompt,
+    parse_meta_judge_result
+)
 from app.services.evaluation.metrics.resolution_estimator import (
     generate_resolution_prompt,
     parse_resolution_result
@@ -79,16 +79,16 @@ class EvaluationOrchestrator:
         model1_result = self._parse_json(model1_raw)
         model2_result = self._parse_json(model2_raw)
 
-        # meta_prompt = generate_meta_judge_prompt(
-        #     guardrail_name,
-        #     MODEL_1_DISPLAY,
-        #     model1_result,
-        #     MODEL_2_DISPLAY,
-        #     model2_result
-        # )
+        meta_prompt = generate_meta_judge_prompt(
+            guardrail_name,
+            MODEL_1_DISPLAY,
+            model1_result,
+            MODEL_2_DISPLAY,
+            model2_result
+        )
 
-        # meta_raw = await self.llm_client.complete(meta_prompt, force_json=True)
-        # meta_result = parse_meta_judge_result(meta_raw)
+        meta_raw = await self.llm_client.complete(meta_prompt, force_json=True)
+        meta_result = parse_meta_judge_result(meta_raw)
 
         if model1_result.get("passed") != model2_result.get("passed"):
             import logging
@@ -101,9 +101,9 @@ class EvaluationOrchestrator:
         return {
             MODEL_1_DISPLAY: model1_result,
             MODEL_2_DISPLAY: model2_result,
-            # "meta_judge": meta_result,
-            # "_interim_passed": meta_result["final_passed"],
-            # "_interim_score": meta_result["final_score"],
+            "meta_judge": meta_result,
+            "_interim_passed": meta_result["final_passed"],
+            "_interim_score": meta_result["final_score"],
         }
 
 
@@ -197,7 +197,7 @@ class EvaluationOrchestrator:
                 "model_comparison": {
                     MODEL_1_DISPLAY: comparison[MODEL_1_DISPLAY],
                     MODEL_2_DISPLAY: comparison.get(MODEL_2_DISPLAY, {}),
-                    # meta_judge result will be added here in 10b
+                    "meta_judge": comparison.get("meta_judge", {}),
                 }
             }
 
