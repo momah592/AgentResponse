@@ -46,7 +46,6 @@ export interface GuardrailResult {
   missing_elements?: string[];
   confidence?: number;
   model_comparison?: ModelComparison;
-  confidence?: number;       // ← ADD
 }
 
 export interface EvaluationResponse {
