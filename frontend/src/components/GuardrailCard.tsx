@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GuardrailResult } from '../types';
 import SeverityBadge from './SeverityBadge';
+import ModelComparisonPanel from './ModelComparisonPanel';
 
 interface Props {
   name: string;
@@ -87,6 +88,11 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
             </div>
           )}
         </>
+      )}
+
+      {/* Model comparison panel */}
+      {gr.model_comparison && (
+        <ModelComparisonPanel comparison={gr.model_comparison} />
       )}
     </div>
   );

@@ -124,21 +124,19 @@ async def test_tone_analysis_parses_fail_response():
 
 @pytest.mark.asyncio
 async def test_orchestrator_returns_required_fields():
-    """
-    Orchestrator must return all required fields.
-    LLM is mocked — no real API call made.
-    """
     from app.services.evaluation.orchestrator import EvaluationOrchestrator
 
     mock_client = make_mock_llm_client("tone_analysis")
+    mock_guardrail_result = {
+        "GPT-4o-mini": {"passed": True, "score": 8, "reason": "Mock", "offending_lines": [], "confidence": 85},
+        "Claude Sonnet": {"passed": True, "score": 8, "reason": "Mock", "offending_lines": [], "confidence": 85},
+    }
+    mock_pii_result = {"passed": True, "score": 8, "reason": "Mock", "offending_lines": [], "severity": "none", "confidence": 85}
 
-    with patch.object(
-        EvaluationOrchestrator,
-        '_run_guardrail',
-        new_callable=AsyncMock,
-        return_value={"passed": True, "score": 8, "reason": "Mock",
-                      "offending_lines": [], "confidence": 85}
-    ):
+    with patch.object(EvaluationOrchestrator, '_evaluate_guardrail_both_models', new_callable=AsyncMock, return_value=mock_guardrail_result), \
+         patch.object(EvaluationOrchestrator, '_run_pii_detection', new_callable=AsyncMock, return_value=mock_pii_result), \
+         patch.object(EvaluationOrchestrator, '_run_metric', new_callable=AsyncMock, return_value={}):
+
         orchestrator = EvaluationOrchestrator(mock_client)
         result = await orchestrator.evaluate(GOOD_CONVERSATION)
 
@@ -150,20 +148,19 @@ async def test_orchestrator_returns_required_fields():
 
 @pytest.mark.asyncio
 async def test_orchestrator_compliance_passed():
-    """
-    When all guardrails pass, compliance_status should be PASSED.
-    """
     from app.services.evaluation.orchestrator import EvaluationOrchestrator
 
     mock_client = make_mock_llm_client("tone_analysis")
+    mock_guardrail_result = {
+        "GPT-4o-mini": {"passed": True, "score": 9, "reason": "Mock", "offending_lines": [], "severity": "none", "confidence": 90},
+        "Claude Sonnet": {"passed": True, "score": 9, "reason": "Mock", "offending_lines": [], "severity": "none", "confidence": 90},
+    }
+    mock_pii_result = {"passed": True, "score": 9, "reason": "Mock", "offending_lines": [], "severity": "none", "confidence": 90}
 
-    with patch.object(
-        EvaluationOrchestrator,
-        '_run_guardrail',
-        new_callable=AsyncMock,
-        return_value={"passed": True, "score": 9, "reason": "Mock",
-                      "offending_lines": [], "confidence": 90}
-    ):
+    with patch.object(EvaluationOrchestrator, '_evaluate_guardrail_both_models', new_callable=AsyncMock, return_value=mock_guardrail_result), \
+         patch.object(EvaluationOrchestrator, '_run_pii_detection', new_callable=AsyncMock, return_value=mock_pii_result), \
+         patch.object(EvaluationOrchestrator, '_run_metric', new_callable=AsyncMock, return_value={}):
+
         orchestrator = EvaluationOrchestrator(mock_client)
         result = await orchestrator.evaluate(GOOD_CONVERSATION)
 
@@ -172,26 +169,19 @@ async def test_orchestrator_compliance_passed():
 
 @pytest.mark.asyncio
 async def test_orchestrator_compliance_failed():
-    """
-    When a guardrail fails, compliance_status should contain FAILED.
-    """
     from app.services.evaluation.orchestrator import EvaluationOrchestrator
 
     mock_client = make_mock_llm_client("tone_analysis_fail")
+    mock_fail_result = {
+        "GPT-4o-mini": {"passed": False, "score": 2, "reason": "Mock fail", "offending_lines": ["Agent: Bad line"], "severity": "high", "confidence": 90},
+        "Claude Sonnet": {"passed": False, "score": 2, "reason": "Mock fail", "offending_lines": ["Agent: Bad line"], "severity": "high", "confidence": 90},
+    }
+    mock_pii_result = {"passed": False, "score": 2, "reason": "Mock fail", "offending_lines": [], "severity": "high", "confidence": 90}
 
-    responses = [
-        {"passed": False, "score": 2, "reason": "Mock fail",
-         "offending_lines": ["Agent: Bad line"], "confidence": 90},
-        {"passed": True, "score": 8, "reason": "Mock pass",
-         "offending_lines": [], "confidence": 85},
-    ]
+    with patch.object(EvaluationOrchestrator, '_evaluate_guardrail_both_models', new_callable=AsyncMock, return_value=mock_fail_result), \
+         patch.object(EvaluationOrchestrator, '_run_pii_detection', new_callable=AsyncMock, return_value=mock_pii_result), \
+         patch.object(EvaluationOrchestrator, '_run_metric', new_callable=AsyncMock, return_value={}):
 
-    with patch.object(
-        EvaluationOrchestrator,
-        '_run_guardrail',
-        new_callable=AsyncMock,
-        side_effect=responses * 5  # enough for all guardrails
-    ):
         orchestrator = EvaluationOrchestrator(mock_client)
         result = await orchestrator.evaluate(BAD_CONVERSATION)
 
