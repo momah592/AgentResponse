@@ -197,7 +197,7 @@ class EvaluationOrchestrator:
                 "model_comparison": {
                     MODEL_1_DISPLAY: comparison[MODEL_1_DISPLAY],
                     MODEL_2_DISPLAY: comparison.get(MODEL_2_DISPLAY, {}),
-                    # meta_judge result will be added here in 10b
+                    "meta_judge": comparison.get("meta_judge", {}),
                 }
             }
 
