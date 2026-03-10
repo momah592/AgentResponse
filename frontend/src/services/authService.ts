@@ -16,7 +16,7 @@ export interface AuthResponse {
   error?: string;
 }
 
-// SIGNUP - Create  a new account
+// SIGNUP - Create new account
 export async function signup(
   username: string,
   email: string,

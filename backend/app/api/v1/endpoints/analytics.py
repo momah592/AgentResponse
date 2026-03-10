@@ -1,5 +1,5 @@
 # backend/app/api/v1/endpoints/analytics.py
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.schemas import AgentAnalyticsResponse
