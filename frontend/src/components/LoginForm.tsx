@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 const LoginForm: React.FC<{ 
   onLoginSuccess: () => void
   onSwitchToSignUp?: () => void
 }> = ({ onLoginSuccess, onSwitchToSignUp }) => {
+  const { login, isLoading,error } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -33,13 +35,15 @@ const LoginForm: React.FC<{
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
 
-    if (validate()) {
-      console.log('Login attempt:', formData);
+  if (validate()) {
+    const success = await login(formData.email, formData.password);
+    if (success) {
       onLoginSuccess();
     }
+  }
   };
 
   return (
@@ -62,7 +66,7 @@ const LoginForm: React.FC<{
             {/* Email Field */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address *
+                Email Address or Username *
               </label>
               <input
                 type="email"
@@ -101,26 +105,24 @@ const LoginForm: React.FC<{
               )}
             </div>
 
-            {/* Forgot Password Link */}
-            <div className="text-right">
-              <a 
-                href="#forgot-password" 
-                className="text-sm text-primary hover:text-primary-dark font-medium transition-colors"
-              >
-                Forgot Password?
-              </a>
-            </div>
 
             {/* Sign In Button */}
             <div className="pt-4">
               <button
                 type="submit"
-                className="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors font-medium"
+                disabled={isLoading}
+                className="w-full bg-primary text-white py-2 px-4 rounded-md hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Sign In
+                {isLoading ? 'Signing In...' : 'Sign In'}
               </button>
             </div>
+             {error && (
+              <div className="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+                <p className="text-sm">{error}</p>
+              </div>
+            )}
           </form>
+          
 
           {/* Sign Up Link */}
           <div className="mt-6 text-center border-t border-gray-200 pt-6">
