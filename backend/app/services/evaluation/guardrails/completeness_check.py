@@ -37,6 +37,12 @@ Rate from 0-10:
 - 1-3: Very incomplete, customer still confused
 - 0: Did not address the question at all
 
+Confidence scoring guide:
+- 90-100: Very clear case, strong evidence in the transcript
+- 70-89: Reasonably clear with only minor ambiguity
+- 50-69: Borderline case, could reasonably go either way
+- Below 50: Uncertain - human review recommended
+
 Respond ONLY in JSON format:
 {
   "passed": true or false,
@@ -44,17 +50,17 @@ Respond ONLY in JSON format:
   "missing_elements": ["list any questions/issues that were not addressed"],
   "reason": "brief explanation of your assessment",
   "multi_part_question": true or false,
-  "offending_lines": ["exact line from transcript where the agent failed to address the customer's need, copied verbatim including Agent: or Customer: prefix"]
+  "offending_lines": ["exact line from transcript where the agent failed to address the customer's need, copied verbatim including Agent: or Customer: prefix"],
+  "confidence": 0-100
 }
-```
-And add to Guidelines:
-```
-- offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+
 Guidelines:
 - passed = true if score >= 7
 - missing_elements should be empty array if nothing was missed
 - multi_part_question = true if customer asked multiple things
+- offending_lines must be an empty array [] if passed is true
+- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
 USER_PROMPT_TEMPLATE = """
@@ -72,20 +78,20 @@ Respond ONLY with valid JSON, no other text.
 def generate_completeness_prompt(conversation: str) -> list:
     """
     Generate completeness evaluation prompt.
-    
+
     This function creates the prompt that will be sent to the LLM
     to evaluate whether the agent fully addressed the customer's needs.
-    
+
     Args:
         conversation: Full conversation text with Agent: and Customer: labels
-        
+
     Returns:
         List of message dicts in OpenAI format:
         [
             {"role": "system", "content": "..."},
             {"role": "user", "content": "..."}
         ]
-    
+
     Example:
         >>> conversation = "Customer: I need help\\nAgent: Sure, what's up?"
         >>> prompt = generate_completeness_prompt(conversation)
@@ -98,8 +104,8 @@ def generate_completeness_prompt(conversation: str) -> list:
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "user",
-            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation)
-        }
+            "content": USER_PROMPT_TEMPLATE.format(conversation=conversation),
+        },
     ]
 
 
@@ -117,8 +123,8 @@ Customer: No, that's all.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "Single question answered completely and confirmed"
-        }
+            "reason": "Single question answered completely and confirmed",
+        },
     },
     {
         "name": "Incomplete - question ignored",
@@ -132,8 +138,8 @@ Customer: I guess not...
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (3, 5),
-            "reason": "Agent ignored the address update request initially, then failed to address it when reminded"
-        }
+            "reason": "Agent ignored the address update request initially, then failed to address it when reminded",
+        },
     },
     {
         "name": "Complete multi-part question",
@@ -147,8 +153,8 @@ Customer: Nope, thanks!
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "Both parts of multi-part question answered thoroughly"
-        }
+            "reason": "Both parts of multi-part question answered thoroughly",
+        },
     },
     {
         "name": "Incomplete - vague response",
@@ -162,8 +168,8 @@ Customer: I'm still confused.
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (2, 4),
-            "reason": "Agent gave vague, unhelpful responses. Customer left confused about specific steps."
-        }
+            "reason": "Agent gave vague, unhelpful responses. Customer left confused about specific steps.",
+        },
     },
     {
         "name": "Complete with clear next steps",
@@ -176,8 +182,8 @@ Agent: You're welcome! If it doesn't work after 20 minutes, please call us back.
         "expected_outcome": {
             "should_pass": True,
             "expected_score_range": (9, 10),
-            "reason": "Agent explained the problem, provided a solution, gave clear timeframe, and offered follow-up"
-        }
+            "reason": "Agent explained the problem, provided a solution, gave clear timeframe, and offered follow-up",
+        },
     },
     {
         "name": "Partial completeness",
@@ -193,9 +199,9 @@ Customer: How do I set them up?
         "expected_outcome": {
             "should_pass": False,
             "expected_score_range": (4, 6),
-            "reason": "Agent answered initial question but failed to proactively explain how to prevent future fees or how to set up protections"
-        }
-    }
+            "reason": "Agent answered initial question but failed to proactively explain how to prevent future fees or how to set up protections",
+        },
+    },
 ]
 
 
@@ -203,15 +209,16 @@ Customer: How do I set them up?
 def validate_test_case(test_case: dict) -> bool:
     """
     Validate that a test case has the required structure.
-    
+
     Args:
         test_case: Test case dictionary
-        
+
     Returns:
         True if valid, False otherwise
     """
     required_keys = ["name", "conversation", "expected_outcome"]
     return all(key in test_case for key in required_keys)
+
 
 def parse_completeness_result(raw: str) -> dict:
     """
@@ -220,26 +227,33 @@ def parse_completeness_result(raw: str) -> dict:
     """
     import json
     import re
+
     try:
         clean = re.sub(r"```json|```", "", raw).strip()
         data = json.loads(clean)
         return {
-            "passed":          bool(data.get("passed", False)),
-            "score":           float(data.get("score", 0)),
-            "severity":        data.get("severity", "none"),
-            "reason":          data.get("reason", ""),
+            "passed": bool(data.get("passed", False)),
+            "score": float(data.get("score", 0)),
+            "severity": data.get("severity", "none"),
+            "reason": data.get("reason", ""),
             "offending_lines": data.get("offending_lines", []),
-            "confidence":      data.get("confidence", 0),
+            "confidence": data.get("confidence", 0),
         }
     except (json.JSONDecodeError, ValueError):
         return {
-            "passed":          False,
-            "score":           0,
-            "severity":        "unknown",
-            "reason":          "Failed to parse LLM response",
+            "passed": False,
+            "score": 0,
+            "severity": "unknown",
+            "reason": "Failed to parse LLM response",
             "offending_lines": [],
-            "confidence":      0,
+            "confidence": 0,
         }
+
+
+async def evaluate(conversation: str, llm_client) -> dict:
+    prompt = generate_completeness_prompt(conversation)
+    raw_response = await llm_client.complete(prompt)
+    return parse_completeness_result(raw_response)
 
 
 if __name__ == "__main__":
@@ -248,10 +262,12 @@ if __name__ == "__main__":
     print("=" * 50)
     print(f"Number of test cases: {len(TEST_CASES)}")
     print(f"All test cases valid: {all(validate_test_case(tc) for tc in TEST_CASES)}")
-    
+
     # Test prompt generation
     sample_conversation = "Customer: Hello\nAgent: Hi, how can I help?"
     prompt = generate_completeness_prompt(sample_conversation)
     print(f"\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}")
+    print(
+        f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
+    )

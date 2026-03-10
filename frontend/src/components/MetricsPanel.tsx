@@ -42,7 +42,6 @@ interface MetricCardProps {
 }
 
 const MetricCard: React.FC<MetricCardProps> = ({ label, description, metric, colour }) => {
-// ↑ Added <MetricCardProps> generic — fixes ts(7026) error (spec had this untyped)
   const classes = COLOUR_CLASSES[colour];
 
   return (
@@ -76,7 +75,6 @@ const MetricCard: React.FC<MetricCardProps> = ({ label, description, metric, col
 };
 
 const MetricsPanel: React.FC<MetricsPanelProps> = ({ responseQuality }) => {
-// ↑ Added <MetricsPanelProps> generic — fixes ts(7026) error (spec had this untyped
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
       <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
