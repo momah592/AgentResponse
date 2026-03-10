@@ -44,6 +44,7 @@ export interface GuardrailResult {
   offending_lines?: string[];
   pii_found?: string[];
   missing_elements?: string[];
+  confidence?: number;
   model_comparison?: ModelComparison;
   confidence?: number;       // ← ADD
 }
