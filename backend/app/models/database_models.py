@@ -64,6 +64,7 @@ class Evaluation(Base):
     evaluation_metadata = Column(JSON, nullable=True)
     evaluated_at = Column(DateTime, default=datetime.utcnow)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    model_comparison = Column(JSON, nullable=True)
 
     conversation = relationship("Conversation", back_populates="evaluation")
 
