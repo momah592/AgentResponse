@@ -4,16 +4,18 @@ import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
-import PipelineStepper from './components/PipelineStepper'; // ← NEW
+import PipelineStepper from './components/PipelineStepper';
 import { EvaluationResponse } from './types';
 import { createEvaluation } from './services/api';
 
 
 function App() {
   const { isLoggedIn, isLoading: authLoading, logout } = useAuth();
-  const [isOnSignUp, setIsOnSignUp] = useState(false); const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
+  const [isOnSignUp, setIsOnSignUp] = useState(false);
+  const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
   
   
 if (authLoading) {
@@ -32,9 +34,15 @@ if (authLoading) {
     
     setIsLoading(true);
     setError(null);
+
+    // Generate job_id BEFORE the upload so PipelineStepper can
+    // open the WebSocket while the request is still in progress.
+    // crypto.randomUUID() is built into the browser — no packages needed.
+    const newJobId = crypto.randomUUID();
+    setJobId(newJobId);
     
     try {
-      const result = await createEvaluation(data);
+      const result = await createEvaluation(data, newJobId);
       setEvaluationData(result);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An error occurred';
@@ -42,6 +50,7 @@ if (authLoading) {
       console.error('Evaluation error:', err);
     } finally {
       setIsLoading(false);
+      setJobId(null);
     }
   };
 
@@ -49,6 +58,7 @@ if (authLoading) {
   const handleReset = () => {
     setEvaluationData(null);
     setError(null);
+    setJobId(null);
   };
 
   if (!isLoggedIn) {
@@ -78,7 +88,7 @@ if (authLoading) {
       {!evaluationData ? (
         <>
           {isLoading ? (
-            <PipelineStepper /> // ← CHANGED: replaces the inline spinner div
+            <PipelineStepper jobId={jobId} />
           ) : (
             <>
               <ConversationForm onSubmit={handleFormSubmit} />

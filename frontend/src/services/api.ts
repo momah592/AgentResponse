@@ -3,7 +3,7 @@ import { EvaluationResponse } from '../types';
 
 // Create axios instance with base URL
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1',  // ← CHANGED: Added /api/v1
+  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1',
 });
 
 // Input interface for creating evaluations
@@ -14,16 +14,18 @@ export interface ConversationInput {
 
 // API Functions
 export const createEvaluation = async (
-  conversation: ConversationInput
+  conversation: ConversationInput,
+  jobId: string
 ): Promise<EvaluationResponse> => {
   try {
     // Create FormData for file upload
     const formData = new FormData();
     formData.append('agent_id', conversation.agent_id);
     formData.append('audio_file', conversation.audio_file);
+    formData.append('job_id', jobId);
 
     const response = await api.post<EvaluationResponse>(
-      '/calls/upload',  // ← CHANGED: Removed /api/v1
+      '/calls/upload',
       formData,
       {
         headers: {
