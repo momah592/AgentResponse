@@ -5,12 +5,12 @@ const LoginForm: React.FC<{
   onLoginSuccess: () => void
   onSwitchToSignUp?: () => void
 }> = ({ onLoginSuccess, onSwitchToSignUp }) => {
-  const { login, isLoading,error } = useAuth();
+  const { login, isLoading, error } = useAuth();
   const [formData, setFormData] = useState({
-    email: '',
+    username: '',
     password: ''
   });
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -21,10 +21,10 @@ const LoginForm: React.FC<{
   };
 
   const validate = () => {
-    const newErrors: { email?: string; password?: string } = {};
+    const newErrors: { username?: string; password?: string } = {};
     
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+    if (!formData.username.trim()) {
+      newErrors.username = 'Username is required';
     }
 
     if (!formData.password) {
@@ -36,14 +36,14 @@ const LoginForm: React.FC<{
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (validate()) {
-    const success = await login(formData.email, formData.password);
-    if (success) {
-      onLoginSuccess();
+    if (validate()) {
+      const success = await login(formData.username, formData.password);
+      if (success) {
+        onLoginSuccess();
+      }
     }
-  }
   };
 
   return (
@@ -63,24 +63,24 @@ const LoginForm: React.FC<{
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Sign In to Your Account</h2>
           
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email Field */}
+            {/* Username Field */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address or Username *
+              <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
+                Username *
               </label>
               <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
+                type="text"
+                id="username"
+                name="username"
+                value={formData.username}
                 onChange={handleChange}
                 className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-transparent ${
-                  errors.email ? 'border-red-500' : 'border-gray-300'
+                  errors.username ? 'border-red-500' : 'border-gray-300'
                 }`}
-                placeholder="you@example.com"
+                placeholder="Enter your username"
               />
-              {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+              {errors.username && (
+                <p className="mt-1 text-sm text-red-600">{errors.username}</p>
               )}
             </div>
 
@@ -105,7 +105,6 @@ const LoginForm: React.FC<{
               )}
             </div>
 
-
             {/* Sign In Button */}
             <div className="pt-4">
               <button
@@ -116,13 +115,13 @@ const LoginForm: React.FC<{
                 {isLoading ? 'Signing In...' : 'Sign In'}
               </button>
             </div>
-             {error && (
+
+            {error && (
               <div className="mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
                 <p className="text-sm">{error}</p>
               </div>
             )}
           </form>
-          
 
           {/* Sign Up Link */}
           <div className="mt-6 text-center border-t border-gray-200 pt-6">
