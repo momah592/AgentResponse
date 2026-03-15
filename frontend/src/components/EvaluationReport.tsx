@@ -11,6 +11,15 @@ interface Props {
 }
 
 const EvaluationReport: React.FC<Props> = ({ data }) => {
+  
+    const confidenceValues = Object.values(data.guardrails)
+       .map(gr => gr.confidence)
+       .filter((c): c is number => c !== undefined);
+
+     const avgConfidence = confidenceValues.length > 0
+       ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
+       : null;
+  
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
 
@@ -19,6 +28,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <div>
           <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Overall Quality</h2>
           <ScoreGauge score={data.overall_score} />
+           {avgConfidence !== null && (
+            <p className="text-xs text-gray-500 mt-3 text-center">
+              Average confidence: <span className="font-bold text-gray-700">{avgConfidence}%</span>
+            </p>
+          )}
         </div>
 
         <div className="text-right">
