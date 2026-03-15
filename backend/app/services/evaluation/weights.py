@@ -10,7 +10,6 @@ _DEFAULT_WEIGHTS: Dict[str, float] = {
     "profanity":     0.10,
 }
 
-# Module-level store — persists for the lifetime of the server process
 _active_weights: Dict[str, float] = _DEFAULT_WEIGHTS.copy()
 
 
