@@ -1,3 +1,35 @@
+export type EndSentiment = 'satisfied' | 'neutral' | 'frustrated' | 'escalated';
+
+export interface ResolutionMetric {
+  resolution_success: boolean;
+  resolution_score: number;
+  initial_issue: string;
+  resolution_summary: string;
+  customer_end_sentiment: EndSentiment;
+  confidence: number;
+}
+
+export interface SingleModelResult {
+  passed: boolean;
+  score: number;
+  reason: string;
+  offending_lines?: string[];
+  confidence?: number;
+}
+
+export interface MetaJudgeResult {
+  final_score: number;
+  final_passed: boolean;
+  agreed: boolean;
+  reasoning: string;
+  confidence: number;
+}
+
+export interface ModelComparison {
+  [modelName: string]: SingleModelResult | MetaJudgeResult;
+  meta_judge: MetaJudgeResult;
+}
+
 export interface GuardrailResult {
   passed: boolean;
   score: number;
@@ -5,23 +37,27 @@ export interface GuardrailResult {
   reason: string;
   violation_details?: any;
   offending_lines?: string[];
-  pii_found?: string[];        // ← ADD
-  missing_elements?: string[]; // ← ADD
+  pii_found?: string[];
+  missing_elements?: string[];
+  confidence?: number;
+  model_comparison?: ModelComparison;
 }
 
 export interface QualityMetric {
   score: number;
   reason: string;
+  offending_lines: string[];
 }
 
 export interface ResponseQualityMetric {
-  relevance: QualityMetric;
-  clarity: QualityMetric;
+  relevance:   QualityMetric;
+  clarity:     QualityMetric;
   conciseness: QualityMetric;
-  confidence: number;
+  confidence:  number;
 }
 
 export interface Metrics {
+  resolution?:      ResolutionMetric;
   response_quality?: ResponseQualityMetric;
 }
 
@@ -42,8 +78,6 @@ export interface EvaluationResponse {
   };
   metrics?: Metrics;
 }
-
-
 
 export interface ConversationInput {
   audio_file: File;

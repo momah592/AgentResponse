@@ -25,6 +25,16 @@ ComplianceStatusEnum = Enum(
 )
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    username = Column(String(100), nullable=False, unique=True, index=True)
+    email = Column(String(255), nullable=False, unique=True, index=True)
+    hashed_password = Column(String(255), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 
@@ -64,6 +74,7 @@ class Evaluation(Base):
     evaluation_metadata = Column(JSON, nullable=True)
     evaluated_at = Column(DateTime, default=datetime.utcnow)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    model_comparison = Column(JSON, nullable=True)
 
     conversation = relationship("Conversation", back_populates="evaluation")
 

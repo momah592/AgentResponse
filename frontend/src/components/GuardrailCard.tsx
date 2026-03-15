@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GuardrailResult } from '../types';
 import SeverityBadge from './SeverityBadge';
+import ModelComparisonPanel from './ModelComparisonPanel';
 
 interface Props {
   name: string;
@@ -50,6 +51,27 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           style={{ width: `${(gr.score / 10) * 100}%` }}
         />
       </div>
+      {/* Confidence bar */}
+      {gr.confidence !== undefined && (
+        <>
+          <div className="mt-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-600">Confidence</span>
+            <span className="text-xs font-bold text-gray-700">{gr.confidence}%</span>
+          </div>
+          <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+            <div
+              className="h-1.5 bg-purple-400 rounded-full transition-all duration-500"
+              style={{ width: `${gr.confidence}%` }}
+            />
+          </div>
+          {gr.confidence < 50 && (
+            <p className="text-xs text-yellow-600 mt-2 flex items-center gap-1">
+              <span>⚠</span>
+              <span>Low confidence — consider manual review</span>
+            </p>
+          )}
+        </>
+      )}
 
       {/* Expandable details for failures */}
       {!gr.passed && gr.reason && (
@@ -66,6 +88,11 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
             </div>
           )}
         </>
+      )}
+
+      {/* Model comparison panel */}
+      {gr.model_comparison && (
+        <ModelComparisonPanel comparison={gr.model_comparison} />
       )}
     </div>
   );

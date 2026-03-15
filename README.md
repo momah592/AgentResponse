@@ -17,6 +17,7 @@ Next copy the following content into the file (don't copy backtics or 'bash' i.e
 ```
 # OpenAI Configuration
 OPENAI_API_KEY= <will need to get actual key off technical architect>
+ANTHROPIC_API_KEY=<will need to get actual key off technical architect>
 
 # MySQL Configuration
 MYSQL_ROOT_PASSWORD=rootpass
@@ -130,7 +131,10 @@ docker-compose restart backend
 **Why?** Other team members may have added database changes (new tables, columns). Running `alembic upgrade head` keeps your local database in sync.
 
 ```bash
-# If any new dependencies added (Dockerfile/requirements files modified), rebuild containers as well:
+# If any new dependencies added to backend (Dockerfile/requirements files modified), rebuild containers as well:
+docker compose up --build backend
+
+# Or if frontend and backend ependecies altered:
 docker-compose up -d --build
 
 # Windows:
@@ -150,6 +154,16 @@ docker-compose restart backend
 
 **Issues**
 Issues someone might face (feel free to expand if you come across new problems)
+
+**`Unknown column 'evaluations.model_comparison'` 500 error**
+
+Your local database volume has stale data from before this column was added. This happens if you had the project running before the migration was merged. Fix by wiping the volume and rebuilding:
+```bash
+docker-compose down
+docker volume rm project6_agentresponse_mysql_data
+docker-compose up --build
+```
+> This deletes all local DB data (conversations, evaluations etc.) but that's fine for development.
 
 
 **Key Commands**
