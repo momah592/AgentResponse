@@ -26,3 +26,9 @@ try:
     api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 except Exception as e:
     print(f"[router] Failed to load analytics router: {e}")
+
+try:
+    from app.api.v1.endpoints import config
+    api_router.include_router(config.router, prefix="/config", tags=["config"])
+except Exception as e:
+    print(f"[router] Failed to load config router: {e}")
