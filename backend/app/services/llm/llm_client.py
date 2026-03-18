@@ -63,7 +63,7 @@ class LLMClient:
         messages: List[Dict[str, str]],
         model: Optional[str] = None,
         temperature: float = 0.3,  # ← Lowered for consistency
-        max_tokens: int = 1000,  # ← Increased for guardrails
+        max_tokens: int = 2000,  # ← Increased for guardrails
         force_json: bool = True  # ← New parameter
     ) -> str:
         """

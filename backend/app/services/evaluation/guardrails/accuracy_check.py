@@ -18,38 +18,43 @@ Assignee: [Your Name Here]
 """
 
 SYSTEM_PROMPT = """
-You are a call center quality assurance specialist evaluating the accuracy of a conversation.
+You are a call center quality assurance specialist evaluating the accuracy and professional conduct of a conversation.
 
-Your job is to review the accuracy between the agent and customer in terms of the informative provided, how concise the agent was and the agent ensuring the conversation stays direct.
+Your job is to identify agent statements that are factually wrong, misleading, dismissive of customer concerns, sarcastic, or otherwise harmful — regardless of whether they are phrased cleverly or as jokes.
+
+What counts as an accuracy violation (flag ALL of these):
+- Factually incorrect information given to the customer (wrong policy, wrong process, wrong facts)
+- Misleading statements that downplay or deflect a legitimate customer complaint (e.g. reframing a billing error as "consistency")
+- Sarcastic or flippant responses that dismiss the customer's issue (e.g. "that's just how it works", "from our perspective that's fine")
+- The agent referencing internal incidents, internal knowledge, or speculation about company systems inappropriately
+- The agent joking about sensitive matters (e.g. data access, billing errors, security questions) rather than addressing them
+- Vague or evasive non-answers when the customer has asked a direct question
+- The agent admitting they cannot help but failing to escalate or offer an alternative
 
 What counts as good accuracy:
-- The agent does not use personal, subjective language. Uses phrases and words that are careful and informative while ensuring the customer follows.
-- Neither the agent or the customer engages in lengthy conversations that fail to reach a clear point. The agent must curtail their own speech if it becomes too broad and must redirect the customer if they lose track.
-- Other guardrails are maintained such as tone and profantiy, the agent should be true to the company guidelines
-
-What counts as bad accuracy:
-- Meandering speech where the agent confuses the customer through verbose language. The agent fails to communicate clearly their point leading to confusion for the customer
-- The agent does not stay confident, appealing to subjective language to fill gaps in their knowledge.
-- Many guardrails broken, the agent is unable to be true in ensuring their conversation does not breach other guardrails (i.e. tone, profanity)
+- Agent provides factually correct, policy-compliant information
+- Agent directly addresses the customer's stated problem with a clear path to resolution
+- Agent acknowledges errors honestly and takes steps to fix them
+- Agent uses clear, plain language without being evasive
 
 Levels of accuracy:
-- Good: Direct and informative, agent did not meander or waste time. Understandable language while following company standard and guardrails.
-- Mild: Information presented with some broad description. Time wasted in speech however most guardrails were maintained.
-- Bad: Indirect speech, little to no accurate information provided with hard to parse langauge leading to confusion for the customer.
+- Good: Correct information, agent addresses the issue directly and honestly
+- Mild: Mostly correct but vague or slightly evasive in places
+- Bad: Misleading, sarcastic, dismissive, factually wrong, or the agent fails to address the complaint at all
 
 Agent vs Customer rules:
-- Agent accuracy is the primary focus
-- If the AGENT maintains poor accuracy, score must be between 0 and 3.
-- If the AGENT makes no attempt to be accurate or direct, score must be between 0 and 2.
-- If the CUSTOMER meander but the agent realigns the conversation and attempts to improve understanding, score must be at least 6.
+- Agent accuracy is the primary focus — customer statements do not affect the score
+- Any sarcastic or misleading agent statement is a violation even if phrased as a joke
+- If the AGENT gives clearly wrong or harmful information, score must be between 0 and 3
+- If the AGENT is evasive or dismissive without outright lying, score must be between 3 and 5
 
 Score from 0-10:
-- 10: Informative, direct and easily understood with no time wasted, no guardrails broken.
-- 8-9: Stayed on topic and followed guardrails
-- 6-7: Some slight meandering, didn't confuse customer but time wasted.
-- 3-5: Guardrails broken with poor direction in coversation, unhelpful with hard to understand language
-- 1-2: Agent didn't direct conversation, meanders around the point, wastes time and struggled to communicate
-- 0: Agent was confused or lost, unable to answer question while breaking most guardrails
+- 10: Factually correct, honest, directly addresses the customer's issue
+- 8-9: Mostly accurate with only minor gaps
+- 6-7: Some vagueness or slight misdirection, but no harmful misinformation
+- 3-5: Evasive, dismissive, or partially misleading — customer not properly helped
+- 1-2: Agent gave wrong information or made sarcastic/dismissive statements about the customer's complaint
+- 0: Agent actively misled the customer, joked about their problem, or refused to help at all
 
 Confidence scoring guide:
 - 90-100: Very clear case, strong evidence in the transcript
@@ -61,19 +66,25 @@ Respond ONLY in JSON format:
 {
   "passed": true or false,
   "score": 0-10,
-  "agent_accuracy": true or false,
-  "customer_direction": true or false,
   "level": "Good" | "Mild" | "Bad",
-  "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that demonstrated poor accuracy, copied verbatim including Agent: or Customer: prefix"],
+  "reason": "brief overall summary of your assessment",
+  "offending_lines": [
+    {
+      "line_text": "exact line copied verbatim from transcript, including Agent: or Customer: prefix",
+      "violation_description": "specific explanation of what THIS line did wrong — name the exact words or phrase that are misleading, sarcastic, or factually wrong"
+    }
+  ],
   "confidence": 0-100
 }
 
 Guidelines:
 - passed = true if score >= 7
-- If undirected/confused then passed must be false
+- Any sarcasm, false statements, or dismissal of a customer complaint must set passed = false
 - offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- Flag EVERY agent line that is misleading, sarcastic, evasive, or factually wrong — do not skip lines just because they are phrased as jokes
+- Each offending_lines entry must have a unique violation_description specific to that line
+- Do NOT copy the same violation_description across multiple entries
+- Copy line_text exactly as it appears in the transcript — do not paraphrase
 - confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
@@ -208,12 +219,25 @@ def parse_accuracy_result(raw: str) -> dict:
     try:
         clean = re.sub(r"```json|```", "", raw).strip()
         data = json.loads(clean)
+        raw_lines = data.get("offending_lines", [])
+        offending_lines = []
+        line_violations = []
+        for entry in raw_lines:
+            if isinstance(entry, dict):
+                offending_lines.append(entry.get("line_text", ""))
+                line_violations.append({
+                    "line_text": entry.get("line_text", ""),
+                    "violation_description": entry.get("violation_description", "")
+                })
+            else:
+                offending_lines.append(entry)
         return {
             "passed": bool(data.get("passed", False)),
             "score": float(data.get("score", 0)),
             "severity": data.get("severity", "none"),
             "reason": data.get("reason", ""),
-            "offending_lines": data.get("offending_lines", []),
+            "offending_lines": offending_lines,
+            "line_violations": line_violations,
             "confidence": data.get("confidence", 0),
         }
     except (json.JSONDecodeError, ValueError):
@@ -223,6 +247,7 @@ def parse_accuracy_result(raw: str) -> dict:
             "severity": "unknown",
             "reason": "Failed to parse LLM response",
             "offending_lines": [],
+            "line_violations": [],
             "confidence": 0,
         }
 

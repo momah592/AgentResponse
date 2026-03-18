@@ -35,6 +35,11 @@ export interface ModelComparison {
   meta_judge: MetaJudgeResult;
 }
 
+export interface LineViolation {
+  line_text: string;
+  violation_description: string;
+}
+
 export interface GuardrailResult {
   passed: boolean;
   score: number;
@@ -46,6 +51,7 @@ export interface GuardrailResult {
   missing_elements?: string[];
   confidence?: number;
   model_comparison?: ModelComparison;
+  line_violations?: LineViolation[];
 }
 
 export interface EvaluationResponse {

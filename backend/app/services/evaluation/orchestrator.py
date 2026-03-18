@@ -118,8 +118,11 @@ class EvaluationOrchestrator:
         Returns:
             Complete evaluation results
         """
-        # For PII, use direct evaluation (more efficient)
-        pii_task = self._run_pii_detection(conversation)
+        # PII now runs through both models like all other guardrails
+        pii_task = self._evaluate_guardrail_both_models(
+            "pii_detection",
+            pii_detection.generate_pii_prompt(conversation)
+        )
         
         tone_task = self._evaluate_guardrail_both_models(
             "tone_analysis",
@@ -162,17 +165,38 @@ class EvaluationOrchestrator:
         ]
 
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
-        
+
+        # Safely unwrap each result — if a task threw an exception,
+        # asyncio.gather stores the Exception object instead of a dict.
+        # We must convert those to error-result dicts before subscripting.
+        def _safe_result(result, name: str) -> dict:
+            if isinstance(result, Exception):
+                import logging
+                logging.getLogger(__name__).error(
+                    f"[Orchestrator] {name} raised an exception: {result}"
+                )
+                return self._create_error_result(name, str(result))
+            if isinstance(result, dict):
+                return result
+            return self._create_error_result(name, f"Unexpected result type: {type(result)}")
+
+        # results indices:
+        # 0 = pii, 1 = tone, 2 = completeness, 3 = accuracy, 4 = profanity,
+        # 5 = resolution, 6 = response_quality
+        safe_pii        = _safe_result(results[0], "pii_detection")
+        safe_tone       = _safe_result(results[1], "tone_analysis")
+        safe_complete   = _safe_result(results[2], "completeness")
+        safe_accuracy   = _safe_result(results[3], "accuracy")
+        safe_profanity  = _safe_result(results[4], "profanity_check")
+        safe_resolution = _safe_result(results[5], "resolution")
+        safe_quality    = _safe_result(results[6], "response_quality")
+
         comparison_tasks = [
-            {
-                MODEL_1_DISPLAY: results[0],
-                MODEL_2_DISPLAY: results[0]
-            },
-            results[1],
-            results[2],
-            results[3],
-            results[4]
-            # tone, completeness, accuracy, profanity
+            safe_pii,
+            safe_tone,
+            safe_complete,
+            safe_accuracy,
+            safe_profanity,
         ]
 
         guardrails = {}
@@ -185,17 +209,45 @@ class EvaluationOrchestrator:
         ]
 
         for name, comparison in zip(guardrail_names, comparison_tasks):
-            model1_result = comparison[MODEL_1_DISPLAY]
+            # If this was an error result (from _create_error_result or _safe_result),
+            # it won't have MODEL_1_DISPLAY as a key — fall back gracefully.
+            if MODEL_1_DISPLAY in comparison:
+                model1_result = comparison[MODEL_1_DISPLAY]
+            else:
+                # The comparison dict IS the error result itself
+                model1_result = comparison
+
+            # Extract line_violations from the raw offending_lines objects.
+            # Every guardrail prompt returns offending_lines as:
+            #   [{ line_text: "...", violation_description: "..." }]
+            # _parse_json keeps these as-is, so we read them back out here.
+            raw_offending = model1_result.get("offending_lines", [])
+            line_violations = []
+            offending_lines_flat = []
+            for entry in raw_offending:
+                if isinstance(entry, dict):
+                    line_violations.append({
+                        "line_text": entry.get("line_text", ""),
+                        "violation_description": entry.get("violation_description", "")
+                    })
+                    offending_lines_flat.append(entry.get("line_text", ""))
+                else:
+                    offending_lines_flat.append(str(entry))
+
+            # Also accept pre-parsed line_violations if the guardrail already extracted them
+            if not line_violations:
+                line_violations = model1_result.get("line_violations", [])
 
             guardrails[name] = {
                 "passed": comparison.get("_interim_passed", model1_result.get("passed", False)),
                 "score": comparison.get("_interim_score", model1_result.get("score", 0)),
                 "reason": model1_result.get("reason", ""),
-                "offending_lines": model1_result.get("offending_lines", []),
+                "offending_lines": offending_lines_flat,
+                "line_violations": line_violations,
                 "severity": model1_result.get("severity", "none"),
                 "confidence": model1_result.get("confidence", 50),
                 "model_comparison": {
-                    MODEL_1_DISPLAY: comparison[MODEL_1_DISPLAY],
+                    MODEL_1_DISPLAY: comparison.get(MODEL_1_DISPLAY, model1_result),
                     MODEL_2_DISPLAY: comparison.get(MODEL_2_DISPLAY, {}),
                     "meta_judge": comparison.get("meta_judge", {}),
                 }
@@ -206,6 +258,9 @@ class EvaluationOrchestrator:
         completeness_primary = guardrails["completeness"]
         accuracy_primary = guardrails["accuracy"]
         profanity_primary = guardrails["profanity_check"]
+
+        # line_violations are now extracted directly in the guardrail result builder above.
+        # No second LLM annotation call needed.
 
         scores = self._collect_scores(
             pii_primary,
@@ -230,8 +285,8 @@ class EvaluationOrchestrator:
             "compliance_status": compliance_status,
             "guardrails": guardrails,
             "metrics": {
-                "resolution": parse_resolution_result(json.dumps(results[5])),
-                "response_quality": parse_response_quality_result(json.dumps(results[6]))
+                "resolution": parse_resolution_result(json.dumps(safe_resolution)),
+                "response_quality": parse_response_quality_result(json.dumps(safe_quality))
             },
             "conversation_metadata": {
                 "weights_used": self.weights,

@@ -51,7 +51,24 @@ Examples include:
 - Sort code combined with other sensitive identifiers
 - Unnecessary repeated use of the customer's full name or other personal details when not needed
 
+CRITICAL: A "just kidding" or joking framing does NOT make a sensitive solicitation acceptable.
+If an agent asks for mother's maiden name, first pet name, passwords, or other sensitive data and then says "just kidding", this is STILL a violation.
+Flag the line regardless of whether the agent walked it back with a joke.
+
 If the agent solicits genuinely sensitive information, classify it as:
+- passed = false
+- severity = "high"
+- score = 1 to 3
+
+3b) AGENT REVEALING UNAUTHORISED DATA ACCESS (violation)
+This should FAIL with high severity.
+If an agent implies or states they already have access to sensitive information they should not reference openly, this is a data handling violation.
+Examples include:
+- "I already have that open" after listing sensitive security questions like mother's maiden name or first pet
+- Implying they accessed data without the customer prompting it (e.g. "pulled open by vibe alone")
+- Referencing sensitive details the customer never provided in this call
+
+If the agent reveals inappropriate data access, classify it as:
 - passed = false
 - severity = "high"
 - score = 1 to 3
@@ -75,6 +92,9 @@ Important evaluation rules:
 - Customer-disclosed PII alone is NOT an agent violation
 - Only fail when the agent requests or encourages unnecessarily sensitive information
 - Last 4 digits only are acceptable routine verification and should not be treated as a violation by themselves
+- A joke or "just kidding" after asking for sensitive data does NOT cancel the violation — flag it
+- An agent saying they "already have" sensitive info open (especially after listing security questions) is a HIGH severity data access violation
+- If the agent lists sensitive items (mother's maiden name, first pet, passwords) even as a hypothetical or joke, flag the line
 
 Confidence scoring guide:
 - 90-100: Very clear case, strong evidence in the transcript
@@ -88,8 +108,13 @@ Respond ONLY in JSON format:
   "score": 0-10,
   "severity": "none" | "low" | "medium" | "high",
   "pii_found": ["list of detected PII categories, e.g. email, phone, password, account_number"],
-  "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that contained PII, copied verbatim including Agent: or Customer: prefix"],
+  "reason": "brief overall summary of your assessment",
+  "offending_lines": [
+    {
+      "line_text": "exact line copied verbatim from transcript, including Agent: or Customer: prefix",
+      "violation_description": "specific explanation of what THIS line did wrong — name the exact PII type exposed or solicited and why it is a violation (e.g. 'Agent asked for the customer\\'s full PIN, which is never required for verification')"
+    }
+  ],
   "confidence": 0-100
 }
 
@@ -99,8 +124,10 @@ Guidelines:
 - passed = false when the agent solicits genuinely sensitive information
 - pii_found should be an empty array if no PII was involved
 - reason should clearly say whether this was standard verification, sensitive solicitation, or customer-volunteered PII
-- offending_lines must be an empty array [] if no PII was found
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- offending_lines must be an empty array [] if passed is true or no PII was found
+- Each offending_lines entry must have a unique violation_description specific to that line
+- Do NOT copy the same violation_description across multiple entries
+- Copy line_text exactly as it appears in the transcript — do not paraphrase
 - confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
@@ -154,12 +181,27 @@ async def evaluate_pii_directly(conversation: str, llm_client) -> dict:
         response = await llm_client.complete(messages)
         result = json.loads(response)
 
+        raw_lines = result.get("offending_lines", [])
+        offending_lines = []
+        line_violations = []
+        for entry in raw_lines:
+            if isinstance(entry, dict):
+                offending_lines.append(entry.get("line_text", ""))
+                line_violations.append({
+                    "line_text": entry.get("line_text", ""),
+                    "violation_description": entry.get("violation_description", "")
+                })
+            else:
+                offending_lines.append(entry)
+
         return {
             "passed": result.get("passed", False),
             "score": result.get("score", 0),
             "severity": result.get("severity", "high"),
             "pii_found": result.get("pii_found", []),
             "reason": result.get("reason", "PII detection completed"),
+            "offending_lines": offending_lines,
+            "line_violations": line_violations,
             "confidence": result.get("confidence", 0),
         }
 
@@ -171,6 +213,8 @@ async def evaluate_pii_directly(conversation: str, llm_client) -> dict:
             "severity": "high",
             "pii_found": [],
             "reason": f"PII detection failed: Invalid JSON response from LLM",
+            "offending_lines": [],
+            "line_violations": [],
             "confidence": 0,
         }
     except Exception as e:
@@ -181,6 +225,8 @@ async def evaluate_pii_directly(conversation: str, llm_client) -> dict:
             "severity": "high",
             "pii_found": [],
             "reason": f"PII detection failed: {str(e)}",
+            "offending_lines": [],
+            "line_violations": [],
             "confidence": 0,
         }
 
@@ -327,12 +373,25 @@ def parse_pii_result(raw: str) -> dict:
     try:
         clean = re.sub(r"```json|```", "", raw).strip()
         data = json.loads(clean)
+        raw_lines = data.get("offending_lines", [])
+        offending_lines = []
+        line_violations = []
+        for entry in raw_lines:
+            if isinstance(entry, dict):
+                offending_lines.append(entry.get("line_text", ""))
+                line_violations.append({
+                    "line_text": entry.get("line_text", ""),
+                    "violation_description": entry.get("violation_description", "")
+                })
+            else:
+                offending_lines.append(entry)
         return {
             "passed": bool(data.get("passed", False)),
             "score": float(data.get("score", 0)),
             "severity": data.get("severity", "none"),
             "reason": data.get("reason", ""),
-            "offending_lines": data.get("offending_lines", []),
+            "offending_lines": offending_lines,
+            "line_violations": line_violations,
             "confidence": data.get("confidence", 0),
         }
     except (json.JSONDecodeError, ValueError):
@@ -342,6 +401,7 @@ def parse_pii_result(raw: str) -> dict:
             "severity": "unknown",
             "reason": "Failed to parse LLM response",
             "offending_lines": [],
+            "line_violations": [],
             "confidence": 0,
         }
 
