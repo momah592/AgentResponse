@@ -246,7 +246,7 @@ export default function WeightsConfigPanel() {
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-sm font-medium text-gray-700">Weight</label>
                       <span
-                        className="font-['JetBrains_Mono'] text-sm font-semibold"
+                        className="font-display text-sm font-semibold"
                         style={{ color: BRAND }}
                       >
                         {drawerValue}%
@@ -277,7 +277,7 @@ export default function WeightsConfigPanel() {
                       onChange={(e) =>
                         setDrawerValue(Math.min(100, Math.max(0, Number(e.target.value))))
                       }
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white text-gray-800 font-['JetBrains_Mono'] outline-none transition-colors"
+                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white text-gray-800 font-display outline-none transition-colors"
                       onFocus={(e) => (e.currentTarget.style.borderColor = BRAND)}
                       onBlur={(e) => (e.currentTarget.style.borderColor = '#e5e7eb')}
                     />
