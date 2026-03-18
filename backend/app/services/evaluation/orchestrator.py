@@ -25,6 +25,8 @@ from app.services.evaluation.metrics.response_quality import (
     parse_response_quality_result,
 )
 
+from app.services.carbon_tracker import track_emissions
+
 # Model Names
 MODEL_1 = "gpt-4o-mini"
 MODEL_1_DISPLAY = "GPT-4o-mini"
@@ -106,6 +108,7 @@ class EvaluationOrchestrator:
             "_interim_score": meta_result["final_score"],
         }
 
+    @track_emissions
     async def evaluate(self, conversation: str) -> Dict[str, Any]:
         """
         Evaluate a conversation with all 5 guardrails.
