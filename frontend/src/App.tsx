@@ -4,7 +4,8 @@ import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
 import ConversationForm, { ConversationData } from './components/ConversationForm';
 import EvaluationReport from './components/EvaluationReport';
-import PipelineStepper from './components/PipelineStepper'; // ← NEW
+import PipelineStepper from './components/PipelineStepper';
+import WeightsConfigPanel from './components/Configuration/WeightsConfigPanel'; 
 import { EvaluationResponse } from './types';
 import { createEvaluation } from './services/api';
 
@@ -14,7 +15,7 @@ function App() {
   const [isOnSignUp, setIsOnSignUp] = useState(false); const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+  const [showSettings, setShowSettings] = useState(false);
   
 if (authLoading) {
   return (
@@ -68,14 +69,24 @@ if (authLoading) {
   return (
     <div className="min-h-screen bg-primary py-8">
       <div className="max-w-6xl mx-auto px-4 mb-6 flex justify-end">
-  <button
-    onClick={logout}
-    className="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition-colors font-medium"
-  >
-    Logout
-  </button>
-</div>
-      {!evaluationData ? (
+        <button 
+          onClick={() => setShowSettings((s) => !s)}
+          className="bg-white text-primary py-2 px-4 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm mr-3"
+        >
+          {showSettings ? 'Back' : 'Settings'}
+        </button>
+        <button
+          onClick={logout}
+          className="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition-colors font-medium"
+        >
+          Logout
+        </button>
+      </div>
+      {showSettings ? ( 
+        <div className="max-w-2xl mx-auto px-4">
+          <WeightsConfigPanel />
+        </div>
+      ) : !evaluationData ? (
         <>
           {isLoading ? (
             <PipelineStepper /> // ← CHANGED: replaces the inline spinner div
