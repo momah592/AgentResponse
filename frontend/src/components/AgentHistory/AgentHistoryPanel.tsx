@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
 
-interface EvaluationSummary {
+export interface EvaluationSummary {
   id: string;
   score: number;
   status: string;
@@ -11,11 +11,13 @@ interface EvaluationSummary {
 interface AgentHistoryPanelProps {
   agentId: string;
   onSelectEvaluation?: (evaluationId: string) => void;
+  onDataLoaded?: (evaluations: EvaluationSummary[]) => void;
 }
 
 export function AgentHistoryPanel({
   agentId,
   onSelectEvaluation,
+  onDataLoaded,
 }: AgentHistoryPanelProps) {
   const [evaluations, setEvaluations] = useState<EvaluationSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +45,7 @@ export function AgentHistoryPanel({
         );
 
         setEvaluations(sorted);
+        onDataLoaded?.(sorted);
       } catch (err) {
         setError('Failed to load agent history.');
         console.error(err);
@@ -109,8 +112,7 @@ export function AgentHistoryPanel({
 
   return (
     <div className="p-6 bg-white rounded-lg shadow">
-      <h2 className="text-2xl font-bold mb-6">Evaluation History</h2>
-
+     <h2 className="text-2xl font-bold mb-6" style={{ color: '#255BE3' }}>Evaluation History</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

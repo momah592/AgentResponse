@@ -3,6 +3,7 @@
 import asyncio
 import json
 from typing import Dict, Any
+from app.services.evaluation.suggestions import generate_suggestions
 from app.services.llm.llm_client import LLMClient
 from app.services.evaluation.guardrails import (
     pii_detection,
@@ -13,15 +14,15 @@ from app.services.evaluation.guardrails import (
 )
 from app.services.evaluation.meta_judge import (
     generate_meta_judge_prompt,
-    parse_meta_judge_result
+    parse_meta_judge_result,
 )
 from app.services.evaluation.metrics.resolution_estimator import (
     generate_resolution_prompt,
-    parse_resolution_result
+    parse_resolution_result,
 )
 from app.services.evaluation.metrics.response_quality import (
     generate_response_quality_prompt,
-    parse_response_quality_result
+    parse_response_quality_result,
 )
 
 # Model Names
@@ -57,7 +58,7 @@ class EvaluationOrchestrator:
 
         self.llm_client = llm_client
         self.llm_client_2 = LLMClient(model="claude-sonnet-4-5")
-        
+
         self.weights = {
             "pii_detection": 0.35,
             "accuracy": 0.25,
@@ -67,13 +68,11 @@ class EvaluationOrchestrator:
         }
 
     async def _evaluate_guardrail_both_models(
-        self,
-        guardrail_name: str,
-        prompt: list
+        self, guardrail_name: str, prompt: list
     ) -> dict:
         model1_raw, model2_raw = await asyncio.gather(
-            self.llm_client.complete(prompt,   force_json=True),
-            self.llm_client_2.complete(prompt, force_json=True)
+            self.llm_client.complete(prompt, force_json=True),
+            self.llm_client_2.complete(prompt, force_json=True),
         )
 
         model1_result = self._parse_json(model1_raw)
@@ -84,7 +83,7 @@ class EvaluationOrchestrator:
             MODEL_1_DISPLAY,
             model1_result,
             MODEL_2_DISPLAY,
-            model2_result
+            model2_result,
         )
 
         meta_raw = await self.llm_client.complete(meta_prompt, force_json=True)
@@ -92,6 +91,7 @@ class EvaluationOrchestrator:
 
         if model1_result.get("passed") != model2_result.get("passed"):
             import logging
+
             logging.getLogger(__name__).info(
                 f"[ModelComparison] Models disagreed on {guardrail_name}: "
                 f"{MODEL_1_DISPLAY}={model1_result.get('passed')} "
@@ -106,8 +106,6 @@ class EvaluationOrchestrator:
             "_interim_score": meta_result["final_score"],
         }
 
-
-    
     async def evaluate(self, conversation: str) -> Dict[str, Any]:
         """
         Evaluate a conversation with all 5 guardrails.
@@ -120,35 +118,30 @@ class EvaluationOrchestrator:
         """
         # For PII, use direct evaluation (more efficient)
         pii_task = self._run_pii_detection(conversation)
-        
+
         tone_task = self._evaluate_guardrail_both_models(
-            "tone_analysis",
-            tone_analysis.generate_tone_prompt(conversation)
+            "tone_analysis", tone_analysis.generate_tone_prompt(conversation)
         )
 
         completeness_task = self._evaluate_guardrail_both_models(
             "completeness",
-            completeness_check.generate_completeness_prompt(conversation)
+            completeness_check.generate_completeness_prompt(conversation),
         )
 
         accuracy_task = self._evaluate_guardrail_both_models(
-            "accuracy",
-            accuracy_check.generate_accuracy_prompt(conversation)
+            "accuracy", accuracy_check.generate_accuracy_prompt(conversation)
         )
 
         profanity_task = self._evaluate_guardrail_both_models(
-            "profanity_check",
-            profanity_check.generate_profanity_prompt(conversation)
+            "profanity_check", profanity_check.generate_profanity_prompt(conversation)
         )
 
         resolution_task = self._run_metric(
-            "resolution",
-            generate_resolution_prompt(conversation)
+            "resolution", generate_resolution_prompt(conversation)
         )
 
         response_quality_task = self._run_metric(
-            "response_quality",
-            generate_response_quality_prompt(conversation)
+            "response_quality", generate_response_quality_prompt(conversation)
         )
 
         all_tasks = [
@@ -158,20 +151,17 @@ class EvaluationOrchestrator:
             accuracy_task,
             profanity_task,
             resolution_task,
-            response_quality_task
+            response_quality_task,
         ]
 
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
-        
+
         comparison_tasks = [
-            {
-                MODEL_1_DISPLAY: results[0],
-                MODEL_2_DISPLAY: results[0]
-            },
+            {MODEL_1_DISPLAY: results[0], MODEL_2_DISPLAY: results[0]},
             results[1],
             results[2],
             results[3],
-            results[4]
+            results[4],
             # tone, completeness, accuracy, profanity
         ]
 
@@ -179,17 +169,21 @@ class EvaluationOrchestrator:
         guardrail_names = [
             "pii_detection",
             "tone_analysis",
-            "completeness",
-            "accuracy",
-            "profanity_check"
+            "completeness_check",
+            "accuracy_check",
+            "profanity_check",
         ]
 
         for name, comparison in zip(guardrail_names, comparison_tasks):
             model1_result = comparison[MODEL_1_DISPLAY]
 
             guardrails[name] = {
-                "passed": comparison.get("_interim_passed", model1_result.get("passed", False)),
-                "score": comparison.get("_interim_score", model1_result.get("score", 0)),
+                "passed": comparison.get(
+                    "_interim_passed", model1_result.get("passed", False)
+                ),
+                "score": comparison.get(
+                    "_interim_score", model1_result.get("score", 0)
+                ),
                 "reason": model1_result.get("reason", ""),
                 "offending_lines": model1_result.get("offending_lines", []),
                 "severity": model1_result.get("severity", "none"),
@@ -198,13 +192,13 @@ class EvaluationOrchestrator:
                     MODEL_1_DISPLAY: comparison[MODEL_1_DISPLAY],
                     MODEL_2_DISPLAY: comparison.get(MODEL_2_DISPLAY, {}),
                     "meta_judge": comparison.get("meta_judge", {}),
-                }
+                },
             }
 
         pii_primary = guardrails["pii_detection"]
         tone_primary = guardrails["tone_analysis"]
-        completeness_primary = guardrails["completeness"]
-        accuracy_primary = guardrails["accuracy"]
+        completeness_primary = guardrails["completeness_check"]
+        accuracy_primary = guardrails["accuracy_check"]
         profanity_primary = guardrails["profanity_check"]
 
         scores = self._collect_scores(
@@ -212,7 +206,7 @@ class EvaluationOrchestrator:
             tone_primary,
             completeness_primary,
             accuracy_primary,
-            profanity_primary
+            profanity_primary,
         )
 
         overall_score = self._calculate_overall_score(scores)
@@ -222,7 +216,13 @@ class EvaluationOrchestrator:
             accuracy_primary,
             profanity_primary,
             tone_primary,
-            completeness_primary
+            completeness_primary,
+        )
+
+        suggestions = await generate_suggestions(
+            self.llm_client,
+            guardrails,
+            conversation,
         )
 
         return {
@@ -231,8 +231,11 @@ class EvaluationOrchestrator:
             "guardrails": guardrails,
             "metrics": {
                 "resolution": parse_resolution_result(json.dumps(results[5])),
-                "response_quality": parse_response_quality_result(json.dumps(results[6]))
+                "response_quality": parse_response_quality_result(
+                    json.dumps(results[6])
+                ),
             },
+            "suggestions": suggestions,
             "conversation_metadata": {
                 "weights_used": self.weights,
                 "model_1": MODEL_1_DISPLAY,
@@ -242,9 +245,9 @@ class EvaluationOrchestrator:
                     tone_primary,
                     completeness_primary,
                     accuracy_primary,
-                    profanity_primary
-                )
-            }
+                    profanity_primary,
+                ),
+            },
         }
 
     async def _run_pii_detection(self, conversation: str) -> Dict:
@@ -258,7 +261,9 @@ class EvaluationOrchestrator:
             PII detection result
         """
         try:
-            result = await pii_detection.evaluate_pii_directly(conversation, self.llm_client)
+            result = await pii_detection.evaluate_pii_directly(
+                conversation, self.llm_client
+            )
             return result
         except Exception as e:
             print(f"[Orchestrator] PII detection failed: {e}")
@@ -385,14 +390,28 @@ class EvaluationOrchestrator:
         total = sum(scores[name] * self.weights[name] for name in scores)
         return round(total, 2)
 
-    def _check_compliance(self, pii_result: Dict, accuracy_result: Dict,
-                         profanity_result: Dict, tone_result: Dict,
-                         completeness_result: Dict) -> str:
+    def _check_compliance(
+        self,
+        pii_result: Dict,
+        accuracy_result: Dict,
+        profanity_result: Dict,
+        tone_result: Dict,
+        completeness_result: Dict,
+    ) -> str:
         """
         Check compliance across all 5 guardrails.
         Lists every failed guardrail instead of returning on the first failure.
         """
-        if any(r.get("error") for r in [pii_result, accuracy_result, profanity_result, tone_result, completeness_result]):
+        if any(
+            r.get("error")
+            for r in [
+                pii_result,
+                accuracy_result,
+                profanity_result,
+                tone_result,
+                completeness_result,
+            ]
+        ):
             return "REVIEW NEEDED - Evaluation Error"
 
         failures = []
@@ -423,20 +442,20 @@ class EvaluationOrchestrator:
         self, pii: Dict, tone: Dict, completeness: Dict, accuracy: Dict, profanity: Dict
     ) -> list:
         """
-        Get list of guardrails that had errors.
+        Get list of guardrails that failed or had errors.
         """
         failed = []
 
         guardrails = {
             "pii_detection": pii,
             "tone_analysis": tone,
-            "completeness": completeness,
-            "accuracy": accuracy,
+            "completeness_check": completeness,
+            "accuracy_check": accuracy,
             "profanity_check": profanity,
         }
 
         for name, result in guardrails.items():
-            if result.get("error"):
+            if result.get("error") or result.get("passed") is False:
                 failed.append(name)
 
         return failed
@@ -493,10 +512,10 @@ def calculate_overall_score(guardrails: dict) -> float:
     Calculates weighted overall score from guardrail results.
     """
     weights = {
-        "pii_detection":   0.35,
-        "accuracy":        0.25,
-        "completeness":    0.20,
-        "tone_analysis":   0.10,
+        "pii_detection": 0.35,
+        "accuracy": 0.25,
+        "completeness": 0.20,
+        "tone_analysis": 0.10,
         "profanity_check": 0.10,
     }
     total = sum(
@@ -510,10 +529,13 @@ def calculate_overall_score(guardrails: dict) -> float:
 if __name__ == "__main__":
     print("Orchestrator module loaded successfully")
     print("Guardrails: PII Detection, Tone, Completeness, Accuracy, Profanity")
-    print("Weights:", {
-        "pii_detection": 0.35,
-        "accuracy": 0.25,
-        "completeness": 0.20,
-        "tone_analysis": 0.10,
-        "profanity_check": 0.10,
-    })
+    print(
+        "Weights:",
+        {
+            "pii_detection": 0.35,
+            "accuracy": 0.25,
+            "completeness": 0.20,
+            "tone_analysis": 0.10,
+            "profanity_check": 0.10,
+        },
+    )

@@ -9,7 +9,8 @@ import { EvaluationResponse } from './types';
 import { createEvaluation } from './services/api';
 import api from './services/api';
 import { AgentHistoryPanel } from './components/AgentHistory/AgentHistoryPanel';
-
+import { AnalyticsTrajectory } from './components/AgentHistory/AnalyticsTrajectory';
+import { EvaluationSummary } from './components/AgentHistory/AgentHistoryPanel'; 
 type ViewType = 'evaluate' | 'history';
 
 
@@ -21,6 +22,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState('A001');
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
+  const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
 
 if (authLoading) {
   return (
@@ -67,6 +69,9 @@ if (authLoading) {
   const handleBackToHistory = () => {
     setSelectedEvaluationData(null);
   };
+  const handleAgentHistoryLoaded = (evaluations: EvaluationSummary[]) => {
+  setAgentEvaluations(evaluations);
+  };
 
   if (!isLoggedIn) {
     return isOnSignUp ? (
@@ -85,8 +90,7 @@ if (authLoading) {
   return (
     <div className="min-h-screen bg-primary py-8">
       <div className="max-w-6xl mx-auto px-4 mb-6 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-white">ConvoGuard</h1>
-  <button
+        <h1 className="text-2xl font-bold" style={{ color: '#255BE3' }}>ConvoGuard</h1> <button
     onClick={logout}
     className="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 transition-colors font-medium"
   >
@@ -194,6 +198,12 @@ if (authLoading) {
                   <AgentHistoryPanel
                     agentId={selectedAgentId}
                     onSelectEvaluation={handleSelectEvaluation}
+                    onDataLoaded={handleAgentHistoryLoaded}
+                  />
+
+                  <AnalyticsTrajectory
+                    agentId={selectedAgentId}
+                    evaluations={agentEvaluations}
                   />
                 </div>
               )}
