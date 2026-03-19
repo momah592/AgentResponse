@@ -24,6 +24,8 @@ from app.services.evaluation.metrics.response_quality import (
     generate_response_quality_prompt,
     parse_response_quality_result,
 )
+from app.services.evaluation.weights import get_weights
+
 
 # Model Names
 MODEL_1 = "gpt-4o-mini"
@@ -58,14 +60,7 @@ class EvaluationOrchestrator:
 
         self.llm_client = llm_client
         self.llm_client_2 = LLMClient(model="claude-sonnet-4-5")
-
-        self.weights = {
-            "pii_detection": 0.35,
-            "accuracy": 0.25,
-            "completeness": 0.20,
-            "tone": 0.10,
-            "profanity": 0.10,
-        }
+        self.weights = get_weights()
 
     async def _evaluate_guardrail_both_models(
         self, guardrail_name: str, prompt: list
@@ -529,13 +524,4 @@ def calculate_overall_score(guardrails: dict) -> float:
 if __name__ == "__main__":
     print("Orchestrator module loaded successfully")
     print("Guardrails: PII Detection, Tone, Completeness, Accuracy, Profanity")
-    print(
-        "Weights:",
-        {
-            "pii_detection": 0.35,
-            "accuracy": 0.25,
-            "completeness": 0.20,
-            "tone_analysis": 0.10,
-            "profanity_check": 0.10,
-        },
-    )
+    print("Weights: ", get_weights())
