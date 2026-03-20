@@ -51,6 +51,7 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           style={{ width: `${(gr.score / 10) * 100}%` }}
         />
       </div>
+
       {/* Confidence bar */}
       {gr.confidence !== undefined && (
         <>
@@ -85,6 +86,19 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           {expanded && (
             <div className="mt-2 p-3 bg-white rounded-lg border border-red-100 text-xs text-gray-600 leading-relaxed">
               {gr.reason}
+
+              {/* Per-line violation descriptions */}
+              {gr.line_violations && gr.line_violations.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  <p className="font-semibold text-gray-700">Violation Details:</p>
+                  {gr.line_violations.map((v, i) => (
+                    <div key={i} className="bg-red-50 border border-red-100 rounded p-2">
+                      <p className="font-mono text-gray-700 mb-1">"{v.line_text}"</p>
+                      <p className="text-red-600">{v.violation_description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </>

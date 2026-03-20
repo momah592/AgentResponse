@@ -9,16 +9,32 @@ interface Props {
 
 const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) => {
   const [show, setShow] = useState(false);
+  const [hoveredLine, setHoveredLine] = useState<number | null>(null);
+  // "lineIndex-guardrailName"
+  const [expanded, setExpanded] = useState<string | null>(null);
 
-  // Build a map of offending line → which guardrails flagged it
-  const lineViolationMap = new Map<string, string[]>();
+  // Build map: line_text → [{ guardrail, description }]
+  const lineViolationMap = new Map<string, ViolationInfo[]>();
+
   Object.entries(guardrails).forEach(([name, gr]) => {
-    if (!gr.passed && gr.offending_lines) {
-      gr.offending_lines.forEach(line => {
-        const key = line.trim();
-        const label = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    if (gr.passed) return;
+    const label = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+    if (gr.line_violations && gr.line_violations.length > 0) {
+      gr.line_violations.forEach(({ line_text, violation_description }) => {
+        if (typeof line_text !== 'string' || !line_text) return;
+        const key = line_text.trim();
         const existing = lineViolationMap.get(key) ?? [];
-        lineViolationMap.set(key, [...existing, label]);
+        lineViolationMap.set(key, [...existing, { guardrail: label, description: violation_description }]);
+      });
+    } else if (gr.offending_lines) {
+      gr.offending_lines.forEach(line => {
+        const lineStr: string = typeof line === 'string' ? line : (line as any).line_text ?? '';
+        if (!lineStr) return;
+        const key = lineStr.trim();
+        const description = typeof line === 'string' ? gr.reason : (line as any).violation_description ?? gr.reason;
+        const existing = lineViolationMap.get(key) ?? [];
+        lineViolationMap.set(key, [...existing, { guardrail: label, description }]);
       });
     }
   });
@@ -49,9 +65,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
   const lines = transcript.split('\n').filter(l => l.trim());
 
   const lineClass = (line: string): string => {
-    if (lineViolationMap.has(line.trim())) {
-      return 'border-l-4 border-red-400 bg-red-50 pl-3';
-    }
+    if (lineViolationMap.has(line.trim())) return 'border-l-4 border-red-400 bg-red-50 pl-3';
     if (line.startsWith('Agent:'))    return 'border-l-4 border-blue-300 bg-blue-50 pl-3';
     if (line.startsWith('Customer:')) return 'border-l-4 border-gray-200 bg-gray-50 pl-3';
     return 'pl-3';
@@ -62,9 +76,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
     if (colonIdx === -1) return <span className="text-gray-700 text-sm">{line}</span>;
     const speaker = line.slice(0, colonIdx + 1);
     const text    = line.slice(colonIdx + 1);
-    const speakerColor = line.startsWith('Agent:')
-      ? 'text-blue-700 font-bold'
-      : 'text-gray-600 font-bold';
+    const speakerColor = line.startsWith('Agent:') ? 'text-blue-700 font-bold' : 'text-gray-600 font-bold';
     return (
       <>
         <span className={`text-xs mr-2 ${speakerColor}`}>{speaker}</span>
@@ -72,6 +84,9 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
       </>
     );
   };
+
+  const isLineActive = (i: number) =>
+    hoveredLine === i || expanded?.startsWith(`${i}-`);
 
   return (
     <section>
@@ -110,19 +125,52 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
           <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-2 max-h-80 overflow-y-auto font-mono">
             {lines.map((line, i) => {
               const violations = lineViolationMap.get(line.trim());
+              const active = violations && isLineActive(i);
+              const activeViolation = expanded?.startsWith(`${i}-`)
+                ? violations?.find(v => expanded === `${i}-${v.guardrail}`)
+                : null;
 
               return (
                 <div
                   key={i}
-                  className={`relative py-1.5 rounded text-sm leading-relaxed ${lineClass(line)} ${violations ? 'group cursor-default' : ''}`}
+                  className={`py-1.5 rounded text-sm leading-relaxed ${lineClass(line)}`}
+                  onMouseEnter={() => violations && setHoveredLine(i)}
+                  onMouseLeave={() => {
+                    setHoveredLine(null);
+                    // Only close description if mouse leaves — keeps it readable
+                    if (expanded?.startsWith(`${i}-`)) setExpanded(null);
+                  }}
                 >
+                  {/* Line text */}
                   {formatLine(line)}
 
-                  {/* Tooltip — only shown on violated lines */}
-                  {violations && (
-                    <div className="absolute left-0 bottom-full mb-1 z-10 hidden group-hover:flex items-center gap-1 px-2 py-1 bg-gray-800 text-white text-xs rounded shadow-lg whitespace-nowrap">
-                      <span className="text-red-400">⚠</span>
-                      <span>{violations.join(', ')}</span>
+                  {/* Inline guardrail chips — appear below line text on hover, stay open while expanded */}
+                  {active && (
+                    <div className="mt-1 flex items-center gap-1 flex-wrap">
+                      <span className="text-red-400 text-xs">⚠</span>
+                      {violations!.map((v, j) => {
+                        const key = `${i}-${v.guardrail}`;
+                        const isOpen = expanded === key;
+                        return (
+                          <React.Fragment key={j}>
+                            {j > 0 && <span className="text-gray-400 text-xs">,</span>}
+                            <button
+                              onClick={() => setExpanded(prev => prev === key ? null : key)}
+                              className="text-xs text-white bg-gray-800 px-2 py-0.5 rounded underline decoration-dotted hover:bg-gray-700 transition-colors whitespace-nowrap"
+                            >
+                              {v.guardrail}
+                            </button>
+                          </React.Fragment>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Description box — appears directly below the chips when one is clicked */}
+                  {activeViolation && (
+                    <div className="mt-1.5 px-3 py-2 bg-gray-800 text-white rounded-lg text-xs max-w-sm shadow-sm leading-relaxed">
+                      <span className="font-semibold text-red-400">{activeViolation.guardrail}: </span>
+                      {activeViolation.description}
                     </div>
                   )}
                 </div>
