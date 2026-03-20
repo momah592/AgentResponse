@@ -1,37 +1,64 @@
 import React, { useState, useEffect } from 'react';
 
 const PIPELINE_STEPS = [
-  { id: 'upload',       label: 'Uploading audio file',      duration: 1500,  final: false },
-  { id: 'transcribe',   label: 'Transcribing with Whisper', duration: 10000, final: false },
-  { id: 'annotate',     label: 'Identifying speakers',      duration: 2500,  final: false },
-  { id: 'pii',          label: 'Detecting PII',             duration: 2500,  final: false },
-  { id: 'tone',         label: 'Analysing tone',            duration: 2500,  final: false },
-  { id: 'completeness', label: 'Checking completeness',     duration: 2500,  final: false },
-  { id: 'accuracy',     label: 'Verifying accuracy',        duration: 2500,  final: false },
-  { id: 'scoring',      label: 'Calculating final score',   duration: 99999, final: true  },
+  { id: 'upload',       label: 'Uploading audio file'      },
+  { id: 'transcribe',   label: 'Transcribing with Whisper' },
+  { id: 'annotate',     label: 'Identifying speakers'      },
+  { id: 'pii',          label: 'Detecting PII'             },
+  { id: 'tone',         label: 'Analysing tone'            },
+  { id: 'completeness', label: 'Checking completeness'     },
+  { id: 'accuracy',     label: 'Verifying accuracy'        },
+  { id: 'scoring',      label: 'Calculating final score'   },
 ];
 
-const PipelineStepper: React.FC = () => {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+interface PipelineStepperProps {
+  jobId: string | null;
+}
+
+const PipelineStepper: React.FC<PipelineStepperProps> = ({ jobId }) => {
+  const [currentStep, setCurrentStep] = useState<string>('upload');
+  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
 
   useEffect(() => {
-    let cumulativeDelay = 0;
+    if (!jobId) return;
 
-    PIPELINE_STEPS.forEach((step, index) => {
-      cumulativeDelay += step.duration;
+    // Must match: router prefix (/api/v1) + ws.py route (/ws/evaluation/{job_id})
+    const wsUrl = `ws://localhost:8000/api/v1/ws/evaluation/${jobId}`;
+    const ws = new WebSocket(wsUrl);
 
-      // Final step stays as active (spinning) forever — real results will replace the stepper
-      if (step.final) return;
+    ws.onopen = () => {
+      console.log('[PipelineStepper] WebSocket connected for job:', jobId);
+    };
 
-      setTimeout(() => {
-        setCompletedSteps(prev => [...prev, index]);
-        if (index + 1 < PIPELINE_STEPS.length) {
-          setCurrentStep(index + 1);
+    ws.onmessage = (event) => {
+      try {
+        const { step, status } = JSON.parse(event.data);
+
+        if (status === 'complete') {
+          setCompletedSteps(prev => [...prev, step]);
+
+          const currentIndex = PIPELINE_STEPS.findIndex(s => s.id === step);
+          if (currentIndex >= 0 && currentIndex + 1 < PIPELINE_STEPS.length) {
+            setCurrentStep(PIPELINE_STEPS[currentIndex + 1].id);
+          }
         }
-      }, cumulativeDelay);
-    });
-  }, []);
+      } catch (e) {
+        console.warn('[PipelineStepper] Failed to parse WebSocket message:', e);
+      }
+    };
+
+    ws.onerror = () => {
+      console.warn('[PipelineStepper] WebSocket error — falling back to spinner');
+    };
+
+    ws.onclose = () => {
+      console.log('[PipelineStepper] WebSocket closed');
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [jobId]);
 
   return (
     <div className="max-w-2xl mx-auto px-4">
@@ -51,9 +78,9 @@ const PipelineStepper: React.FC = () => {
 
         {/* Steps */}
         <div className="space-y-3">
-          {PIPELINE_STEPS.map((step, index) => {
-            const isDone    = completedSteps.includes(index);
-            const isActive  = currentStep === index && !isDone;
+          {PIPELINE_STEPS.map((step) => {
+            const isDone    = completedSteps.includes(step.id);
+            const isActive  = currentStep === step.id && !isDone;
             const isPending = !isDone && !isActive;
 
             return (

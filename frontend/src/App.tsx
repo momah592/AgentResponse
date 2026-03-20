@@ -23,6 +23,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState('A001');
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
@@ -42,8 +43,14 @@ function App() {
     console.log('Form submitted:', data);
     setIsLoading(true);
     setError(null);
+
+    // Generate job_id BEFORE the upload so PipelineStepper can
+    // open the WebSocket while the request is still in progress.
+    const newJobId = crypto.randomUUID();
+    setJobId(newJobId);
+
     try {
-      const result = await createEvaluation(data);
+      const result = await createEvaluation(data, newJobId);
       setEvaluationData(result);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An error occurred';
@@ -51,12 +58,14 @@ function App() {
       console.error('Evaluation error:', err);
     } finally {
       setIsLoading(false);
+      setJobId(null);
     }
   };
 
   const handleReset = () => {
     setEvaluationData(null);
     setError(null);
+    setJobId(null);
   };
 
   const handleSelectEvaluation = async (evaluationId: string) => {
@@ -148,7 +157,7 @@ function App() {
               {currentView === 'evaluate' ? (
                 <>
                   {isLoading ? (
-                    <PipelineStepper />
+                    <PipelineStepper jobId={jobId} />
                   ) : (
                     <>
                       <ConversationForm onSubmit={handleFormSubmit} />
