@@ -66,11 +66,14 @@ def contains_llm_pii(transcription):
             {
                 "role": "system",
                 "content": (
-                    "You are a PII detector. Find any personally identifiable information (PII) in the text. "
-                    "Focus on: emails and phone numbers, "
+                    "You are a content redactor. Find two categories in the text:\n"
+                    "1. PII: emails and phone numbers\n"
+                    "2. Profanity: swear words, slurs, explicit language\n\n"
                     "Return ONLY:\n"
-                    "- NONE (if no PII)\n"
-                    "- Otherwise each exact PII string on a new line (no extra text)."
+                    "- NONE (if nothing found)\n"
+                    "- Each PII value on its own line (exact text)\n"
+                    "- Each profanity item prefixed with 'PROFANITY:' on its own line\n"
+                    "No extra text."
                 ),
             },
             {"role": "user", "content": transcription},
@@ -105,6 +108,8 @@ def redact_pii(transcription, detected_list):
                 replacement = "[email]"
             elif d.pii_type == "phone":
                 replacement = "[phone number]"
+            elif d.pii_type == "profanity":
+                replacement = "[profanity]"
             else:
                 replacement = "[pii]"
 
@@ -125,7 +130,12 @@ def detect_and_redact(transcription, use_llm=True):
         llm_values = contains_llm_pii(transcription) 
         
         for value in llm_values:
-            if value not in regex_values:  
+            if value.startswith("PROFANITY:"):
+                profanity_value = value[len("PROFANITY:"):].strip()
+                start, end = find_span(transcription, profanity_value)
+                if start >= 0:
+                    detected.append(DetectedPII("profanity", profanity_value, start, end))
+            elif value not in regex_values:  
                 start, end = find_span(transcription, value)
                 if start >= 0:
                     detected.append(DetectedPII("llm", value, start, end))
