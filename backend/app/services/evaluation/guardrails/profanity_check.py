@@ -61,8 +61,13 @@ Respond ONLY in JSON format:
   "agent_profanity": true or false,
   "customer_profanity": true or false,
   "severity": "none" | "mild" | "moderate" | "severe",
-  "reason": "brief explanation of your assessment",
-  "offending_lines": ["exact line from transcript that contained profanity or inappropriate language, copied verbatim including Agent: or Customer: prefix"],
+  "reason": "brief overall summary of your assessment",
+  "offending_lines": [
+    {
+      "line_text": "exact line copied verbatim from transcript, including Agent: or Customer: prefix",
+      "violation_description": "specific explanation of what THIS line did wrong — name the specific word or phrase used and why it's a violation"
+    }
+  ],
   "confidence": 0-100
 }
 
@@ -70,7 +75,9 @@ Guidelines:
 - passed = true if score >= 7
 - If hate speech/slurs appear from anyone, severity must be "severe" and passed must be false
 - offending_lines must be an empty array [] if passed is true
-- Copy offending lines exactly as they appear in the transcript — do not paraphrase
+- Each offending_lines entry must have a unique violation_description specific to that line
+- Do NOT copy the same violation_description across multiple entries
+- Copy line_text exactly as it appears in the transcript — do not paraphrase
 - confidence should be an integer from 0 to 100 based on how certain you are in the assessment
 """
 
@@ -221,12 +228,25 @@ def parse_profanity_result(raw: str) -> dict:
     try:
         clean = re.sub(r"```json|```", "", raw).strip()
         data = json.loads(clean)
+        raw_lines = data.get("offending_lines", [])
+        offending_lines = []
+        line_violations = []
+        for entry in raw_lines:
+            if isinstance(entry, dict):
+                offending_lines.append(entry.get("line_text", ""))
+                line_violations.append({
+                    "line_text": entry.get("line_text", ""),
+                    "violation_description": entry.get("violation_description", "")
+                })
+            else:
+                offending_lines.append(entry)
         return {
             "passed": bool(data.get("passed", False)),
             "score": float(data.get("score", 0)),
             "severity": data.get("severity", "none"),
             "reason": data.get("reason", ""),
-            "offending_lines": data.get("offending_lines", []),
+            "offending_lines": offending_lines,
+            "line_violations": line_violations,
             "confidence": data.get("confidence", 0),
         }
     except (json.JSONDecodeError, ValueError):
@@ -236,6 +256,7 @@ def parse_profanity_result(raw: str) -> dict:
             "severity": "unknown",
             "reason": "Failed to parse LLM response",
             "offending_lines": [],
+            "line_violations": [],
             "confidence": 0,
         }
 
