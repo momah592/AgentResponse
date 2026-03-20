@@ -4,6 +4,12 @@ services:
   mysql:
     image: mysql:8.0
     container_name: citi_mysql
+    restart: on-failure
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -27,6 +33,11 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: citi_backend
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
     env_file:
       - .env
     environment:
@@ -45,7 +56,7 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    restart: unless-stopped
+    restart: on-failure
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

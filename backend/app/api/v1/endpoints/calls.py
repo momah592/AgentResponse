@@ -263,7 +263,12 @@ async def get_conversation(conversation_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/analytics/agent/{agent_id}")
-async def get_agent_analytics(agent_id: str, db: Session = Depends(get_db)):
+async def get_agent_analytics(
+    agent_id: str,
+    page: int = 1,
+    page_size: int = 10,
+    db: Session = Depends(get_db),
+):
     """Get analytics for a specific agent."""
 
     conversations = (
@@ -289,18 +294,30 @@ async def get_agent_analytics(agent_id: str, db: Session = Depends(get_db)):
     passed = sum(1 for e in evaluations if "PASSED" in e.compliance_status)
     compliance_rate = passed / len(evaluations) if evaluations else 0
 
+    total = len(evaluations)
+
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    paginated = evaluations[start:end]
+
     return {
         "agent_id": agent_id,
-        "total_evaluations": len(evaluations),
+        "total_evaluations": total,
         "average_score": round(avg_score, 2),
         "compliance_rate": round(compliance_rate, 2),
-        "evaluations": [
-            {
-                "id": e.id,
-                "score": float(e.overall_score),
-                "status": e.compliance_status,
-                "evaluated_at": e.evaluated_at.isoformat(),
-            }
-            for e in evaluations
-        ],
+        "evaluations": {
+            "items": [
+                {
+                    "id": e.id,
+                    "score": float(e.overall_score),
+                    "status": e.compliance_status,
+                    "evaluated_at": e.evaluated_at.isoformat(),
+                }
+                for e in paginated
+            ],
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+        },
     }
