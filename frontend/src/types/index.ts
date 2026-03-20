@@ -1,3 +1,25 @@
+export interface SingleModelResult {
+  passed: boolean;
+  score: number;
+  reason: string;
+}
+
+export interface MetaJudgeResult {
+  agreed: boolean;
+  final_passed: boolean;
+  final_score: number;
+  confidence: number;
+  reasoning: string;
+}
+
+
+export interface ModelComparison {
+  model_a: SingleModelResult;
+  model_b: SingleModelResult;
+  agreement: boolean;
+  meta_judge: MetaJudgeResult;
+  [key: string]: SingleModelResult | MetaJudgeResult | boolean ;
+}
 export interface GuardrailResult {
   passed: boolean;
   score: number;
@@ -7,7 +29,10 @@ export interface GuardrailResult {
   offending_lines?: string[];
   pii_found?: string[];
   missing_elements?: string[];
+  confidence?: number;
+  model_comparison?: ModelComparison;
 }
+
 
 export interface QualityMetric {
   score: number;
@@ -22,8 +47,19 @@ export interface ResponseQualityMetric {
   confidence:  number;
 }
 
+export type EndSentiment = 'satisfied' | 'neutral' | 'frustrated' | 'escalated';
+
+export interface ResolutionMetric {
+  resolution_success: boolean;
+  resolution_score: number;
+  initial_issue: string;
+  resolution_summary: string;
+  customer_end_sentiment: EndSentiment;
+  confidence: number;
+}
+
 export interface Metrics {
-  //resolution?:       ResolutionMetric;
+  resolution?:       ResolutionMetric;
   response_quality?: ResponseQualityMetric;
 }
 
@@ -34,24 +70,19 @@ export interface EvaluationResponse {
   transcript: string;
   overall_score: number;
   compliance_status: 'PASSED' | 'FAILED' | 'WARNING';
-
   guardrails: Record<string, GuardrailResult>;
-
   evaluated_at: string;
-
   processing_time: {
     transcription: number;
     evaluation: number;
     redaction: number;
     total: number;
   };
-
   suggestions?: Array<{
-  guardrail: string;
-  issue:     string;
-  suggestion: string;
-  priority:  'high' | 'medium' | 'low';
-}>
-
+    guardrail: string;
+    issue: string;
+    suggestion: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
   metrics?: Metrics;
 }

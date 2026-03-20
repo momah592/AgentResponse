@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { EvaluationResponse } from '../types';
+import { EvaluationResponse, Metrics } from '../types';
 
 interface Props {
   transcript: string;
   guardrails: EvaluationResponse['guardrails'];
+  metrics?: Metrics; 
 }
 
-const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
+const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) => {
   const [show, setShow] = useState(false);
 
   // Build a map of offending line → which guardrails flagged it
@@ -21,6 +22,25 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails }) => {
       });
     }
   });
+
+  // Add response quality offending lines to the violation map
+  if (metrics?.response_quality) {
+    const rq = metrics.response_quality;
+    const qualityMetrics = [
+      { key: 'relevance'   as const, label: 'Relevance'   },
+      { key: 'clarity'     as const, label: 'Clarity'     },
+      { key: 'conciseness' as const, label: 'Conciseness' },
+    ];
+
+    qualityMetrics.forEach(({ key, label }) => {
+      const metric = rq[key];
+      metric?.offending_lines?.forEach(line => {
+        const trimmed = line.trim();
+        const existing = lineViolationMap.get(trimmed) ?? [];
+        lineViolationMap.set(trimmed, [...existing, label]);
+      });
+    });
+  }
 
   const failures = Object.entries(guardrails)
     .filter(([, gr]) => !gr.passed)
