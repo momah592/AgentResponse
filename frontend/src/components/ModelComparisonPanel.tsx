@@ -9,8 +9,14 @@ const ModelComparisonPanel: React.FC<ModelComparisonPanelProps> = ({ comparison 
   const [isOpen, setIsOpen] = useState(false);
 
   // Separate meta_judge from model results
-  const { meta_judge, ...modelResults } = comparison;
+  const { meta_judge: rawMetaJudge, ...modelResults } = comparison;
   const modelNames = Object.keys(modelResults);
+
+  // Guard: if meta_judge is missing or malformed, render nothing
+  const meta_judge = rawMetaJudge && typeof rawMetaJudge.final_score === 'number'
+    ? rawMetaJudge
+    : null;
+  if (!meta_judge) return null;
 
   return (
     <div className="mt-3">

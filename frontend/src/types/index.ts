@@ -9,11 +9,6 @@ export interface ResolutionMetric {
   confidence: number;
 }
 
-export interface Metrics {
-  resolution?: ResolutionMetric;
-  // response_quality will be added in a separate issue
-}
-
 export interface SingleModelResult {
   passed: boolean;
   score: number;
@@ -35,6 +30,11 @@ export interface ModelComparison {
   meta_judge: MetaJudgeResult;
 }
 
+export interface LineViolation {
+  line_text: string;
+  violation_description: string;
+}
+
 export interface GuardrailResult {
   passed: boolean;
   score: number;
@@ -46,9 +46,29 @@ export interface GuardrailResult {
   missing_elements?: string[];
   confidence?: number;
   model_comparison?: ModelComparison;
+  line_violations?: LineViolation[];
+}
+
+export interface QualityMetric {
+  score: number;
+  reason: string;
+  offending_lines: string[];
+}
+
+export interface ResponseQualityMetric {
+  relevance:   QualityMetric;
+  clarity:     QualityMetric;
+  conciseness: QualityMetric;
+  confidence:  number;
+}
+
+export interface Metrics {
+  resolution?:      ResolutionMetric;
+  response_quality?: ResponseQualityMetric;
 }
 
 export interface EvaluationResponse {
+  job_id: string;
   id: string;
   conversation_id: string;
   transcript: string;
@@ -63,4 +83,10 @@ export interface EvaluationResponse {
     total: number;
   };
   metrics?: Metrics;
+}
+
+export interface ConversationInput {
+  audio_file: File;
+  agent_id?: string;
+  notes?: string;
 }
