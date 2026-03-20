@@ -5,6 +5,7 @@ import GuardrailCard from './GuardrailCard';     // ← NEW
 import TranscriptViewer from './TranscriptViewer'; // ← NEW
 import ProcessingTime from './ProcessingTime';   // ← NEW
 import ResolutionCard from './ResolutionCard';
+import MetricsPanel from './MetricsPanel';
 
 interface Props {
   data: EvaluationResponse;
@@ -76,6 +77,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
       {/* Resolution Section */}
       {data.metrics?.resolution && (
         <ResolutionCard resolution={data.metrics.resolution} />
+      )}
+
+      {/* Communication Quality Metrics */}
+      {data.metrics?.response_quality && (
+        <MetricsPanel responseQuality={data.metrics.response_quality} />
       )}
 
       {/* 2. Guardrails Section */}
