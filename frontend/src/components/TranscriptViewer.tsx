@@ -7,6 +7,12 @@ interface Props {
   metrics?: Metrics; 
 }
 
+interface ViolationInfo {
+  guardrail: string;
+  description: string;
+}
+
+
 const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) => {
   const [show, setShow] = useState(false);
   const [hoveredLine, setHoveredLine] = useState<number | null>(null);

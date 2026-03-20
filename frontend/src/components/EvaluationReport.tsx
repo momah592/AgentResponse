@@ -6,8 +6,7 @@ import TranscriptViewer from './TranscriptViewer';
 import ProcessingTime from './ProcessingTime';
 import MetricsPanel from './MetricsPanel'; // ← ADD THIS
 import SuggestedImprovements from './SuggestedImprovements';
-
-
+import ResolutionCard from './ResolutionCard';
 
 
 interface Props {
