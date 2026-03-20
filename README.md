@@ -155,6 +155,16 @@ docker-compose restart backend
 **Issues**
 Issues someone might face (feel free to expand if you come across new problems)
 
+**`Unknown column 'evaluations.model_comparison'` 500 error**
+
+Your local database volume has stale data from before this column was added. This happens if you had the project running before the migration was merged. Fix by wiping the volume and rebuilding:
+```bash
+docker-compose down
+docker volume rm project6_agentresponse_mysql_data
+docker-compose up --build
+```
+> This deletes all local DB data (conversations, evaluations etc.) but that's fine for development.
+
 
 **Key Commands**
 
