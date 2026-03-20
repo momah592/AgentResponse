@@ -24,6 +24,8 @@ from app.services.evaluation.metrics.response_quality import (
     generate_response_quality_prompt,
     parse_response_quality_result,
 )
+from app.services.evaluation.weights import get_weights
+
 
 from app.services.carbon_tracker import track_emissions
 
@@ -60,14 +62,7 @@ class EvaluationOrchestrator:
 
         self.llm_client = llm_client
         self.llm_client_2 = LLMClient(model="claude-sonnet-4-5")
-
-        self.weights = {
-            "pii_detection": 0.35,
-            "accuracy": 0.25,
-            "completeness": 0.20,
-            "tone": 0.10,
-            "profanity": 0.10,
-        }
+        self.weights = get_weights()
 
     async def _evaluate_guardrail_both_models(
         self, guardrail_name: str, prompt: list
@@ -363,21 +358,14 @@ class EvaluationOrchestrator:
         required_fields = ["passed", "score"]
         return all(field in result for field in required_fields)
 
-    def _collect_scores(
-        self, pii: Dict, tone: Dict, completeness: Dict, accuracy: Dict, profanity: Dict
-    ) -> Dict[str, float]:
-        """
-        Collect scores from all guardrails.
-
-        Only includes scores from successful guardrails.
-        Failed guardrails get score 0.
-        """
+    
+    def _collect_scores(self, pii, tone, completeness, accuracy, profanity):
         return {
-            "pii_detection": pii.get("score", 0),
-            "accuracy": accuracy.get("score", 0),
-            "completeness": completeness.get("score", 0),
-            "tone": tone.get("score", 0),
-            "profanity": profanity.get("score", 0),
+            "pii_detection":   pii.get("score", 0),
+            "accuracy":        accuracy.get("score", 0),
+            "completeness":    completeness.get("score", 0),
+            "tone_analysis":   tone.get("score", 0),
+            "profanity_check": profanity.get("score", 0),
         }
 
     def _calculate_overall_score(self, scores: Dict[str, float]) -> float:
@@ -532,13 +520,4 @@ def calculate_overall_score(guardrails: dict) -> float:
 if __name__ == "__main__":
     print("Orchestrator module loaded successfully")
     print("Guardrails: PII Detection, Tone, Completeness, Accuracy, Profanity")
-    print(
-        "Weights:",
-        {
-            "pii_detection": 0.35,
-            "accuracy": 0.25,
-            "completeness": 0.20,
-            "tone_analysis": 0.10,
-            "profanity_check": 0.10,
-        },
-    )
+    print("Weights: ", get_weights())
