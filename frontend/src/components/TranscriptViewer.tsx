@@ -54,14 +54,14 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
       { key: 'conciseness' as const, label: 'Conciseness' },
     ];
 
-    qualityMetrics.forEach(({ key, label }) => {
-      const metric = rq[key];
-      metric?.offending_lines?.forEach(line => {
-        const trimmed = line.trim();
-        const existing = lineViolationMap.get(trimmed) ?? [];
-        lineViolationMap.set(trimmed, [...existing, label]);
-      });
+   qualityMetrics.forEach(({ key, label }) => {
+    const metric = rq[key];
+    metric?.offending_lines?.forEach(line => {
+      const trimmed = line.trim();
+      const existing = lineViolationMap.get(trimmed) ?? [];
+      lineViolationMap.set(trimmed, [...existing, { guardrail: label, description: metric.reason }]);
     });
+});
   }
 
   const failures = Object.entries(guardrails)
