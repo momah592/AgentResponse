@@ -355,21 +355,14 @@ class EvaluationOrchestrator:
         required_fields = ["passed", "score"]
         return all(field in result for field in required_fields)
 
-    def _collect_scores(
-        self, pii: Dict, tone: Dict, completeness: Dict, accuracy: Dict, profanity: Dict
-    ) -> Dict[str, float]:
-        """
-        Collect scores from all guardrails.
-
-        Only includes scores from successful guardrails.
-        Failed guardrails get score 0.
-        """
+    
+    def _collect_scores(self, pii, tone, completeness, accuracy, profanity):
         return {
-            "pii_detection": pii.get("score", 0),
-            "accuracy": accuracy.get("score", 0),
-            "completeness": completeness.get("score", 0),
-            "tone": tone.get("score", 0),
-            "profanity": profanity.get("score", 0),
+            "pii_detection":   pii.get("score", 0),
+            "accuracy":        accuracy.get("score", 0),
+            "completeness":    completeness.get("score", 0),
+            "tone_analysis":   tone.get("score", 0),
+            "profanity_check": profanity.get("score", 0),
         }
 
     def _calculate_overall_score(self, scores: Dict[str, float]) -> float:
