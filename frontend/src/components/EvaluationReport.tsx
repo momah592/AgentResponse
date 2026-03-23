@@ -6,6 +6,7 @@ import TranscriptViewer from './TranscriptViewer'; // ← NEW
 import ProcessingTime from './ProcessingTime';   // ← NEW
 import ResolutionCard from './ResolutionCard';
 import MetricsPanel from './MetricsPanel';
+import { AudioPlayer } from './AudioPlayer';
 
 interface Props {
   data: EvaluationResponse;
@@ -23,6 +24,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
   
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
+      
+      {/* Audio Player */}
+      {data.audio_url && (
+         <AudioPlayer src={data.audio_url} label={data.audio_url.split('/').pop() ?? ''} />
+          )}
 
       {/* 1. Header: Score & Badge */}
       <div className="flex justify-between items-center border-b pb-6">
