@@ -11,6 +11,7 @@ from app.services.evaluation.guardrails import (
     completeness_check,
     accuracy_check,
     profanity_check,
+    brand_voice_check,
 )
 from app.services.evaluation.meta_judge import (
     generate_meta_judge_prompt,
@@ -47,9 +48,10 @@ class EvaluationOrchestrator:
     Guardrails:
     - PII Detection (35%)
     - Accuracy (25%)
-    - Completeness (20%)
+    - Completeness (15%)
     - Tone (10%)
-    - Profanity (10%)
+    - Profanity (5%)
+    - Brand Voice (10%)
 
     Metrics (informational only, do not affect overall_score or compliance_status):
     - Resolution Estimator
@@ -137,6 +139,10 @@ class EvaluationOrchestrator:
             "profanity_check", profanity_check.generate_profanity_prompt(conversation)
         )
 
+        brand_voice_task = self._evaluate_guardrail_both_models(
+            "brand_voice_check", brand_voice_check.generate_brand_voice_prompt(conversation)
+        )
+
         resolution_task = self._run_metric(
             "resolution", generate_resolution_prompt(conversation)
         )
@@ -151,6 +157,7 @@ class EvaluationOrchestrator:
             completeness_task,
             accuracy_task,
             profanity_task,
+            brand_voice_task,
             resolution_task,
             response_quality_task,
         ]
@@ -179,8 +186,9 @@ class EvaluationOrchestrator:
         safe_complete   = _safe_result(results[2], "completeness")
         safe_accuracy   = _safe_result(results[3], "accuracy")
         safe_profanity  = _safe_result(results[4], "profanity_check")
-        safe_resolution = _safe_result(results[5], "resolution")
-        safe_quality    = _safe_result(results[6], "response_quality")
+        safe_brand_voice = _safe_result(results[5], "brand_voice_check")
+        safe_resolution = _safe_result(results[6], "resolution")
+        safe_quality    = _safe_result(results[7], "response_quality")
 
         comparison_tasks = [
             safe_pii,
@@ -188,6 +196,7 @@ class EvaluationOrchestrator:
             safe_complete,
             safe_accuracy,
             safe_profanity,
+            safe_brand_voice,
         ]
 
         guardrails = {}
@@ -197,6 +206,7 @@ class EvaluationOrchestrator:
             "completeness_check",
             "accuracy_check",
             "profanity_check",
+            "brand_voice_check",
         ]
 
         for name, comparison in zip(guardrail_names, comparison_tasks):
@@ -253,6 +263,7 @@ class EvaluationOrchestrator:
         completeness_primary = guardrails["completeness_check"]
         accuracy_primary = guardrails["accuracy_check"]
         profanity_primary = guardrails["profanity_check"]
+        brand_voice_primary = guardrails["brand_voice_check"]
 
         # line_violations are now extracted directly in the guardrail result builder above.
         # No second LLM annotation call needed.
@@ -263,6 +274,7 @@ class EvaluationOrchestrator:
             completeness_primary,
             accuracy_primary,
             profanity_primary,
+            brand_voice_primary,
         )
 
         overall_score = self._calculate_overall_score(scores)
@@ -271,6 +283,7 @@ class EvaluationOrchestrator:
             pii_primary,
             accuracy_primary,
             profanity_primary,
+            brand_voice_primary,
             tone_primary,
             completeness_primary,
         )
@@ -300,6 +313,7 @@ class EvaluationOrchestrator:
                     completeness_primary,
                     accuracy_primary,
                     profanity_primary,
+                    brand_voice_primary,
                 ),
             },
         }
@@ -414,13 +428,14 @@ class EvaluationOrchestrator:
         required_fields = ["passed", "score"]
         return all(field in result for field in required_fields)
 
-    def _collect_scores(self, pii, tone, completeness, accuracy, profanity):
+    def _collect_scores(self, pii, tone, completeness, accuracy, profanity, brand_voice):
         return {
             "pii_detection":   pii.get("score", 0),
             "accuracy":        accuracy.get("score", 0),
             "completeness":    completeness.get("score", 0),
             "tone_analysis":   tone.get("score", 0),
             "profanity_check": profanity.get("score", 0),
+            "brand_voice_check": brand_voice.get("score", 0),
         }
 
     def _calculate_overall_score(self, scores: Dict[str, float]) -> float:
@@ -441,6 +456,7 @@ class EvaluationOrchestrator:
         pii_result: Dict,
         accuracy_result: Dict,
         profanity_result: Dict,
+        brand_voice_result: Dict,
         tone_result: Dict,
         completeness_result: Dict,
     ) -> str:
@@ -454,6 +470,7 @@ class EvaluationOrchestrator:
                 pii_result,
                 accuracy_result,
                 profanity_result,
+                brand_voice_result,
                 tone_result,
                 completeness_result,
             ]
@@ -472,6 +489,9 @@ class EvaluationOrchestrator:
 
         if profanity_result.get("severity") in ("high", "severe"):
             failures.append("Profanity")
+        
+        if not brand_voice_result.get("severity") == "high":
+            failures.append("Brand Voice")
 
         if not tone_result.get("passed"):
             failures.append("Tone")
@@ -485,7 +505,7 @@ class EvaluationOrchestrator:
         return "FAILED - " + ", ".join(failures)
 
     def _get_failed_guardrails(
-        self, pii: Dict, tone: Dict, completeness: Dict, accuracy: Dict, profanity: Dict
+        self, pii: Dict, tone: Dict, completeness: Dict, accuracy: Dict, profanity: Dict, brand_voice: Dict
     ) -> list:
         """
         Get list of guardrails that failed or had errors.
@@ -498,6 +518,7 @@ class EvaluationOrchestrator:
             "completeness_check": completeness,
             "accuracy_check": accuracy,
             "profanity_check": profanity,
+            "brand_voice_check": brand_voice,
         }
 
         for name, result in guardrails.items():
@@ -560,9 +581,10 @@ def calculate_overall_score(guardrails: dict) -> float:
     weights = {
         "pii_detection": 0.35,
         "accuracy": 0.25,
-        "completeness": 0.20,
+        "completeness": 0.15,
         "tone_analysis": 0.10,
-        "profanity_check": 0.10,
+        "profanity_check": 0.05,
+        "brand_voice_check": 0.10,
     }
     total = sum(
         guardrails[name]["score"] * weight
@@ -574,5 +596,5 @@ def calculate_overall_score(guardrails: dict) -> float:
 
 if __name__ == "__main__":
     print("Orchestrator module loaded successfully")
-    print("Guardrails: PII Detection, Tone, Completeness, Accuracy, Profanity")
+    print("Guardrails: PII Detection, Tone, Completeness, Accuracy, Profanity, Brand Voice")
     print("Weights: ", get_weights())
