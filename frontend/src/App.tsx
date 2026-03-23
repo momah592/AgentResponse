@@ -12,14 +12,15 @@ import api from './services/api';
 import { AgentHistoryPanel } from './components/AgentHistory/AgentHistoryPanel';
 import { AnalyticsTrajectory } from './components/AgentHistory/AnalyticsTrajectory';
 import { EvaluationSummary } from './components/AgentHistory/AgentHistoryPanel';
+import { DashboardView } from './components/Dashboard/DashboardView';
 
-type ViewType = 'evaluate' | 'history';
+type ViewType = 'dashboard' | 'evaluate' | 'history';
 
 function App() {
   const { isLoggedIn, isLoading: authLoading, logout } = useAuth();
   const [isOnSignUp, setIsOnSignUp] = useState(false);
   const [evaluationData, setEvaluationData] = useState<EvaluationResponse | null>(null);
-  const [currentView, setCurrentView] = useState<ViewType>('evaluate');
+  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -44,8 +45,6 @@ function App() {
     setIsLoading(true);
     setError(null);
 
-    // Generate job_id BEFORE the upload so PipelineStepper can
-    // open the WebSocket while the request is still in progress.
     const newJobId = crypto.randomUUID();
     setJobId(newJobId);
 
@@ -129,6 +128,16 @@ function App() {
             <div className="max-w-6xl mx-auto px-4 mb-6">
               <div className="flex gap-4 border-b border-grey-300">
                 <button
+                  onClick={() => setCurrentView('dashboard')}
+                  className={`py-3 px-4 font-medium transition-colors ${
+                    currentView === 'dashboard'
+                      ? 'text-white border-b-2 border-white'
+                      : 'text-grey-400 hover:text-grey-200'
+                  }`}
+                >
+                  Dashboard
+                </button>
+                <button
                   onClick={() => setCurrentView('evaluate')}
                   className={`py-3 px-4 font-medium transition-colors ${
                     currentView === 'evaluate'
@@ -154,6 +163,7 @@ function App() {
 
           {!evaluationData ? (
             <>
+              {currentView === 'dashboard' && <DashboardView />}
               {currentView === 'evaluate' ? (
                 <>
                   {isLoading ? (
@@ -187,7 +197,7 @@ function App() {
                     </>
                   )}
                 </>
-              ) : (
+              ) : currentView === 'history' ? (
                 <>
                   {selectedEvaluationData ? (
                     <div className="max-w-4xl mx-auto px-4">
@@ -203,7 +213,6 @@ function App() {
                     </div>
                   ) : (
                     <div className="max-w-6xl mx-auto px-4 space-y-6">
-                      {/* AGENT ID SELECTOR */}
                       <div className="bg-white rounded-lg shadow p-6">
                         <label className="block text-sm font-semibold text-grey-700 mb-2">
                           Select Agent ID
@@ -216,14 +225,11 @@ function App() {
                           className="w-full px-4 py-2 border border-grey-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                         />
                       </div>
-
-                      {/* AGENT HISTORY PANEL COMPONENT */}
                       <AgentHistoryPanel
                         agentId={selectedAgentId}
                         onSelectEvaluation={handleSelectEvaluation}
                         onDataLoaded={handleAgentHistoryLoaded}
                       />
-
                       <AnalyticsTrajectory
                         agentId={selectedAgentId}
                         evaluations={agentEvaluations}
@@ -231,7 +237,7 @@ function App() {
                     </div>
                   )}
                 </>
-              )}
+              ) : null}
             </>
           ) : (
             <div className="max-w-4xl mx-auto px-4">
