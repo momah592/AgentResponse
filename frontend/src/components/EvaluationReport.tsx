@@ -1,39 +1,32 @@
 import React from 'react';
 import { EvaluationResponse } from '../types';
-import ScoreGauge from './ScoreGauge';           // ← NEW
-import GuardrailCard from './GuardrailCard';     // ← NEW
-import TranscriptViewer from './TranscriptViewer'; // ← NEW
-import ProcessingTime from './ProcessingTime';   // ← NEW
+import ScoreGauge from './ScoreGauge';
+import GuardrailCard from './GuardrailCard';
+import TranscriptViewer from './TranscriptViewer';
+import ProcessingTime from './ProcessingTime';
+import MetricsPanel from './MetricsPanel'; 
+import SuggestedImprovements from './SuggestedImprovements';
 import ResolutionCard from './ResolutionCard';
-import MetricsPanel from './MetricsPanel';
+import { AudioPlayer } from './AudioPlayer';
 
 interface Props {
   data: EvaluationResponse;
 }
 
 const EvaluationReport: React.FC<Props> = ({ data }) => {
-  
-    const confidenceValues = Object.values(data.guardrails)
-       .map(gr => gr.confidence)
-       .filter((c): c is number => c !== undefined);
-
-     const avgConfidence = confidenceValues.length > 0
-       ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
-       : null;
-  
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
+      
+      {/* Audio Player */}
+      {data.audio_url && (
+         <AudioPlayer src={data.audio_url} label={data.audio_url.split('/').pop() ?? ''} />
+          )}
 
       {/* 1. Header: Score & Badge */}
       <div className="flex justify-between items-center border-b pb-6">
         <div>
           <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Overall Quality</h2>
           <ScoreGauge score={data.overall_score} />
-           {avgConfidence !== null && (
-            <p className="text-xs text-gray-500 mt-3 text-center">
-              Average confidence: <span className="font-bold text-gray-700">{avgConfidence}%</span>
-            </p>
-          )}
         </div>
 
         <div className="text-right">
@@ -79,11 +72,6 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <ResolutionCard resolution={data.metrics.resolution} />
       )}
 
-      {/* Communication Quality Metrics */}
-      {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} />
-      )}
-
       {/* 2. Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
@@ -94,15 +82,27 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         </div>
       </section>
 
-      {/* 3. Transcript Viewer (new section) */}
-      {data.transcript && (
-        <TranscriptViewer transcript={data.transcript} guardrails={data.guardrails} />
+      {/* 3. Response Quality Metrics — shown below guardrails if present */}
+      {data.metrics?.response_quality && (
+        <MetricsPanel responseQuality={data.metrics.response_quality} /> 
       )}
 
-      {/* 4. Processing Time (new section) */}
+      {/* 4. Transcript Viewer */}
+      {data.transcript && (
+        <TranscriptViewer
+          transcript={data.transcript}
+          guardrails={data.guardrails}
+          metrics={data.metrics} // ← ADD THIS
+        />
+      )}
+
+      {/* 5. Processing Time */}
       {data.processing_time && (
         <ProcessingTime processingTime={data.processing_time} />
       )}
+
+      {/* 6. Suggested Improvements */}
+      <SuggestedImprovements suggestions={data.suggestions ?? []} />
 
     </div>
   );

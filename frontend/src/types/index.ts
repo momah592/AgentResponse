@@ -1,33 +1,24 @@
-export type EndSentiment = 'satisfied' | 'neutral' | 'frustrated' | 'escalated';
-
-export interface ResolutionMetric {
-  resolution_success: boolean;
-  resolution_score: number;
-  initial_issue: string;
-  resolution_summary: string;
-  customer_end_sentiment: EndSentiment;
-  confidence: number;
-}
-
 export interface SingleModelResult {
   passed: boolean;
   score: number;
   reason: string;
-  offending_lines?: string[];
-  confidence?: number;
 }
 
 export interface MetaJudgeResult {
-  final_score: number;
-  final_passed: boolean;
   agreed: boolean;
-  reasoning: string;
+  final_passed: boolean;
+  final_score: number;
   confidence: number;
+  reasoning: string;
 }
 
+
 export interface ModelComparison {
-  [modelName: string]: SingleModelResult | MetaJudgeResult;
+  model_a: SingleModelResult;
+  model_b: SingleModelResult;
+  agreement: boolean;
   meta_judge: MetaJudgeResult;
+  [key: string]: SingleModelResult | MetaJudgeResult | boolean ;
 }
 
 export interface LineViolation {
@@ -49,6 +40,7 @@ export interface GuardrailResult {
   line_violations?: LineViolation[];
 }
 
+
 export interface QualityMetric {
   score: number;
   reason: string;
@@ -62,8 +54,19 @@ export interface ResponseQualityMetric {
   confidence:  number;
 }
 
+export type EndSentiment = 'satisfied' | 'neutral' | 'frustrated' | 'escalated';
+
+export interface ResolutionMetric {
+  resolution_success: boolean;
+  resolution_score: number;
+  initial_issue: string;
+  resolution_summary: string;
+  customer_end_sentiment: EndSentiment;
+  confidence: number;
+}
+
 export interface Metrics {
-  resolution?:      ResolutionMetric;
+  resolution?:       ResolutionMetric;
   response_quality?: ResponseQualityMetric;
 }
 
@@ -76,17 +79,18 @@ export interface EvaluationResponse {
   compliance_status: 'PASSED' | 'FAILED' | 'WARNING';
   guardrails: Record<string, GuardrailResult>;
   evaluated_at: string;
+  audio_url?: string;
   processing_time: {
     transcription: number;
     evaluation: number;
     redaction: number;
     total: number;
   };
+  suggestions?: Array<{
+    guardrail: string;
+    issue: string;
+    suggestion: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
   metrics?: Metrics;
-}
-
-export interface ConversationInput {
-  audio_file: File;
-  agent_id?: string;
-  notes?: string;
 }
