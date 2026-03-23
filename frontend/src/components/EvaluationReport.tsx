@@ -67,11 +67,6 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <ResolutionCard resolution={data.metrics.resolution} />
       )}
 
-      {/* Communication Quality Metrics */}
-      {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} />
-      )}
-
       {/* 2. Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
