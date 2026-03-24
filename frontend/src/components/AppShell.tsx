@@ -66,17 +66,21 @@ const NAV_ITEMS: { id: ViewType; label: string; icon: React.ReactNode }[] = [
 ];
 
 const AppShell: React.FC<AppShellProps> = ({ currentView, onNavigate, children }) => {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+
+  const initials = user?.username
+    ? user.username.slice(0, 2).toUpperCase()
+    : '?';
 
   return (
     <div className="min-h-screen bg-brand-bg flex">
-      {/* Sidebar — white background matching screenshot */}
+      {/* Sidebar */}
       <aside
         className="bg-white border-r border-gray-100 flex flex-col fixed top-0 left-0 h-full z-20 transition-all duration-200"
         style={{ width: collapsed ? 64 : 256 }}
       >
-        {/* Logo — dark text, no blue */}
+        {/* Logo */}
         <div className="h-16 flex items-center px-5 border-b border-gray-100 overflow-hidden">
           {!collapsed && (
             <span className="text-brand-blue font-bold text-lg tracking-tight whitespace-nowrap">
@@ -114,11 +118,15 @@ const AppShell: React.FC<AppShellProps> = ({ currentView, onNavigate, children }
           {!collapsed && (
             <div className="flex items-center gap-3 px-4 py-3 overflow-hidden">
               <div className="w-8 h-8 rounded-full bg-brand-blue flex items-center justify-center flex-shrink-0">
-                <span className="text-white text-xs font-bold">JD</span>
+                <span className="text-white text-xs font-bold">{initials}</span>
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-800 truncate">Jane Doe</p>
-                <p className="text-xs text-gray-400 truncate">jane@company.com</p>
+                <p className="text-sm font-medium text-gray-800 truncate">
+                  {user?.username ?? 'Unknown User'}
+                </p>
+                <p className="text-xs text-gray-400 truncate">
+                  {user?.email ?? ''}
+                </p>
               </div>
             </div>
           )}
