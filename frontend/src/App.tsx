@@ -25,9 +25,9 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [selectedAgentId, setSelectedAgentId] = useState('A001');
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
+  const [searchedAgentId, setSearchedAgentId] = useState<string>('');
 
   if (authLoading) {
     return (
@@ -69,8 +69,12 @@ function App() {
 
   const handleSelectEvaluation = async (evaluationId: string) => {
     try {
+      const scrollY = window.scrollY;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
+      window.scrollTo(0, 0);
+      // Store scroll position to restore on back
+      (window as any).__historyScrollY = scrollY;
     } catch (err) {
       console.error('Failed to load evaluation:', err);
     }
@@ -78,10 +82,18 @@ function App() {
 
   const handleBackToHistory = () => {
     setSelectedEvaluationData(null);
+    const savedScroll = (window as any).__historyScrollY ?? 0;
+    // Wait for the history view to render before restoring scroll
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: savedScroll, behavior: 'instant' as ScrollBehavior });
+      });
+    });
   };
 
-  const handleAgentHistoryLoaded = (evaluations: EvaluationSummary[]) => {
+  const handleAgentHistoryLoaded = (evaluations: EvaluationSummary[], agentId: string) => {
     setAgentEvaluations(evaluations);
+    setSearchedAgentId(agentId);
   };
 
   if (!isLoggedIn) {
@@ -213,27 +225,18 @@ function App() {
                     </div>
                   ) : (
                     <div className="max-w-6xl mx-auto px-4 space-y-6">
-                      <div className="bg-white rounded-lg shadow p-6">
-                        <label className="block text-sm font-semibold text-grey-700 mb-2">
-                          Select Agent ID
-                        </label>
-                        <input
-                          type="text"
-                          value={selectedAgentId}
-                          onChange={(e) => setSelectedAgentId(e.target.value)}
-                          placeholder="e.g., A001"
-                          className="w-full px-4 py-2 border border-grey-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
-                        />
-                      </div>
                       <AgentHistoryPanel
-                        agentId={selectedAgentId}
                         onSelectEvaluation={handleSelectEvaluation}
                         onDataLoaded={handleAgentHistoryLoaded}
+                        initialAgentId={searchedAgentId}
+                        initialEvaluations={agentEvaluations}
                       />
-                      <AnalyticsTrajectory
-                        agentId={selectedAgentId}
-                        evaluations={agentEvaluations}
-                      />
+                      {agentEvaluations.length > 0 && searchedAgentId && (
+                        <AnalyticsTrajectory
+                          agentId={searchedAgentId}
+                          evaluations={agentEvaluations}
+                        />
+                      )}
                     </div>
                   )}
                 </>
