@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from datetime import datetime
 from enum import Enum
 
@@ -62,6 +62,7 @@ class ConversationInput(BaseModel):
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
 
+
 class EvaluationResponse(BaseModel):
     id: str
     conversation_id: str
@@ -86,11 +87,29 @@ class EvaluationListItem(BaseModel):
         from_attributes = True
 
 
+class EvaluationSummaryItem(BaseModel):
+    """Single evaluation row for the agent history table"""
+
+    id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+    class Config:
+        from_attributes = True
+
+
+class EvaluationList(BaseModel):
+    items: List[EvaluationSummaryItem]
+    total: int
+
+
 class AgentAnalyticsResponse(BaseModel):
     agent_id: str
     total_evaluations: int
     average_score: float
     compliance_rate: float
+    evaluations: EvaluationList
 
 
 """

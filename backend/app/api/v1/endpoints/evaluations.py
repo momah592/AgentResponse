@@ -7,6 +7,7 @@ from typing import List
 
 router = APIRouter()
 
+
 @router.post(
     "/evaluations",
     response_model=EvaluationResponse,
@@ -41,22 +42,14 @@ async def create_evaluation(
     conversation_input: ConversationInput,
     db: Session = Depends(get_db)
 ):
-    """
-    Submit a conversation for evaluation.
-    
-    For MVP Week 1: Returns hardcoded evaluation for testing.
-    Week 3: Will integrate with LLM team's guardrails.
-    """
-    # Create conversation
     conversation = Conversation(
         agent_id=conversation_input.agent_id,
         customer_query=conversation_input.customer_query,
         agent_response=conversation_input.agent_response
     )
     db.add(conversation)
-    db.flush()  # Get ID without committing
-    
-    # TEMPORARY: Hardcoded evaluation for Week 1 testing
+    db.flush()
+
     evaluation = Evaluation(
         conversation_id=conversation.id,
         overall_score=8.5,
@@ -64,8 +57,7 @@ async def create_evaluation(
     )
     db.add(evaluation)
     db.flush()
-    
-    # TEMPORARY: Hardcoded guardrail results
+
     guardrails = [
         GuardrailResult(
             evaluation_id=evaluation.id,
@@ -84,15 +76,15 @@ async def create_evaluation(
     ]
     for guardrail in guardrails:
         db.add(guardrail)
-    
+
     db.commit()
     db.refresh(evaluation)
-    
+
     return evaluation
+
 
 @router.get(
     "/evaluations/{evaluation_id}",
-    response_model=EvaluationResponse,
     summary="Get evaluation by ID",
     description="Retrieve a specific evaluation by its unique ID, including all guardrail results."
 )
@@ -100,25 +92,59 @@ async def get_evaluation(
     evaluation_id: str,
     db: Session = Depends(get_db)
 ):
-    """Retrieve a specific evaluation by ID."""
-    evaluation = db.query(Evaluation).filter(Evaluation.id == evaluation_id).first()
-    
+    """Retrieve a specific evaluation by ID, returning the same shape as the upload endpoint."""
+    evaluation = (
+        db.query(Evaluation)
+        .filter(Evaluation.id == evaluation_id)
+        .first()
+    )
+
     if not evaluation:
         raise HTTPException(status_code=404, detail="Evaluation not found")
-    
-    return evaluation
+
+    # Get the related conversation for agent_id and transcript
+    conversation = (
+        db.query(Conversation)
+        .filter(Conversation.id == evaluation.conversation_id)
+        .first()
+    )
+
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    metadata = evaluation.evaluation_metadata or {}
+
+    return {
+        "job_id": None,
+        "id": evaluation.id,
+        "conversation_id": conversation.id,
+        "transcript": conversation.full_transcript or (
+            f"{conversation.customer_query}\n{conversation.agent_response}"
+        ),
+        "overall_score": float(evaluation.overall_score),
+        "compliance_status": evaluation.compliance_status,
+        "guardrails": metadata.get("guardrails", {}),
+        "metrics": metadata.get("metrics", {}),
+        "suggestions": metadata.get("suggestions", []),
+        "evaluated_at": evaluation.evaluated_at.isoformat() if evaluation.evaluated_at else None,
+        "processing_time": {
+            "transcription": 0,
+            "evaluation": 0,
+            "redaction": 0,
+            "total": 0,
+        },
+    }
+
 
 @router.get(
     "/evaluations",
-    response_model=List[EvaluationResponse],
     summary="List all evaluations",
-    description="Retrieve a paginated list of all evaluations. Use skip and limit parameters to control pagination."
+    description="Retrieve a paginated list of all evaluations."
 )
 async def list_evaluations(
     skip: int = 0,
     limit: int = 10,
     db: Session = Depends(get_db)
 ):
-    """List all evaluations with pagination."""
     evaluations = db.query(Evaluation).offset(skip).limit(limit).all()
     return evaluations

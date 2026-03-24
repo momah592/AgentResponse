@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
 import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
@@ -24,9 +24,10 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [selectedAgentId, setSelectedAgentId] = useState('A001');
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
+  const [searchedAgentId, setSearchedAgentId] = useState<string>('');
+  const mainRef = useRef<HTMLElement>(null);
 
   if (authLoading) {
     return (
@@ -78,22 +79,33 @@ function App() {
 
   const handleSelectEvaluation = async (evaluationId: string) => {
     try {
+      const scrollY = mainRef.current?.scrollTop ?? 0;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
+      if (mainRef.current) mainRef.current.scrollTop = 0;
+      (window as any).__historyScrollY = scrollY;
     } catch (err) {
       console.error('Failed to load evaluation:', err);
     }
   };
 
-  const handleBackToHistory = () => setSelectedEvaluationData(null);
+  const handleBackToHistory = () => {
+    setSelectedEvaluationData(null);
+    const savedScroll = (window as any).__historyScrollY ?? 0;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (mainRef.current) mainRef.current.scrollTop = savedScroll;
+      });
+    });
+  };
 
-  const handleAgentHistoryLoaded = (evaluations: EvaluationSummary[]) => {
+  const handleAgentHistoryLoaded = (evaluations: EvaluationSummary[], agentId: string) => {
     setAgentEvaluations(evaluations);
+    setSearchedAgentId(agentId);
   };
 
   return (
-    <AppShell currentView={currentView} onNavigate={setCurrentView}>
-      {/* Evaluation result overlay — rendered on top of whatever view is active */}
+    <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
       {evaluationData ? (
         <div className="max-w-4xl mx-auto space-y-6">
           <EvaluationReport data={evaluationData} />
@@ -151,27 +163,18 @@ function App() {
                 </div>
               ) : (
                 <div className="max-w-6xl mx-auto space-y-6">
-                  <div className="bg-white rounded-lg shadow p-6">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Select Agent ID
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedAgentId}
-                      onChange={(e) => setSelectedAgentId(e.target.value)}
-                      placeholder="e.g., A001"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue"
-                    />
-                  </div>
                   <AgentHistoryPanel
-                    agentId={selectedAgentId}
                     onSelectEvaluation={handleSelectEvaluation}
                     onDataLoaded={handleAgentHistoryLoaded}
+                    initialAgentId={searchedAgentId}
+                    initialEvaluations={agentEvaluations}
                   />
-                  <AnalyticsTrajectory
-                    agentId={selectedAgentId}
-                    evaluations={agentEvaluations}
-                  />
+                  {agentEvaluations.length > 0 && searchedAgentId && (
+                    <AnalyticsTrajectory
+                      agentId={searchedAgentId}
+                      evaluations={agentEvaluations}
+                    />
+                  )}
                 </div>
               )}
             </>
