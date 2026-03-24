@@ -13,7 +13,7 @@ import { AgentHistoryPanel } from './components/AgentHistory/AgentHistoryPanel';
 import { AnalyticsTrajectory } from './components/AgentHistory/AnalyticsTrajectory';
 import { EvaluationSummary } from './components/AgentHistory/AgentHistoryPanel';
 import AppShell from './components/AppShell';
-import DashboardView from './components/DashboardView';
+import { DashboardView } from './components/Dashboard/DashboardView';
 
 type ViewType = 'dashboard' | 'upload' | 'history' | 'guardrails' | 'analytics';
 
@@ -84,19 +84,19 @@ function App() {
     setAgentEvaluations(evaluations);
   };
 
-  // if (!isLoggedIn) {
-  //   return isOnSignUp ? (
-  //     <SignUpForm
-  //       onSignUpSuccess={() => setIsOnSignUp(false)}
-  //       onSwitchToLogin={() => setIsOnSignUp(false)}
-  //     />
-  //   ) : (
-  //     <LoginForm
-  //       onLoginSuccess={() => {}}
-  //       onSwitchToSignUp={() => setIsOnSignUp(true)}
-  //     />
-  //   );
-  // }
+  if (!isLoggedIn) {
+    return isOnSignUp ? (
+      <SignUpForm
+        onSignUpSuccess={() => setIsOnSignUp(false)}
+        onSwitchToLogin={() => setIsOnSignUp(false)}
+      />
+    ) : (
+      <LoginForm
+        onLoginSuccess={() => {}}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
+      />
+    );
+  }
 
   const renderView = () => {
     switch (currentView) {
