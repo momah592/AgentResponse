@@ -135,7 +135,7 @@ export default function WeightsConfigPanel() {
           className="w-2 h-2 rounded-full"
           style={{ backgroundColor: isValid ? BRAND : '#DC2626' }}
         />
-        <span className="font-['JetBrains_Mono']">Total: {total}/100</span>
+        <span className="font-display">Total: {total}/100</span>
         {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
       </div>
 
