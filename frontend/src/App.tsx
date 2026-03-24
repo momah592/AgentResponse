@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from './context/AuthContext';
 import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
@@ -27,6 +27,7 @@ function App() {
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
   const [searchedAgentId, setSearchedAgentId] = useState<string>('');
+  const mainRef = useRef<HTMLElement>(null);
 
   if (authLoading) {
     return (
@@ -78,10 +79,10 @@ function App() {
 
   const handleSelectEvaluation = async (evaluationId: string) => {
     try {
-      const scrollY = window.scrollY;
+      const scrollY = mainRef.current?.scrollTop ?? 0;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
-      window.scrollTo(0, 0);
+      if (mainRef.current) mainRef.current.scrollTop = 0;
       (window as any).__historyScrollY = scrollY;
     } catch (err) {
       console.error('Failed to load evaluation:', err);
@@ -93,7 +94,7 @@ function App() {
     const savedScroll = (window as any).__historyScrollY ?? 0;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        window.scrollTo(0, savedScroll);
+        if (mainRef.current) mainRef.current.scrollTop = savedScroll;
       });
     });
   };
@@ -104,7 +105,7 @@ function App() {
   };
 
   return (
-    <AppShell currentView={currentView} onNavigate={setCurrentView}>
+    <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
       {evaluationData ? (
         <div className="max-w-4xl mx-auto space-y-6">
           <EvaluationReport data={evaluationData} />

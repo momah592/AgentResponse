@@ -6,9 +6,10 @@ interface AppShellProps {
   currentView: ViewType;
   onNavigate: (view: ViewType) => void;
   children: React.ReactNode;
+  mainRef?: React.RefObject<HTMLElement | null>;
 }
 
-export function AppShell({ currentView, onNavigate, children }: AppShellProps) {
+export function AppShell({ currentView, onNavigate, children, mainRef }: AppShellProps) {
   const { logout } = useAuth();
 
   return (
@@ -32,7 +33,7 @@ export function AppShell({ currentView, onNavigate, children }: AppShellProps) {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main ref={mainRef} className="flex-1 overflow-y-auto p-6">
           {children}
         </main>
       </div>
