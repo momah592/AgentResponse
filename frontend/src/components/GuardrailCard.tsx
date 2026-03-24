@@ -8,9 +8,18 @@ interface Props {
   gr: GuardrailResult;
 }
 
+const DISPLAY_NAMES: Record<string, string> = {
+  pii_detection: 'PII Detection',
+  tone_analysis: 'Tone Analysis',
+  completeness: 'Completeness',
+  accuracy: 'Accuracy',
+  profanity_check: 'Profanity & Offensive Content',
+  brand_voice: 'Brand Voice & Compliance',
+};
+
 const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
   const [expanded, setExpanded] = useState(false);
-  const label = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const label = DISPLAY_NAMES[name] ?? name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   return (
     <div className={`self-start p-4 rounded-xl border transition-all duration-200 ${
@@ -51,7 +60,6 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           style={{ width: `${(gr.score / 10) * 100}%` }}
         />
       </div>
-
       {/* Confidence bar */}
       {gr.confidence !== undefined && (
         <>
@@ -86,19 +94,6 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           {expanded && (
             <div className="mt-2 p-3 bg-white rounded-lg border border-red-100 text-xs text-gray-600 leading-relaxed">
               {gr.reason}
-
-              {/* Per-line violation descriptions */}
-              {gr.line_violations && gr.line_violations.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  <p className="font-semibold text-gray-700">Violation Details:</p>
-                  {gr.line_violations.map((v, i) => (
-                    <div key={i} className="bg-red-50 border border-red-100 rounded p-2">
-                      <p className="font-mono text-gray-700 mb-1">"{v.line_text}"</p>
-                      <p className="text-red-600">{v.violation_description}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
         </>

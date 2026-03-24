@@ -1,15 +1,23 @@
 import React from 'react';
-import { EvaluationResponse } from '../types';
+import { EvaluationResponse, GuardrailResult } from '../types';
 import ScoreGauge from './ScoreGauge';           // ← NEW
 import GuardrailCard from './GuardrailCard';     // ← NEW
 import TranscriptViewer from './TranscriptViewer'; // ← NEW
 import ProcessingTime from './ProcessingTime';   // ← NEW
 import ResolutionCard from './ResolutionCard';
-import MetricsPanel from './MetricsPanel';
 
 interface Props {
   data: EvaluationResponse;
 }
+
+const GUARDRAIL_ORDER = [
+  'pii_detection',
+  'tone_analysis',
+  'completeness',
+  'accuracy',
+  'profanity_check',
+  'brand_voice',
+];
 
 const EvaluationReport: React.FC<Props> = ({ data }) => {
   
@@ -20,6 +28,10 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
      const avgConfidence = confidenceValues.length > 0
        ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
        : null;
+
+    const sortedGuardrails = GUARDRAIL_ORDER
+      .filter(key => key in data.guardrails)
+      .map(key => [key, data.guardrails[key]] as [string, GuardrailResult]);
   
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
@@ -79,16 +91,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <ResolutionCard resolution={data.metrics.resolution} />
       )}
 
-      {/* Communication Quality Metrics */}
-      {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} />
-      )}
-
       {/* 2. Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          {Object.entries(data.guardrails).map(([name, gr]) => (
+          {sortedGuardrails.map(([name, gr]) => (
             <GuardrailCard key={name} name={name} gr={gr} />
           ))}
         </div>
