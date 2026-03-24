@@ -11,6 +11,12 @@ from app.services.evaluation.guardrails import (
     completeness_check,
     accuracy_check,
     profanity_check,
+    customer_context,
+)
+
+from app.services.evaluation.guardrails.customer_context import (
+    generate_customer_context_prompt,
+    parse_customer_context_result,
 )
 from app.services.evaluation.meta_judge import (
     generate_meta_judge_prompt,
@@ -153,6 +159,7 @@ class EvaluationOrchestrator:
             profanity_task,
             resolution_task,
             response_quality_task,
+            customer_context_task,
         ]
 
         results = await asyncio.gather(*all_tasks, return_exceptions=True)
@@ -181,7 +188,7 @@ class EvaluationOrchestrator:
         safe_profanity  = _safe_result(results[4], "profanity_check")
         safe_resolution = _safe_result(results[5], "resolution")
         safe_quality    = _safe_result(results[6], "response_quality")
-
+        safe_customer_ctx = safe_result(results[7], "customer_context")
         comparison_tasks = [
             safe_pii,
             safe_tone,
@@ -289,6 +296,9 @@ class EvaluationOrchestrator:
                 "resolution": parse_resolution_result(json.dumps(safe_resolution)),
                 "response_quality": parse_response_quality_result(json.dumps(safe_quality)),
             },
+            "customer_context": parse_customer_context_result(   # ADD THIS BLOCK
+                json.dumps(safe_customer_ctx)
+            ),
             "suggestions": suggestions,
             "conversation_metadata": {
                 "weights_used": self.weights,
