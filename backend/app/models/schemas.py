@@ -42,6 +42,7 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
+    audio_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -62,6 +63,7 @@ class ConversationInput(BaseModel):
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
 
+
 class EvaluationResponse(BaseModel):
     id: str
     conversation_id: str
@@ -70,6 +72,7 @@ class EvaluationResponse(BaseModel):
     compliance_status: ComplianceStatus
     guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
+    audio_url: Optional[str] = None
 
     class Config:
         from_attributes = True
