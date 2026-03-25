@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 
 export type ViewType = 'dashboard' | 'upload' | 'analytics' | 'history' | 'guardrails';
@@ -64,13 +64,14 @@ const NAV_ITEMS: { id: ViewType; label: string; icon: React.ReactNode }[] = [
 
 export function Sidebar({ currentView, onNavigate }: SidebarProps) {
   const { user } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
 
   const initials = user?.username
     ? user.username.slice(0, 2).toUpperCase()
     : 'U';
 
   return (
-    <aside className="w-60 h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0">
+    <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-200`}>
       {/* Logo */}
       <div className="px-5 py-5 flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center flex-shrink-0">
@@ -78,7 +79,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
         </div>
-        <span className="text-brand-blue font-bold text-base tracking-tight">ConvoGuard</span>
+        {!collapsed && <span className="text-brand-blue font-bold text-base tracking-tight">ConvoGuard</span>}
       </div>
 
       {/* Nav items */}
@@ -89,6 +90,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
+              title={collapsed ? item.label : undefined}
               className={`w-full flex items-center gap-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left
                 ${isActive
                   ? 'bg-nav-active-bg text-brand-blue border-l-2 border-brand-blue pl-[10px] pr-3'
@@ -98,7 +100,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
               <span className="w-4 flex items-center justify-center flex-shrink-0">
                 {item.icon}
               </span>
-              {item.label}
+              {!collapsed && item.label}
             </button>
           );
         })}
@@ -109,15 +111,30 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
         <div className="w-8 h-8 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
           {initials}
         </div>
-        <div className="overflow-hidden">
-          <p className="text-sm font-semibold text-gray-800 truncate">
-            {user?.username ?? 'User'}
-          </p>
-          <p className="text-xs text-gray-500 truncate">
-            {user?.email ?? ''}
-          </p>
-        </div>
+        {!collapsed && (
+          <div className="overflow-hidden">
+            <p className="text-sm font-semibold text-gray-800 truncate">
+              {user?.username ?? 'User'}
+            </p>
+            <p className="text-xs text-gray-500 truncate">
+              {user?.email ?? ''}
+            </p>
+          </div>
+        )}
       </div>
+
+      {/* Collapse toggle */}
+      <button
+        onClick={() => setCollapsed(c => !c)}
+        className="w-full flex items-center justify-center py-2 border-t border-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+      >
+        <svg
+          width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          className={`transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
     </aside>
   );
 }
