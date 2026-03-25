@@ -14,7 +14,7 @@ import asyncio
 from pathlib import Path
 from datetime import datetime
 
-from app.core.database import get_db
+from app.core.database import get_db, SessionLocal
 from app.models.database_models import Conversation, Evaluation, GuardrailResult
 from app.services.evaluation.guardrails.transcribe import (
     speechToText,
@@ -27,9 +27,197 @@ from app.api.v1.endpoints.ws import send_progress
 
 router = APIRouter()
 
-# Create uploads directory
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
+
+MAX_BATCH_SIZE = 10
+MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
+VALID_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm"}
+
+
+async def _progress(job_id: str | None, step: str, status: str, value=None):
+    """Fire a WebSocket progress event only if job_id is present (single upload)."""
+    if job_id:
+        await send_progress(job_id, step, status, value)
+
+
+def validate_audio_file(filename: str, file_size: int) -> None:
+    """Validate audio file type and size."""
+    file_ext = Path(filename).suffix.lower()
+
+    if file_ext not in VALID_EXTENSIONS:
+        raise ValueError(
+            f"Invalid file type. Allowed: {', '.join(sorted(VALID_EXTENSIONS))}"
+        )
+
+    if file_size > MAX_FILE_SIZE:
+        raise ValueError("File exceeds 25MB limit.")
+
+
+def extract_compliance_value(compliance_str: str) -> str:
+    """Map orchestrator compliance string to enum-compatible value."""
+    if "PASSED" in compliance_str:
+        return "PASSED"
+    elif "WARNING" in compliance_str:
+        return "WARNING"
+    return "FAILED"
+
+
+async def _run_single_file_pipeline(
+    audio_file: UploadFile,
+    agent_id: str,
+    db: Session,
+    job_id: str | None = None,
+):
+    """
+    Shared single-file processing pipeline used by both upload and batch-upload.
+    job_id is optional — only provided for single uploads that use WebSocket progress.
+    Raises on failure.
+    """
+    start_time = time.time()
+    audio_path = None
+    text_path = None
+    content = None
+
+    try:
+        filename = audio_file.filename or "unknown"
+        file_ext = Path(filename).suffix.lower()
+
+        content = await audio_file.read()
+
+        validate_audio_file(filename, len(content))
+
+        file_id = str(uuid.uuid4())
+        audio_path = UPLOAD_DIR / f"{file_id}{file_ext}"
+
+        with open(audio_path, "wb") as f:
+            f.write(content)
+
+        print(f"[DEBUG] Audio saved for {filename}, starting transcription...")
+
+        # Step 2: Transcribe
+        transcription_start = time.time()
+        raw_transcript = await asyncio.to_thread(speechToText, str(audio_path))
+        transcription_time = time.time() - transcription_start
+        await _progress(job_id, "transcribe", "complete", transcription_time)
+
+        # Step 3: Annotate speakers
+        text_path = UPLOAD_DIR / f"{file_id}.txt"
+        with open(text_path, "w") as f:
+            f.write(raw_transcript)
+
+        await asyncio.to_thread(rawTextToAnnotatedScript, str(text_path))
+        await _progress(job_id, "annotate", "complete")
+
+        with open(text_path, "r") as f:
+            annotated_conversation = f.read()
+
+        # Step 4: Evaluate (all guardrails in parallel inside orchestrator)
+        evaluation_start = time.time()
+        llm_client = LLMClient(model="gpt-4o-mini")
+        orchestrator = EvaluationOrchestrator(llm_client)
+
+        evaluation_result = await orchestrator.evaluate(
+            conversation=annotated_conversation
+        )
+
+        evaluation_time = time.time() - evaluation_start
+        await _progress(job_id, "pii", "complete")
+        await _progress(job_id, "tone", "complete")
+        await _progress(job_id, "completeness", "complete")
+        await _progress(job_id, "accuracy", "complete")
+        await _progress(job_id, "scoring", "complete")
+
+        # Step 5: Redact PII before saving to database
+        redaction_start = time.time()
+        redacted_transcript = await asyncio.to_thread(
+            detect_and_redact,
+            transcription=annotated_conversation,
+            use_llm=True,
+        )
+        redaction_time = time.time() - redaction_start
+
+        # Step 6: Save to database (redacted transcript only)
+        conversation_record = Conversation(
+            agent_id=agent_id,
+            customer_query=extract_customer_part(redacted_transcript),
+            agent_response=extract_agent_part(redacted_transcript),
+            full_transcript=redacted_transcript,
+            source_type="audio",
+            timestamp=datetime.utcnow(),
+            conversation_metadata={
+                "audio_filename": filename,
+                "redaction_applied": True,
+                "file_size": len(content),
+            },
+        )
+        db.add(conversation_record)
+        db.flush()
+
+        compliance_value = extract_compliance_value(
+            evaluation_result["compliance_status"]
+        )
+
+        evaluation_record = Evaluation(
+            conversation_id=conversation_record.id,
+            overall_score=evaluation_result["overall_score"],
+            compliance_status=compliance_value,
+            evaluation_metadata={
+                "guardrails": evaluation_result.get("guardrails", {}),
+                "metrics": evaluation_result.get("metrics", {}),
+                "suggestions": evaluation_result.get("suggestions", []),
+                "conversation_metadata": evaluation_result.get(
+                    "conversation_metadata", {}
+                ),
+            },
+        )
+        db.add(evaluation_record)
+        db.flush()
+
+        for guardrail_name, guardrail_data in evaluation_result["guardrails"].items():
+            guardrail_result = GuardrailResult(
+                evaluation_id=evaluation_record.id,
+                guardrail_name=guardrail_name,
+                passed=guardrail_data.get("passed", False),
+                score=guardrail_data.get("score", 0),
+                severity=guardrail_data.get("severity", "none"),
+                violation_details=guardrail_data,
+            )
+            db.add(guardrail_result)
+
+        db.commit()
+
+        total_time = time.time() - start_time
+
+        return {
+            "id": evaluation_record.id,
+            "conversation_id": conversation_record.id,
+            "transcript": redacted_transcript,
+            "overall_score": evaluation_result["overall_score"],
+            "compliance_status": evaluation_result["compliance_status"],
+            "guardrails": evaluation_result["guardrails"],
+            "metrics": evaluation_result.get("metrics", {}),
+            "suggestions": evaluation_result.get("suggestions", []),
+            "evaluated_at": evaluation_record.evaluated_at.isoformat(),
+            "processing_time": {
+                "transcription": round(transcription_time, 2),
+                "evaluation": round(evaluation_time, 2),
+                "redaction": round(redaction_time, 2),
+                "total": round(total_time, 2),
+            },
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        if audio_path and audio_path.exists():
+            audio_path.unlink()
+        if text_path and text_path.exists():
+            text_path.unlink()
 
 
 @router.post("/upload")
@@ -56,178 +244,82 @@ async def upload_and_evaluate_call(
     The frontend opens a WebSocket to /ws/evaluation/{job_id} BEFORE
     sending this request, so it can receive real-time progress events.
     """
-    start_time = time.time()
-    audio_path = None
-    text_path = None
-
     try:
-        # Validate file type
-        valid_extensions = {".mp3", ".wav", ".m4a", ".mp4"}
-        file_ext = Path(audio_file.filename).suffix.lower()
-
-        if file_ext not in valid_extensions:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid file type. Allowed: {', '.join(valid_extensions)}",
-            )
-
-        # Step 1: Save audio file temporarily
-        file_id = str(uuid.uuid4())
-        audio_path = UPLOAD_DIR / f"{file_id}{file_ext}"
-
-        with open(audio_path, "wb") as f:
-            content = await audio_file.read()
-            f.write(content)
-
-        print("[DEBUG] Audio saved, starting transcription...")
-
-        # Upload is done — signal before Whisper starts
         await send_progress(job_id, "upload", "complete")
-
-        # Step 2: Transcribe audio to text
-        # This is the slow step (15-25s) — frontend sits on "Transcribing" here
-        transcription_start = time.time()
-        raw_transcript = await asyncio.get_event_loop().run_in_executor(
-            None, speechToText, str(audio_path)
-        )
-        transcription_time = time.time() - transcription_start
-
-        await send_progress(job_id, "transcribe", "complete", transcription_time)
-
-        # Step 3: Annotate speakers
-        text_path = UPLOAD_DIR / f"{file_id}.txt"
-        with open(text_path, "w") as f:
-            f.write(raw_transcript)
-
-        await asyncio.get_event_loop().run_in_executor(
-            None, rawTextToAnnotatedScript, str(text_path)
-        )
-
-        with open(text_path, "r") as f:
-            annotated_conversation = f.read()
-
-        await send_progress(job_id, "annotate", "complete")
-
-        # Step 4: Evaluate conversation (on RAW transcript - needs to see PII)
-        # All 5 guardrails run in parallel inside the orchestrator.
-        # Frontend sits on "Detecting PII" while this runs, then the remaining
-        # guardrail steps tick off quickly once evaluation completes.
-        evaluation_start = time.time()
-
-        llm_client = LLMClient(model="gpt-4o-mini")
-        orchestrator = EvaluationOrchestrator(llm_client)
-
-        evaluation_result = await orchestrator.evaluate(
-            conversation=annotated_conversation
-        )
-
-        evaluation_time = time.time() - evaluation_start
-
-        await send_progress(job_id, "pii", "complete")
-        await send_progress(job_id, "tone", "complete")
-        await send_progress(job_id, "completeness", "complete")
-        await send_progress(job_id, "accuracy", "complete")
-        await send_progress(job_id, "scoring", "complete")
-
-        # Step 5: Redact PII before saving to database
-        redaction_start = time.time()
-        redacted_transcript = detect_and_redact(
-            transcription=annotated_conversation, use_llm=True
-        )
-        redaction_time = time.time() - redaction_start
-
-        # Step 6: Save to database (ONLY redacted transcript)
-        conversation_record = Conversation(
-            agent_id=agent_id,
-            customer_query=extract_customer_part(redacted_transcript),
-            agent_response=extract_agent_part(redacted_transcript),
-            full_transcript=redacted_transcript,
-            source_type="audio",
-            timestamp=datetime.utcnow(),
-            conversation_metadata={
-                "audio_filename": audio_file.filename,
-                "redaction_applied": True,
-                "file_size": len(content),
-            },
-        )
-        db.add(conversation_record)
-        db.flush()
-
-        # Extract enum-compatible compliance status
-        compliance_str = evaluation_result["compliance_status"]
-        if "PASSED" in compliance_str:
-            compliance_value = "PASSED"
-        elif "WARNING" in compliance_str:
-            compliance_value = "WARNING"
-        else:
-            compliance_value = "FAILED"
-
-        # Save evaluation record
-        evaluation_record = Evaluation(
-            conversation_id=conversation_record.id,
-            overall_score=evaluation_result["overall_score"],
-            compliance_status=compliance_value,
-            evaluation_metadata={
-                "guardrails": evaluation_result.get("guardrails", {}),
-                "metrics": evaluation_result.get("metrics", {}),
-                "suggestions": evaluation_result.get("suggestions", []),
-                "conversation_metadata": evaluation_result.get(
-                    "conversation_metadata", {}
-                ),
-            },
-        )
-        db.add(evaluation_record)
-        db.flush()
-
-        # Save individual guardrail results
-        for guardrail_name, guardrail_data in evaluation_result["guardrails"].items():
-            guardrail_result = GuardrailResult(
-                evaluation_id=evaluation_record.id,
-                guardrail_name=guardrail_name,
-                passed=guardrail_data.get("passed", False),
-                score=guardrail_data.get("score", 0),
-                severity=guardrail_data.get("severity", "none"),
-                violation_details=guardrail_data,
-            )
-            db.add(guardrail_result)
-
-        db.commit()
-
-        total_time = time.time() - start_time
-
-        # Step 7: Return results (cleanup happens in finally block)
-        return {
-            "job_id": job_id,
-            "id": evaluation_record.id,
-            "conversation_id": conversation_record.id,
-            "transcript": redacted_transcript,
-            "overall_score": evaluation_result["overall_score"],
-            "compliance_status": evaluation_result["compliance_status"],
-            "guardrails": evaluation_result["guardrails"],
-            "metrics": evaluation_result.get("metrics", {}),
-            "suggestions": evaluation_result.get("suggestions", []),
-            "evaluated_at": evaluation_record.evaluated_at.isoformat(),
-            "processing_time": {
-                "transcription": round(transcription_time, 2),
-                "evaluation": round(evaluation_time, 2),
-                "redaction": round(redaction_time, 2),
-                "total": round(total_time, 2),
-            },
-        }
-
-    except HTTPException:
-        raise
+        result = await _run_single_file_pipeline(audio_file, agent_id, db, job_id)
+        return {**result, "job_id": job_id}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        db.rollback()
         print(f"[Error] Processing failed: {e}")
         raise HTTPException(status_code=500, detail=f"Processing failed: {str(e)}")
 
+
+async def _process_single_file(
+    audio_file: UploadFile,
+    agent_id: str,
+) -> dict:
+    """
+    Process one file for batch upload.
+    Never raises - always returns success or failed.
+    """
+    filename = audio_file.filename or "unknown"
+    db = SessionLocal()
+
+    try:
+        result = await _run_single_file_pipeline(audio_file, agent_id, db)
+        return {
+            "filename": filename,
+            "status": "success",
+            **result,
+        }
+    except ValueError as e:
+        return {
+            "filename": filename,
+            "status": "failed",
+            "error": str(e),
+        }
+    except Exception as e:
+        print(f"[Error] Batch item failed [{filename}]: {e}")
+        return {
+            "filename": filename,
+            "status": "failed",
+            "error": f"Processing failed: {str(e)}",
+        }
     finally:
-        # Step 8: Clean up temporary files
-        if audio_path and audio_path.exists():
-            audio_path.unlink()
-        if text_path and text_path.exists():
-            text_path.unlink()
+        db.close()
+
+
+@router.post("/batch-upload")
+async def batch_upload_and_evaluate(
+    audio_files: list[UploadFile] = File(...),
+    agent_id: str = Form(...),
+):
+    """
+    Upload and evaluate multiple audio files in parallel.
+    Max 10 files per request.
+    """
+    if len(audio_files) > MAX_BATCH_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximum {MAX_BATCH_SIZE} files per batch. Received {len(audio_files)}.",
+        )
+
+    batch_id = str(uuid.uuid4())
+
+    tasks = [_process_single_file(audio_file, agent_id) for audio_file in audio_files]
+    results = await asyncio.gather(*tasks, return_exceptions=False)
+
+    succeeded = sum(1 for r in results if r.get("status") == "success")
+    failed = len(results) - succeeded
+
+    return {
+        "batch_id": batch_id,
+        "total": len(results),
+        "succeeded": succeeded,
+        "failed": failed,
+        "results": results,
+    }
 
 
 def extract_customer_part(conversation: str) -> str:

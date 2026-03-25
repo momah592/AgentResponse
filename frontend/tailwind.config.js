@@ -11,6 +11,12 @@ module.exports = {
           dark: "#002850",
         },
         accent: "#ED1C24",
+        'brand-blue': '#255BE3',
+        'brand-bg': '#F5F6FA',
+        'nav-active-bg': '#EEF2FF',
+      },
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
       },
     },
   },

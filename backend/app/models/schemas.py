@@ -30,6 +30,15 @@ class ProcessingTimeSchema(BaseModel):
     redaction: float
     total: float
 
+class CustomerContextResult(BaseModel):
+    """Schema for the informational customer context guardrail result."""
+    customer_sentiment: str  
+    problem_clarity: str     
+    context_summary: str
+    informational: bool = True
+
+    class Config:
+        from_attributes = True
 
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
@@ -42,6 +51,7 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
+    customer_context: Optional[CustomerContextResult] = None
 
     class Config:
         from_attributes = True
