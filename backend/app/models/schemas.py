@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 from datetime import datetime
 from enum import Enum
 
@@ -30,6 +30,15 @@ class ProcessingTimeSchema(BaseModel):
     redaction: float
     total: float
 
+class CustomerContextResult(BaseModel):
+    """Schema for the informational customer context guardrail result."""
+    customer_sentiment: str  
+    problem_clarity: str     
+    context_summary: str
+    informational: bool = True
+
+    class Config:
+        from_attributes = True
 
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
@@ -42,6 +51,7 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
+    customer_context: Optional[CustomerContextResult] = None
 
     class Config:
         from_attributes = True
@@ -61,7 +71,6 @@ class ConversationInput(BaseModel):
     source_type: str = "audio"
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
-
 
 class EvaluationResponse(BaseModel):
     id: str
@@ -87,29 +96,11 @@ class EvaluationListItem(BaseModel):
         from_attributes = True
 
 
-class EvaluationSummaryItem(BaseModel):
-    """Single evaluation row for the agent history table"""
-
-    id: str
-    score: float
-    status: str
-    evaluated_at: str
-
-    class Config:
-        from_attributes = True
-
-
-class EvaluationList(BaseModel):
-    items: List[EvaluationSummaryItem]
-    total: int
-
-
 class AgentAnalyticsResponse(BaseModel):
     agent_id: str
     total_evaluations: int
     average_score: float
     compliance_rate: float
-    evaluations: EvaluationList
 
 
 """
