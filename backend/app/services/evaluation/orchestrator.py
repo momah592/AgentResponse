@@ -151,6 +151,12 @@ class EvaluationOrchestrator:
             "response_quality", generate_response_quality_prompt(conversation)
         )
 
+        # FIX 1: customer_context_task was referenced but never defined
+        customer_context_task = self._evaluate_guardrail_both_models(
+            "customer_context",
+            generate_customer_context_prompt(conversation),
+        )
+
         all_tasks = [
             pii_task,
             tone_task,
@@ -180,15 +186,17 @@ class EvaluationOrchestrator:
 
         # results indices:
         # 0 = pii, 1 = tone, 2 = completeness, 3 = accuracy, 4 = profanity,
-        # 5 = resolution, 6 = response_quality
-        safe_pii        = _safe_result(results[0], "pii_detection")
-        safe_tone       = _safe_result(results[1], "tone_analysis")
-        safe_complete   = _safe_result(results[2], "completeness")
-        safe_accuracy   = _safe_result(results[3], "accuracy")
-        safe_profanity  = _safe_result(results[4], "profanity_check")
-        safe_resolution = _safe_result(results[5], "resolution")
-        safe_quality    = _safe_result(results[6], "response_quality")
-        safe_customer_ctx = safe_result(results[7], "customer_context")
+        # 5 = resolution, 6 = response_quality, 7 = customer_context
+        safe_pii          = _safe_result(results[0], "pii_detection")
+        safe_tone         = _safe_result(results[1], "tone_analysis")
+        safe_complete     = _safe_result(results[2], "completeness")
+        safe_accuracy     = _safe_result(results[3], "accuracy")
+        safe_profanity    = _safe_result(results[4], "profanity_check")
+        safe_resolution   = _safe_result(results[5], "resolution")
+        safe_quality      = _safe_result(results[6], "response_quality")
+        # FIX 2: was calling safe_result (missing underscore)
+        safe_customer_ctx = _safe_result(results[7], "customer_context")
+
         comparison_tasks = [
             safe_pii,
             safe_tone,
@@ -296,7 +304,7 @@ class EvaluationOrchestrator:
                 "resolution": parse_resolution_result(json.dumps(safe_resolution)),
                 "response_quality": parse_response_quality_result(json.dumps(safe_quality)),
             },
-            "customer_context": parse_customer_context_result(   # ADD THIS BLOCK
+            "customer_context": parse_customer_context_result(
                 json.dumps(safe_customer_ctx)
             ),
             "suggestions": suggestions,
