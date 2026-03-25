@@ -12,7 +12,6 @@ import api from './services/api';
 import { AgentHistoryPanel } from './components/AgentHistory/AgentHistoryPanel';
 import { AnalyticsTrajectory } from './components/AgentHistory/AnalyticsTrajectory';
 import { EvaluationSummary } from './components/AgentHistory/AgentHistoryPanel';
-import AppShell from './components/AppShell';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { AppShell } from './components/Layout/AppShell';
 import { ViewType } from './components/Layout/Sidebar';
@@ -41,19 +40,19 @@ function App() {
     );
   }
 
-  if (!isLoggedIn) {
-    return isOnSignUp ? (
-      <SignUpForm
-        onSignUpSuccess={() => setIsOnSignUp(false)}
-        onSwitchToLogin={() => setIsOnSignUp(false)}
-      />
-    ) : (
-      <LoginForm
-        onLoginSuccess={() => {}}
-        onSwitchToSignUp={() => setIsOnSignUp(true)}
-      />
-    );
-  }
+  // if (!isLoggedIn) {
+  //   return isOnSignUp ? (
+  //     <SignUpForm
+  //       onSignUpSuccess={() => setIsOnSignUp(false)}
+  //       onSwitchToLogin={() => setIsOnSignUp(false)}
+  //     />
+  //   ) : (
+  //     <LoginForm
+  //       onLoginSuccess={() => {}}
+  //       onSwitchToSignUp={() => setIsOnSignUp(true)}
+  //     />
+  //   );
+  // }
 
   const handleFormSubmit = async (data: ConversationData) => {
     setIsLoading(true);
