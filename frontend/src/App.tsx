@@ -40,19 +40,19 @@ function App() {
     );
   }
 
-  // if (!isLoggedIn) {
-  //   return isOnSignUp ? (
-  //     <SignUpForm
-  //       onSignUpSuccess={() => setIsOnSignUp(false)}
-  //       onSwitchToLogin={() => setIsOnSignUp(false)}
-  //     />
-  //   ) : (
-  //     <LoginForm
-  //       onLoginSuccess={() => {}}
-  //       onSwitchToSignUp={() => setIsOnSignUp(true)}
-  //     />
-  //   );
-  // }
+  if (!isLoggedIn) {
+    return isOnSignUp ? (
+      <SignUpForm
+        onSignUpSuccess={() => setIsOnSignUp(false)}
+        onSwitchToLogin={() => setIsOnSignUp(false)}
+      />
+    ) : (
+      <LoginForm
+        onLoginSuccess={() => {}}
+        onSwitchToSignUp={() => setIsOnSignUp(true)}
+      />
+    );
+  }
 
   const handleFormSubmit = async (data: ConversationData) => {
     setIsLoading(true);
