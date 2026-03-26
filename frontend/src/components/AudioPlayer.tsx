@@ -45,7 +45,6 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
       )}
 
       <div className="flex items-center gap-3">
-        {/* Play/Pause */}
         <button
           onClick={togglePlay}
           className="text-2xl leading-none focus:outline-none"
@@ -53,7 +52,6 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
           {isPlaying ? '⏸️' : '▶️'}
         </button>
 
-        {/* Progress bar */}
         <div className="flex-1 flex items-center gap-2">
           <span className="text-xs text-gray-500 w-10 text-right">{formatTime(currentTime)}</span>
           <input
@@ -68,7 +66,6 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
         </div>
       </div>
 
-      {/* Hidden native audio element */}
       <audio
         ref={audioRef}
         src={src}

@@ -34,21 +34,10 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
 
   return (
     <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-      {/* Citi Brand Header */}
-      <div className="bg-[#003A70] px-6 py-5">
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-white font-bold text-3xl tracking-tighter leading-none">citi</span>
-            <div className="h-1 w-11 bg-[#ED1C24] mt-1"></div>
-          </div>
-          <span className="text-blue-100 text-xs font-medium uppercase tracking-wider">Internal Use Only</span>
-        </div>
+      <div className="px-6 py-5 border-b border-gray-100">
+        <h2 className="text-lg font-semibold text-brand-blue">Submit Conversation for Evaluation</h2>
       </div>
-
-      {/* Form Content */}
       <div className="p-6">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">Submit Conversation for Evaluation</h2>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Agent ID */}
           <div>
@@ -60,7 +49,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
               id="agent_id"
               value={agentId}
               onChange={e => setAgentId(e.target.value)}
-              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-[#003A70] focus:border-transparent ${
+              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
                 errors.agent_id ? 'border-red-500' : 'border-gray-300'
               }`}
               placeholder="Enter agent ID"
@@ -78,7 +67,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
               id="audio_file"
               accept="audio/*"
               onChange={e => setAudioFile(e.target.files?.[0] || null)}
-              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-[#003A70] focus:border-transparent ${
+              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
                 errors.audio_file ? 'border-red-500' : 'border-gray-300'
               }`}
             />
@@ -90,7 +79,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
           <div className="pt-4">
             <button
               type="submit"
-              className="w-full bg-[#003A70] text-white py-2 px-4 rounded-md hover:bg-[#002850] focus:outline-none focus:ring-2 focus:ring-[#003A70] focus:ring-offset-2 transition-colors font-medium"
+              className="w-full bg-brand-blue text-white py-2 px-4 rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-opacity font-medium"
             >
               Submit for Evaluation
             </button>

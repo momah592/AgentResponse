@@ -30,6 +30,15 @@ class ProcessingTimeSchema(BaseModel):
     redaction: float
     total: float
 
+class CustomerContextResult(BaseModel):
+    """Schema for the informational customer context guardrail result."""
+    customer_sentiment: str  
+    problem_clarity: str     
+    context_summary: str
+    informational: bool = True
+
+    class Config:
+        from_attributes = True
 
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
@@ -43,6 +52,7 @@ class CallEvaluationResponse(BaseModel):
     evaluated_at: str
     processing_time: ProcessingTimeSchema
     audio_url: Optional[str] = None
+    customer_context: Optional[CustomerContextResult] = None
 
     class Config:
         from_attributes = True
@@ -89,11 +99,31 @@ class EvaluationListItem(BaseModel):
         from_attributes = True
 
 
+class EvaluationSummaryItem(BaseModel):
+    """Single evaluation row returned inside agent analytics."""
+    id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+    class Config:
+        from_attributes = True
+
+
+class EvaluationList(BaseModel):
+    """Paginated list of evaluation summaries."""
+    items: list[EvaluationSummaryItem]
+    page: int = 1
+    page_size: int = 10
+    total: int
+
+
 class AgentAnalyticsResponse(BaseModel):
     agent_id: str
     total_evaluations: int
     average_score: float
     compliance_rate: float
+    evaluations: EvaluationList
 
 
 """

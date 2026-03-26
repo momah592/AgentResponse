@@ -14,13 +14,17 @@ interface Props {
 }
 
 const EvaluationReport: React.FC<Props> = ({ data }) => {
+  const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
+  const backendHost = apiBase.replace('/api/v1', '');
+  const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
+
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
       
       {/* Audio Player */}
-      {data.audio_url && (
-         <AudioPlayer src={data.audio_url} label={data.audio_url.split('/').pop() ?? ''} />
-          )}
+      {fullAudioUrl && (
+        <AudioPlayer src={fullAudioUrl} label="Call Recording" />
+      )}
 
       {/* 1. Header: Score & Badge */}
       <div className="flex justify-between items-center border-b pb-6">
