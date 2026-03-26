@@ -1,6 +1,8 @@
 import React from 'react';
 import { Sidebar, ViewType } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
+import DarkModeToggle from '../DarkModeToggle';
+import CarbonWidget from '../CarbonWidget';
 
 interface AppShellProps {
   currentView: ViewType;
@@ -18,7 +20,9 @@ export function AppShell({ currentView, onNavigate, children, mainRef }: AppShel
 
       <div className="flex-1 flex flex-col overflow-hidden bg-brand-bg">
         {/* Top bar */}
-        <header className="flex items-center justify-end px-6 py-3 bg-brand-bg border-b border-gray-200">
+        <header className="flex items-center justify-end gap-3 px-6 py-3 bg-brand-bg border-b border-gray-200">
+          <CarbonWidget />
+          <DarkModeToggle />
           <button
             onClick={logout}
             className="flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-red-500 transition-colors"
