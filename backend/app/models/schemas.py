@@ -71,6 +71,7 @@ class EvaluationResponse(BaseModel):
     compliance_status: ComplianceStatus
     guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
+    warning: Optional[str] = None
 
     class Config:
         from_attributes = True

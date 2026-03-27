@@ -24,6 +24,7 @@ from app.services.evaluation.guardrails.pii_redactor import detect_and_redact
 from app.services.llm.llm_client import LLMClient
 from app.services.evaluation.orchestrator import EvaluationOrchestrator
 from app.api.v1.endpoints.ws import send_progress
+from app.services.evaluation.guardrails.call_validator import validate_call_transcript
 
 router = APIRouter()
 
@@ -105,6 +106,10 @@ async def upload_and_evaluate_call(
 
         with open(text_path, "r") as f:
             annotated_conversation = f.read()
+
+        validation = validate_call_transcript(annotated_conversation)
+        if validation:
+            annotated_conversation = annotated_conversation + "\n" + validation
 
         await send_progress(job_id, "annotate", "complete")
 
@@ -201,6 +206,7 @@ async def upload_and_evaluate_call(
             "id": evaluation_record.id,
             "conversation_id": conversation_record.id,
             "transcript": redacted_transcript,
+            "warning": validation,
             "overall_score": evaluation_result["overall_score"],
             "compliance_status": evaluation_result["compliance_status"],
             "guardrails": evaluation_result["guardrails"],
