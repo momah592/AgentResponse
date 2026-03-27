@@ -240,6 +240,8 @@ def parse_brand_voice_result(raw: str) -> dict:
             "severity": data.get("severity", "none"),
             "reason": data.get("reason", ""),
             "offending_lines": offending_lines,
+            "line_violations": line_violations,
+            "confidence": int(data.get("confidence", 50)),
         }
     except (json.JSONDecodeError, ValueError):
         return {
@@ -248,6 +250,8 @@ def parse_brand_voice_result(raw: str) -> dict:
             "severity": "unknown",
             "reason": "Failed to parse LLM response",
             "offending_lines": [],
+            "line_violations": [],
+            "confidence": 0,
         }
 
 
