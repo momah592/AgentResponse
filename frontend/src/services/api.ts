@@ -11,6 +11,36 @@ export interface ConversationInput {
   agent_id: string;
   audio_file: File;
 }
+export interface BatchResultItem {
+  filename: string;
+  status: 'success' | 'failed';
+  error?: string;
+  [key: string]: any;
+}
+
+export interface BatchEvaluationResponse {
+  batch_id: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  results: BatchResultItem[];
+}
+
+export const createBatchEvaluation = async (
+  agentId: string,
+  files: File[],
+): Promise<BatchEvaluationResponse> => {
+  const formData = new FormData();
+  formData.append('agent_id', agentId);
+  files.forEach(f => formData.append('audio_files', f));
+
+  const response = await api.post(
+    '/calls/batch-upload',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
+  return response.data;
+};
 
 // API Functions
 export const createEvaluation = async (
