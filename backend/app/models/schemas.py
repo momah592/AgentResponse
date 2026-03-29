@@ -30,15 +30,18 @@ class ProcessingTimeSchema(BaseModel):
     redaction: float
     total: float
 
+
 class CustomerContextResult(BaseModel):
     """Schema for the informational customer context guardrail result."""
-    customer_sentiment: str  
-    problem_clarity: str     
+
+    customer_sentiment: str
+    problem_clarity: str
     context_summary: str
     informational: bool = True
 
     class Config:
         from_attributes = True
+
 
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
@@ -72,6 +75,7 @@ class ConversationInput(BaseModel):
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
 
+
 class EvaluationResponse(BaseModel):
     id: str
     conversation_id: str
@@ -98,6 +102,7 @@ class EvaluationListItem(BaseModel):
 
 class EvaluationSummaryItem(BaseModel):
     """Single evaluation row returned inside agent analytics."""
+
     id: str
     score: float
     status: str
@@ -109,6 +114,7 @@ class EvaluationSummaryItem(BaseModel):
 
 class EvaluationList(BaseModel):
     """Paginated list of evaluation summaries."""
+
     items: list[EvaluationSummaryItem]
     page: int = 1
     page_size: int = 10
@@ -121,6 +127,23 @@ class AgentAnalyticsResponse(BaseModel):
     average_score: float
     compliance_rate: float
     evaluations: EvaluationList
+
+
+class RecentEvaluationItem(BaseModel):
+    id: str
+    agent_id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+
+class DashboardStatsResponse(BaseModel):
+    total_evaluations: int
+    average_score: float
+    compliance_rate: float
+    top_agent_id: Optional[str]
+    top_agent_score: Optional[float]
+    recent_evaluations: list[RecentEvaluationItem]
 
 
 """
