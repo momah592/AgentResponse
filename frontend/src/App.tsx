@@ -15,6 +15,7 @@ import { EvaluationSummary } from './components/AgentHistory/AgentHistoryPanel';
 import { DashboardView } from './components/Dashboard/DashboardView';
 import { AppShell } from './components/Layout/AppShell';
 import { ViewType } from './components/Layout/Sidebar';
+import { AgentAnalyticsView } from './components/Analytics/AgentAnalyticsView';
 
 function App() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
@@ -106,93 +107,87 @@ function App() {
 
   return (
     <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
-      {evaluationData ? (
-        <div className="max-w-4xl mx-auto space-y-6">
-          <EvaluationReport data={evaluationData} />
-          <div className="text-center">
-            <button
-              onClick={handleReset}
-              className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
-            >
-              Submit Another Conversation
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {currentView === 'dashboard' && <DashboardView />}
+      <>
+        {currentView === 'dashboard' && <DashboardView />}
 
-          {currentView === 'upload' && (
-            <>
-              {isLoading ? (
-                <PipelineStepper jobId={jobId} />
-              ) : (
-                <>
-                  <ConversationForm onSubmit={handleFormSubmit} />
-                  {error && (
-                    <div className="max-w-2xl mx-auto mt-4">
-                      <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg flex items-start gap-2">
-                        <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                        </svg>
-                        <div>
-                          <strong className="font-bold">Error: </strong>
-                          <span>{error}</span>
-                        </div>
+        {currentView === 'upload' && (
+          <>
+            {evaluationData ? (
+              <div className="max-w-4xl mx-auto space-y-6">
+                <EvaluationReport data={evaluationData} />
+                <div className="text-center">
+                  <button
+                    onClick={handleReset}
+                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                  >
+                    Submit Another Conversation
+                  </button>
+                </div>
+              </div>
+            ) : isLoading ? (
+              <PipelineStepper jobId={jobId} />
+            ) : (
+              <>
+                <ConversationForm onSubmit={handleFormSubmit} />
+                {error && (
+                  <div className="max-w-2xl mx-auto mt-4">
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg flex items-start gap-2">
+                      <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                      <div>
+                        <strong className="font-bold">Error: </strong>
+                        <span>{error}</span>
                       </div>
                     </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-
-          {currentView === 'history' && (
-            <>
-              {selectedEvaluationData ? (
-                <div className="max-w-4xl mx-auto space-y-6">
-                  <EvaluationReport data={selectedEvaluationData} />
-                  <div className="text-center">
-                    <button
-                      onClick={handleBackToHistory}
-                      className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
-                    >
-                      Back to History
-                    </button>
                   </div>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {currentView === 'history' && (
+          <>
+            {selectedEvaluationData ? (
+              <div className="max-w-4xl mx-auto space-y-6">
+                <EvaluationReport data={selectedEvaluationData} />
+                <div className="text-center">
+                  <button
+                    onClick={handleBackToHistory}
+                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                  >
+                    Back to History
+                  </button>
                 </div>
-              ) : (
-                <div className="max-w-6xl mx-auto space-y-6">
-                  <AgentHistoryPanel
-                    onSelectEvaluation={handleSelectEvaluation}
-                    onDataLoaded={handleAgentHistoryLoaded}
-                    initialAgentId={searchedAgentId}
-                    initialEvaluations={agentEvaluations}
+              </div>
+            ) : (
+              <div className="max-w-6xl mx-auto space-y-6">
+                <AgentHistoryPanel
+                  onSelectEvaluation={handleSelectEvaluation}
+                  onDataLoaded={handleAgentHistoryLoaded}
+                  initialAgentId={searchedAgentId}
+                  initialEvaluations={agentEvaluations}
+                />
+                {agentEvaluations.length > 0 && searchedAgentId && (
+                  <AnalyticsTrajectory
+                    agentId={searchedAgentId}
+                    evaluations={agentEvaluations}
                   />
-                  {agentEvaluations.length > 0 && searchedAgentId && (
-                    <AnalyticsTrajectory
-                      agentId={searchedAgentId}
-                      evaluations={agentEvaluations}
-                    />
-                  )}
-                </div>
-              )}
-            </>
-          )}
+                )}
+              </div>
+            )}
+          </>
+        )}
 
-          {currentView === 'guardrails' && (
-            <div className="max-w-2xl mx-auto">
-              <WeightsConfigPanel />
-            </div>
-          )}
+        {currentView === 'guardrails' && (
+          <div className="max-w-2xl mx-auto">
+            <WeightsConfigPanel />
+          </div>
+        )}
 
-          {currentView === 'analytics' && (
-            <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
-              Analytics — coming soon
-            </div>
-          )}
-        </>
-      )}
+        {currentView === 'analytics' && <AgentAnalyticsView />}
+      </>
     </AppShell>
   );
 }

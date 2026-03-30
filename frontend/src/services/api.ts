@@ -1,24 +1,20 @@
 import axios from 'axios';
 import { EvaluationResponse } from '../types';
 
-// Create axios instance with base URL
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1',
 });
 
-// Input interface for creating evaluations
 export interface ConversationInput {
   agent_id: string;
   audio_file: File;
 }
 
-// API Functions
 export const createEvaluation = async (
   conversation: ConversationInput,
   jobId: string
 ): Promise<EvaluationResponse> => {
   try {
-    // Create FormData for file upload
     const formData = new FormData();
     formData.append('agent_id', conversation.agent_id);
     formData.append('audio_file', conversation.audio_file);
@@ -33,25 +29,55 @@ export const createEvaluation = async (
         },
       }
     );
-    
+
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      // Handle different error types
       if (error.response) {
-        // Server responded with error status (4xx, 5xx)
-        const errorMessage = error.response.data?.detail || 
-                            error.response.data?.message ||
-                            `Server error: ${error.response.status}`;
+        const errorMessage =
+          error.response.data?.detail ||
+          error.response.data?.message ||
+          `Server error: ${error.response.status}`;
         throw new Error(errorMessage);
       } else if (error.request) {
-        // Request made but no response received
         throw new Error('No response from server. Please check your connection.');
       }
     }
-    // Something else happened
     throw new Error('An unexpected error occurred');
   }
+};
+
+export interface AgentAnalyticsResponse {
+  agent_id: string;
+  total_evaluations: number;
+  average_score: number;
+  compliance_rate: number;
+  evaluations: {
+    items: { id: string; score: number; status: string; evaluated_at: string }[];
+    total: number;
+    page: number;
+    page_size: number;
+  };
+}
+
+export const getAgentAnalytics = async (agentId: string): Promise<AgentAnalyticsResponse> => {
+  const { data } = await api.get(`/analytics/agent/${agentId}`);
+  return data;
+};
+
+export interface GuardrailAverageItem {
+  guardrail_name: string;
+  average_score: number;
+}
+
+export interface AgentGuardrailAveragesResponse {
+  agent_id: string;
+  guardrail_averages: GuardrailAverageItem[];
+}
+
+export const getAgentGuardrailAverages = async (agentId: string): Promise<AgentGuardrailAveragesResponse> => {
+  const { data } = await api.get(`/analytics/agent/${agentId}/guardrails`);
+  return data;
 };
 
 export default api;
