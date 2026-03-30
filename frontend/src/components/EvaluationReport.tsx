@@ -8,6 +8,7 @@ import ResolutionCard from './ResolutionCard';
 import MetricsPanel from './MetricsPanel';
 import { AudioPlayer } from './AudioPlayer';
 import SuggestedImprovements from './SuggestedImprovements';
+import { CustomerContextBanner } from './CustomerContextBanner';
 
 interface Props {
   data: EvaluationResponse;
@@ -60,7 +61,6 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
             const isPassed = data.compliance_status.includes('PASSED');
             const isReview = data.compliance_status.includes('REVIEW');
 
-            // Parse failures out of "FAILED - X, Y, Z"
             const failurePart = data.compliance_status.includes(' - ')
               ? data.compliance_status.split(' - ')[1]
               : null;
@@ -92,12 +92,17 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         </div>
       </div>
 
+      {/* 2. Customer Context Banner */}
+      {data.customer_context && (
+        <CustomerContextBanner context={data.customer_context} />
+      )}
+
       {/* Resolution Section */}
       {data.metrics?.resolution && (
         <ResolutionCard resolution={data.metrics.resolution} />
       )}
 
-      {/* 2. Guardrails Section */}
+      {/* 3. Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -107,12 +112,12 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         </div>
       </section>
 
-      {/* 3. Response Quality Metrics */}
+      {/* 4. Response Quality Metrics */}
       {data.metrics?.response_quality && (
         <MetricsPanel responseQuality={data.metrics.response_quality} />
       )}
 
-      {/* 4. Transcript Viewer */}
+      {/* 5. Transcript Viewer */}
       {data.transcript && (
         <TranscriptViewer
           transcript={data.transcript}
@@ -121,12 +126,12 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         />
       )}
 
-      {/* 5. Processing Time */}
+      {/* 6. Processing Time */}
       {data.processing_time && (
         <ProcessingTime processingTime={data.processing_time} />
       )}
 
-      {/* 6. Suggested Improvements */}
+      {/* 7. Suggested Improvements */}
       <SuggestedImprovements suggestions={data.suggestions ?? []} />
     </div>
   );

@@ -198,6 +198,7 @@ async def _run_single_file_pipeline(
             "guardrails": evaluation_result["guardrails"],
             "metrics": evaluation_result.get("metrics", {}),
             "suggestions": evaluation_result.get("suggestions", []),
+            "customer_context": evaluation_result.get("customer_context"),
             "evaluated_at": evaluation_record.evaluated_at.isoformat(),
             "processing_time": {
                 "transcription": round(transcription_time, 2),
