@@ -7,17 +7,12 @@ from openai import OpenAI
 
 
 # Load environment variables
-dotenv_path = Path(__file__).parent / ".env"
-load_dotenv(dotenv_path)
-
 api_key = os.getenv("OPENAI_API_KEY")
 if not api_key:
     raise ValueError(
-        f"OPENAI_API_KEY not found. Check your .env file at {dotenv_path.resolve()}"
     )
 
 api_key = api_key.strip()  # Remove any hidden spaces/newlines
-print(f".env file loaded from: {dotenv_path.resolve()}")
 print(f"API key loaded? {'Yes' if api_key else 'No'}")
 
 
@@ -48,3 +43,4 @@ except Exception as e:
     print("2. Invalid API key")
     print("3. Firewall / Proxy / Antivirus blocking requests")
     print("4. OneDrive path issues (try moving project to C:\\SWENG2026)")
+    print("5. Old API key set as a Windows system environment variable, overriding .env (See 'Issues' in README)")
