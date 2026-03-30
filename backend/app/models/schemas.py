@@ -96,11 +96,31 @@ class EvaluationListItem(BaseModel):
         from_attributes = True
 
 
+class EvaluationSummaryItem(BaseModel):
+    """Single evaluation row returned inside agent analytics."""
+    id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+    class Config:
+        from_attributes = True
+
+
+class EvaluationList(BaseModel):
+    """Paginated list of evaluation summaries."""
+    items: list[EvaluationSummaryItem]
+    page: int = 1
+    page_size: int = 10
+    total: int
+
+
 class AgentAnalyticsResponse(BaseModel):
     agent_id: str
     total_evaluations: int
     average_score: float
     compliance_rate: float
+    evaluations: EvaluationList
 
 
 """
