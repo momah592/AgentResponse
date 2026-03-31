@@ -34,3 +34,6 @@ __pycache__/
 *.pyc
 
 emissions.json
+
+# Uploaded audio files
+backend/uploads/served/

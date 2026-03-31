@@ -49,6 +49,7 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
+    audio_url: Optional[str] = None
     customer_context: Optional[CustomerContextResult] = None
 
     class Config:
@@ -79,6 +80,7 @@ class EvaluationResponse(BaseModel):
     compliance_status: ComplianceStatus
     guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
+    audio_url: Optional[str] = None
 
     class Config:
         from_attributes = True
