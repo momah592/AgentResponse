@@ -7,6 +7,7 @@ interface AudioPlayerProps {
 
 export function AudioPlayer({ src, label }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const isSeeking = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -22,17 +23,28 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
   };
 
   const handleTimeUpdate = () => {
-    if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
+    if (audioRef.current && !isSeeking.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
   };
 
   const handleLoadedMetadata = () => {
     if (audioRef.current) setDuration(audioRef.current.duration);
   };
 
+  const handleSeekStart = () => {
+    isSeeking.current = true;
+  };
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const time = Number(e.target.value);
-    if (audioRef.current) audioRef.current.currentTime = time;
     setCurrentTime(time);
+  };
+
+  const handleSeekEnd = (e: React.MouseEvent<HTMLInputElement> | React.TouchEvent<HTMLInputElement>) => {
+    const time = Number((e.target as HTMLInputElement).value);
+    if (audioRef.current) audioRef.current.currentTime = time;
+    isSeeking.current = false;
   };
 
   const formatTime = (seconds: number) =>
@@ -59,7 +71,11 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
             min={0}
             max={duration || 0}
             value={currentTime}
+            onMouseDown={handleSeekStart}
+            onTouchStart={handleSeekStart}
             onChange={handleSeek}
+            onMouseUp={handleSeekEnd}
+            onTouchEnd={handleSeekEnd}
             className="flex-1 accent-brand-blue"
           />
           <span className="text-xs text-gray-500 w-10">{formatTime(duration)}</span>
