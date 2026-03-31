@@ -25,7 +25,7 @@ from typing import Optional
 MIN_TURNS = 4  # Minimum total speaker turns to consider it a real call
 MAX_SINGLE_SPEAKER_RATIO = 0.90  # If one speaker > 90% of lines, flag it
 def validate_call_transcript(transcript: str) -> Optional[str]:
-"""
+    """
 Validate that a transcript looks like a call centre interaction.
 
 Returns:

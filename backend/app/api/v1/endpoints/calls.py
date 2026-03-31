@@ -108,8 +108,6 @@ async def upload_and_evaluate_call(
             annotated_conversation = f.read()
 
         validation = validate_call_transcript(annotated_conversation)
-        if validation:
-            annotated_conversation = annotated_conversation + "\n" + validation
 
         await send_progress(job_id, "annotate", "complete")
 
