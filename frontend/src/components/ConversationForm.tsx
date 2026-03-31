@@ -41,6 +41,16 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleFileChange = (file: File | null) => {
+    setAudioFile(file);
+    if (file) {
+      const err = validateFile(file);
+      setErrors(prev => ({ ...prev, audio_file: err ?? undefined }));
+    } else {
+      setErrors(prev => ({ ...prev, audio_file: 'Audio file is required' }));
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validate()) {
@@ -74,53 +84,42 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
               placeholder="Enter agent ID"
             />
             {errors.agent_id && <p className="mt-1 text-sm text-red-600">{errors.agent_id}</p>}
-            <p className="mt-1 text-xs text-gray-500">
-              Enter the ID of the agent being evaluated. This is used to track performance over time.
-            </p>
           </div>
 
           {/* Audio File Upload */}
           <div>
-            <label htmlFor="audio_file" className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">
               Audio File *
             </label>
-
-            <div className="mb-2 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
-              <span className="font-medium">ℹ</span>{' '}
-              This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
-              <br />
-              <span className="text-xs">
-                Supported formats: MP3, WAV, M4A, WebM. Max size: 25MB.
-              </span>
-            </div>
-
-            <input
-              type="file"
-              id="audio_file"
-              accept=".mp3,.wav,.m4a,.webm"
-              onChange={(e) => {
-                const file = e.target.files?.[0] || null;
-                setAudioFile(file);
-
-                if (file) {
-                  const err = validateFile(file);
-                  setErrors(prev => ({
-                    ...prev,
-                    audio_file: err ?? undefined
-                  }));
-                } else {
-                  setErrors(prev => ({
-                    ...prev,
-                    audio_file: 'Audio file is required'
-                  }));
-                }
-              }}
-              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
-                errors.audio_file ? 'border-red-500' : 'border-gray-300'
+            
+            <label
+              htmlFor="audio_file"
+              className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors ${
+                errors.audio_file ? 'border-red-400' : 'border-blue-300'
               }`}
-            />
-            {audioFile && <p className="mt-1 text-sm text-green-600">Selected: {audioFile.name}</p>}
-            {errors.audio_file && <p className="mt-1 text-sm text-red-600">{errors.audio_file}</p>}
+            >
+              <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                <div className="p-3 mb-3 bg-blue-100 rounded-full">
+                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                </div>
+                <p className="text-sm text-gray-700 font-medium">
+                  {audioFile ? `Selected: ${audioFile.name}` : 'Drag your MP3 here or click to browse'}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Supports MP3, WAV, M4A (max {MAX_SIZE_MB}MB)
+                </p>
+              </div>
+              <input
+                type="file"
+                id="audio_file"
+                className="hidden"
+                accept=".mp3,.wav,.m4a,.webm"
+                onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+              />
+            </label>
+            {errors.audio_file && <p className="mt-2 text-sm text-red-600">{errors.audio_file}</p>}
           </div>
 
           {/* Submit */}
