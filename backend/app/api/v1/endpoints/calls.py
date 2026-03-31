@@ -48,6 +48,12 @@ MAX_BATCH_SIZE = 10
 MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
 VALID_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm"}
 
+# Max files processed simultaneously in a batch.
+# Each file fires up to 18 parallel LLM calls (6 guardrails × 2 models + meta judge).
+# 2 concurrent files = ~36 LLM calls at peak — stays within paid-tier TPM limits.
+# Lower to 1 if 429s persist; raise to 3 if quota allows.
+BATCH_CONCURRENCY = 3
+
 
 @router.get("/audio/{file_id}")
 async def serve_audio(file_id: str, request: Request):
@@ -379,8 +385,13 @@ async def batch_upload_and_evaluate(
     agent_id: str = Form(...),
 ):
     """
-    Upload and evaluate multiple audio files in parallel.
+    Upload and evaluate multiple audio files with controlled concurrency.
     Max 10 files per request.
+
+    Files are processed BATCH_CONCURRENCY at a time rather than all at once.
+    This prevents simultaneous LLM calls from exceeding the OpenAI TPM rate limit.
+    Each file fires up to 18 parallel LLM calls internally, so running all files
+    at once saturates the quota immediately on batches of 3+.
     """
     if len(audio_files) > MAX_BATCH_SIZE:
         raise HTTPException(
@@ -389,8 +400,13 @@ async def batch_upload_and_evaluate(
         )
 
     batch_id = str(uuid.uuid4())
+    semaphore = asyncio.Semaphore(BATCH_CONCURRENCY)
 
-    tasks = [_process_single_file(audio_file, agent_id) for audio_file in audio_files]
+    async def _process_with_semaphore(audio_file: UploadFile) -> dict:
+        async with semaphore:
+            return await _process_single_file(audio_file, agent_id)
+
+    tasks = [_process_with_semaphore(f) for f in audio_files]
     results = await asyncio.gather(*tasks, return_exceptions=False)
 
     succeeded = sum(1 for r in results if r.get("status") == "success")
