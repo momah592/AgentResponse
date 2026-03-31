@@ -123,6 +123,24 @@ class AgentAnalyticsResponse(BaseModel):
     compliance_rate: float
     evaluations: EvaluationList
 
+class GlobalEvaluationItem(BaseModel):
+    id: str
+    agent_id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+    class Config:
+        from_attributes = True
+
+class GlobalEvaluationListResponse(BaseModel):
+    items: list[GlobalEvaluationItem]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+
+
 
 class GuardrailAverageItem(BaseModel):
     """Average score for a single guardrail."""

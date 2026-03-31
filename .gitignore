@@ -33,6 +33,7 @@ venv/
 __pycache__/
 *.pyc
 
+backend/uploads/served/
 emissions.json
 
 # Uploaded audio files

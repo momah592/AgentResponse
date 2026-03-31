@@ -5,6 +5,10 @@ from app.models.database_models import Conversation, Evaluation, GuardrailResult
 from app.models.schemas import ConversationInput, EvaluationResponse
 from typing import List
 
+from typing import Optional
+from math import ceil
+from app.models.schemas import GlobalEvaluationListResponse, GlobalEvaluationItem
+
 router = APIRouter()
 
 
@@ -138,13 +142,54 @@ async def get_evaluation(
 
 @router.get(
     "/evaluations",
+    response_model=GlobalEvaluationListResponse,
     summary="List all evaluations",
-    description="Retrieve a paginated list of all evaluations."
+    description="Paginated list of all evaluations. Supports filtering by agent_id and compliance status.",
 )
 async def list_evaluations(
-    skip: int = 0,
-    limit: int = 10,
-    db: Session = Depends(get_db)
+    page: int = 1,
+    page_size: int = 20,
+    agent_id: Optional[str] = None,
+    status: Optional[str] = None,
+    db: Session = Depends(get_db),
 ):
-    evaluations = db.query(Evaluation).offset(skip).limit(limit).all()
-    return evaluations
+    query = (
+    db.query(Evaluation, Conversation)
+    .join(Conversation, Evaluation.conversation_id == Conversation.id)
+    )
+
+    if agent_id:
+        query = query.filter(Conversation.agent_id == agent_id)
+
+    if status:
+        query = query.filter(Evaluation.compliance_status == status.upper())
+
+    total = query.count()
+    total_pages = ceil(total / page_size) if total > 0 else 1
+
+    rows = (
+        query
+        .order_by(Evaluation.evaluated_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    items = [
+        GlobalEvaluationItem(
+            id=e.id,
+            agent_id=c.agent_id,
+            score=float(e.overall_score),
+            status=e.compliance_status,
+            evaluated_at=e.evaluated_at.isoformat() if e.evaluated_at else "",
+        )
+        for e, c in rows
+    ]
+
+    return GlobalEvaluationListResponse(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )

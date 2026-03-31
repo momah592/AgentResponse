@@ -133,4 +133,30 @@ export const getAgentGuardrailAverages = async (agentId: string): Promise<AgentG
   return data;
 };
 
+export interface GlobalEvaluationItem {
+  id: string;
+  agent_id: string;
+  score: number;
+  status: string;
+  evaluated_at: string;
+}
+
+export interface GlobalEvaluationListResponse {
+  items: GlobalEvaluationItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export const listEvaluations = async (params: {
+  page?: number;
+  page_size?: number;
+  agent_id?: string;
+  status?: string;
+}): Promise<GlobalEvaluationListResponse> => {
+  const { data } = await api.get('/evaluations/evaluations', { params });
+  return data;
+};
+
 export default api;
