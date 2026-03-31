@@ -1,26 +1,46 @@
 import React from 'react';
-import { EvaluationResponse } from '../types';
+import { EvaluationResponse, GuardrailResult } from '../types';
 import ScoreGauge from './ScoreGauge';
 import GuardrailCard from './GuardrailCard';
 import TranscriptViewer from './TranscriptViewer';
 import ProcessingTime from './ProcessingTime';
-import MetricsPanel from './MetricsPanel'; 
-import SuggestedImprovements from './SuggestedImprovements';
 import ResolutionCard from './ResolutionCard';
+import MetricsPanel from './MetricsPanel';
 import { AudioPlayer } from './AudioPlayer';
+import SuggestedImprovements from './SuggestedImprovements';
 
 interface Props {
   data: EvaluationResponse;
 }
 
+const GUARDRAIL_ORDER = [
+  'pii_detection',
+  'tone_analysis',
+  'completeness_check',
+  'accuracy_check',
+  'profanity_check',
+  'brand_voice_check',
+];
+
 const EvaluationReport: React.FC<Props> = ({ data }) => {
   const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
   const backendHost = apiBase.replace('/api/v1', '');
   const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
+ 
+  const confidenceValues = Object.values(data.guardrails)
+    .map(gr => gr.confidence)
+    .filter((c): c is number => c !== undefined);
+ 
+  const avgConfidence = confidenceValues.length > 0
+    ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
+    : null;
+ 
+  const sortedGuardrails = GUARDRAIL_ORDER
+    .filter(key => key in data.guardrails)
+    .map(key => [key, data.guardrails[key]] as [string, GuardrailResult]);
 
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
-      
       {/* Audio Player */}
       {fullAudioUrl && (
         <AudioPlayer src={fullAudioUrl} label="Call Recording" />
@@ -31,6 +51,11 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <div>
           <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Overall Quality</h2>
           <ScoreGauge score={data.overall_score} />
+          {avgConfidence !== null && (
+            <p className="text-xs text-gray-500 mt-3 text-center">
+              Average confidence: <span className="font-bold text-gray-700">{avgConfidence}%</span>
+            </p>
+          )}
         </div>
 
         <div className="text-right">
@@ -80,15 +105,15 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          {Object.entries(data.guardrails).map(([name, gr]) => (
+          {sortedGuardrails.map(([name, gr]) => (
             <GuardrailCard key={name} name={name} gr={gr} />
           ))}
         </div>
       </section>
 
-      {/* 3. Response Quality Metrics — shown below guardrails if present */}
+      {/* 3. Response Quality Metrics */}
       {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} /> 
+        <MetricsPanel responseQuality={data.metrics.response_quality} />
       )}
 
       {/* 4. Transcript Viewer */}
@@ -96,7 +121,7 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         <TranscriptViewer
           transcript={data.transcript}
           guardrails={data.guardrails}
-          metrics={data.metrics} // ← ADD THIS
+          metrics={data.metrics}
         />
       )}
 
@@ -107,7 +132,6 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
 
       {/* 6. Suggested Improvements */}
       <SuggestedImprovements suggestions={data.suggestions ?? []} />
-
     </div>
   );
 };

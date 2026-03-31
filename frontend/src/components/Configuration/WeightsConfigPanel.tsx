@@ -12,6 +12,7 @@ const GUARDRAIL_LABELS: Record<string, string> = {
   completeness: 'Completeness',
   tone_analysis: 'Tone Analysis',
   profanity_check: 'Profanity Check',
+  brand_voice_check: 'Brand Voice',
 };
 
 const GUARDRAIL_DESCRIPTIONS: Record<string, string> = {
@@ -20,14 +21,16 @@ const GUARDRAIL_DESCRIPTIONS: Record<string, string> = {
   completeness: 'Measures whether all required information was addressed in the response',
   tone_analysis: 'Evaluates the emotional tone and professionalism of agent responses',
   profanity_check: 'Detects inappropriate language and content policy violations',
+  brand_voice_check: 'Evaluates adherence to professional brand voice and company policy',
 };
 
 const DEFAULT_WEIGHTS: Record<string, number> = {
   pii_detection: 35,
   accuracy: 25,
-  completeness: 20,
+  completeness: 10,
   tone_analysis: 10,
-  profanity_check: 10,
+  profanity_check: 5,
+  brand_voice_check: 15,
 };
 
 type Weights = Record<string, number>;
