@@ -17,6 +17,7 @@ import { AppShell } from './components/Layout/AppShell';
 import { ViewType } from './components/Layout/Sidebar';
 import { AgentAnalyticsView } from './components/Analytics/AgentAnalyticsView';
 import { AgentAnalyticsResponse, GuardrailAverageItem } from './services/api';
+import { GlobalHistoryTable } from './components/History/GlobalHistoryTable'; 
 
 function App() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
@@ -29,6 +30,7 @@ function App() {
   const [selectedEvaluationData, setSelectedEvaluationData] = useState<EvaluationResponse | null>(null);
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
   const [searchedAgentId, setSearchedAgentId] = useState<string>('');
+  const [historyTab, setHistoryTab] = useState<'all' | 'agent'>('all'); 
   const mainRef = useRef<HTMLElement>(null);
 
   // Analytics view persistent state
@@ -172,17 +174,38 @@ function App() {
               </div>
             ) : (
               <div className="max-w-6xl mx-auto space-y-6">
-                <AgentHistoryPanel
-                  onSelectEvaluation={handleSelectEvaluation}
-                  onDataLoaded={handleAgentHistoryLoaded}
-                  initialAgentId={searchedAgentId}
-                  initialEvaluations={agentEvaluations}
-                />
-                {agentEvaluations.length > 0 && searchedAgentId && (
-                  <AnalyticsTrajectory
-                    agentId={searchedAgentId}
-                    evaluations={agentEvaluations}
-                  />
+                <div className="flex border-b border-gray-200">
+                  {(['all', 'agent'] as const).map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setHistoryTab(tab)}
+                      className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                        historyTab === tab
+                          ? 'border-b-2 border-brand-blue text-brand-blue'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      {tab === 'all' ? 'All Evaluations' : 'Agent History'}
+                    </button>
+                  ))}
+                </div>
+                {historyTab === 'all' ? (
+                  <GlobalHistoryTable onSelectEvaluation={handleSelectEvaluation} />
+                ) : (
+                  <>
+                    <AgentHistoryPanel
+                      onSelectEvaluation={handleSelectEvaluation}
+                      onDataLoaded={handleAgentHistoryLoaded}
+                      initialAgentId={searchedAgentId}
+                      initialEvaluations={agentEvaluations}
+                    />
+                    {agentEvaluations.length > 0 && searchedAgentId && (
+                      <AnalyticsTrajectory
+                        agentId={searchedAgentId}
+                        evaluations={agentEvaluations}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             )}
