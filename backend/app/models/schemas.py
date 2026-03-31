@@ -6,10 +6,8 @@ from enum import Enum
 
 # ACTIVE SCHEMAS (Currently Used)
 
-
 class GuardrailResultSchema(BaseModel):
     """Schema for individual guardrail evaluation result"""
-
     passed: bool
     score: float
     severity: str
@@ -24,25 +22,25 @@ class GuardrailResultSchema(BaseModel):
 
 class ProcessingTimeSchema(BaseModel):
     """Schema for processing time breakdown"""
-
     transcription: float
     evaluation: float
     redaction: float
     total: float
 
+
 class CustomerContextResult(BaseModel):
     """Schema for the informational customer context guardrail result."""
-    customer_sentiment: str  
-    problem_clarity: str     
+    customer_sentiment: str
+    problem_clarity: str
     context_summary: str
     informational: bool = True
 
     class Config:
         from_attributes = True
 
+
 class CallEvaluationResponse(BaseModel):
     """Response schema for POST /api/v1/calls/upload endpoint"""
-
     id: str
     conversation_id: str
     transcript: str
@@ -71,6 +69,7 @@ class ConversationInput(BaseModel):
     source_type: str = "audio"
     full_transcript: Optional[str] = None
     conversation_metadata: Optional[Dict[str, Any]] = None
+
 
 class EvaluationResponse(BaseModel):
     id: str
@@ -141,16 +140,43 @@ class GlobalEvaluationListResponse(BaseModel):
 
 
 
+class GuardrailAverageItem(BaseModel):
+    """Average score for a single guardrail."""
+    guardrail_name: str
+    average_score: float
+
+
+class AgentGuardrailAveragesResponse(BaseModel):
+    """Response schema for GET /analytics/agent/{agent_id}/guardrails"""
+    agent_id: str
+    guardrail_averages: list[GuardrailAverageItem]
+
+
+class RecentEvaluationItem(BaseModel):
+    id: str
+    agent_id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+
+class DashboardStatsResponse(BaseModel):
+    total_evaluations: int
+    average_score: float
+    compliance_rate: float
+    top_agent_id: Optional[str]
+    top_agent_score: Optional[float]
+    recent_evaluations: list[RecentEvaluationItem]
+
+
 """
 FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
-
 class ConversationSchema(BaseModel):
     id: str
     agent_id: str
     customer_query: str
     agent_response: str
     created_at: datetime
-    
     class Config:
         from_attributes = True
 """

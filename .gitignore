@@ -34,3 +34,4 @@ __pycache__/
 *.pyc
 
 backend/uploads/served/
+emissions.json
