@@ -134,6 +134,23 @@ class AgentGuardrailAveragesResponse(BaseModel):
     guardrail_averages: list[GuardrailAverageItem]
 
 
+class RecentEvaluationItem(BaseModel):
+    id: str
+    agent_id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+
+class DashboardStatsResponse(BaseModel):
+    total_evaluations: int
+    average_score: float
+    compliance_rate: float
+    top_agent_id: Optional[str]
+    top_agent_score: Optional[float]
+    recent_evaluations: list[RecentEvaluationItem]
+
+
 """
 FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
 class ConversationSchema(BaseModel):
