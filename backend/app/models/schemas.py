@@ -129,8 +129,8 @@ class GlobalEvaluationItem(BaseModel):
     status: str
     evaluated_at: str
 
-class Config:
-    from_attributes = True
+    class Config:
+        from_attributes = True
 
 class GlobalEvaluationListResponse(BaseModel):
     items: list[GlobalEvaluationItem]
