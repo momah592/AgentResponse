@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useCallback } from 'react';
 
 interface AudioPlayerProps {
   src: string;
@@ -32,20 +32,13 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
     if (audioRef.current) setDuration(audioRef.current.duration);
   };
 
-  const handleSeekStart = () => {
-    isSeeking.current = true;
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const time = Number(e.target.value);
-    setCurrentTime(time);
-  };
-
-  const handleSeekEnd = (e: React.MouseEvent<HTMLInputElement> | React.TouchEvent<HTMLInputElement>) => {
-    const time = Number((e.target as HTMLInputElement).value);
-    if (audioRef.current) audioRef.current.currentTime = time;
+  const commitSeek = useCallback((value: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = value;
+    }
+    setCurrentTime(value);
     isSeeking.current = false;
-  };
+  }, []);
 
   const formatTime = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -70,12 +63,17 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
             type="range"
             min={0}
             max={duration || 0}
+            step={0.1}
             value={currentTime}
-            onMouseDown={handleSeekStart}
-            onTouchStart={handleSeekStart}
-            onChange={handleSeek}
-            onMouseUp={handleSeekEnd}
-            onTouchEnd={handleSeekEnd}
+            onPointerDown={() => { isSeeking.current = true; }}
+            onInput={(e) => {
+              const time = Number((e.target as HTMLInputElement).value);
+              setCurrentTime(time);
+            }}
+            onPointerUp={(e) => {
+              commitSeek(Number((e.target as HTMLInputElement).value));
+            }}
+            onChange={() => {}}
             className="flex-1 accent-brand-blue"
           />
           <span className="text-xs text-gray-500 w-10">{formatTime(duration)}</span>
@@ -85,6 +83,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
       <audio
         ref={audioRef}
         src={src}
+        preload="auto"
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onEnded={() => setIsPlaying(false)}

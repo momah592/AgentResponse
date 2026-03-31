@@ -4,12 +4,14 @@ API endpoints for call upload and evaluation.
 INTEGRATION POINT: Connects Frontend → Backend → LLM → Database
 """
 
-from fastapi import APIRouter, File, UploadFile, Form, Depends, HTTPException
+from fastapi import APIRouter, File, UploadFile, Form, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from starlette.responses import Response
 from sqlalchemy.orm import Session
 import uuid
 import time
 import asyncio
+import os
 from pathlib import Path
 from datetime import datetime
 
@@ -47,9 +49,9 @@ VALID_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm"}
 
 
 @router.get("/audio/{file_id}")
-async def serve_audio(file_id: str):
+async def serve_audio(file_id: str, request: Request):
     """
-    Stream a previously-evaluated audio file.
+    Stream a previously-evaluated audio file with range-request support.
 
     Returns 404 if the file has expired or was never created.
     ``file_id`` is the UUID assigned during evaluation (no extension).
@@ -57,11 +59,44 @@ async def serve_audio(file_id: str):
     for ext, media_type in AUDIO_MEDIA_TYPES.items():
         candidate = AUDIO_SERVE_DIR / f"{file_id}{ext}"
         if candidate.exists():
+            file_path = str(candidate)
+            file_size = os.path.getsize(file_path)
+
+            # Check for Range header (needed for seeking in audio)
+            range_header = request.headers.get("range")
+
+            if range_header:
+                # Parse "bytes=start-end"
+                range_spec = range_header.replace("bytes=", "")
+                parts = range_spec.split("-")
+                start = int(parts[0]) if parts[0] else 0
+                end = int(parts[1]) if parts[1] else file_size - 1
+                end = min(end, file_size - 1)
+                content_length = end - start + 1
+
+                with open(file_path, "rb") as f:
+                    f.seek(start)
+                    data = f.read(content_length)
+
+                return Response(
+                    content=data,
+                    status_code=206,
+                    headers={
+                        "Content-Range": f"bytes {start}-{end}/{file_size}",
+                        "Accept-Ranges": "bytes",
+                        "Content-Length": str(content_length),
+                        "Content-Type": media_type,
+                    },
+                )
+
+            # No Range header — return the full file
             return FileResponse(
-                path=str(candidate),
+                path=file_path,
                 media_type=media_type,
                 filename=candidate.name,
+                headers={"Accept-Ranges": "bytes"},
             )
+
     raise HTTPException(
         status_code=404,
         detail="Audio file not found or has expired.",
