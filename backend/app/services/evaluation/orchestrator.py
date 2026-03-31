@@ -155,7 +155,7 @@ class EvaluationOrchestrator:
             "response_quality", generate_response_quality_prompt(conversation)
         )
 
-        customer_context_task = self._evaluate_guardrail_both_models(
+        customer_context_task = self._run_metric(
             "customer_context",
             generate_customer_context_prompt(conversation),
         )

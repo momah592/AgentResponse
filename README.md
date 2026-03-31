@@ -173,7 +173,7 @@ docker-compose restart backend
 **Issues**
 Issues someone might face (feel free to expand if you come across new problems)
 
-**`Unknown column 'evaluations.model_comparison'` 500 error**
+*`Unknown column 'evaluations.model_comparison'` 500 error*
 
 Your local database volume has stale data from before this column was added. This happens if you had the project running before the migration was merged. Fix by wiping the volume and rebuilding:
 
@@ -184,6 +184,25 @@ docker-compose up --build
 ```
 
 > This deletes all local DB data (conversations, evaluations etc.) but that's fine for development.
+
+*OpenAI API returning 429 `insufficient_quota` despite account having credits*
+
+The old API key may be set as a Windows system environment variable, overriding the key in your `.env` file. Check if this is the case:
+```powershell
+[System.Environment]::GetEnvironmentVariable("OPENAI_API_KEY", "User")
+[System.Environment]::GetEnvironmentVariable("OPENAI_API_KEY", "Machine")
+```
+If either returns a key, remove it (run PowerShell as Administrator for the Machine-level one):
+```powershell
+[System.Environment]::SetEnvironmentVariable("OPENAI_API_KEY", $null, "User")
+[System.Environment]::SetEnvironmentVariable("OPENAI_API_KEY", $null, "Machine")
+```
+Then clear the current session and restart the containers:
+```powershell
+Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+docker-compose down
+docker-compose up -d backend mysql
+```
 
 **Key Commands**
 

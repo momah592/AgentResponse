@@ -32,3 +32,8 @@ venv/
 # Python cache
 __pycache__/
 *.pyc
+
+emissions.json
+
+# Uploaded audio files
+backend/uploads/served/

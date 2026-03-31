@@ -61,3 +61,9 @@ try:
     api_router.include_router(metrics.router, prefix="/metrics", tags=["metrics"])
 except Exception as e:
     print(f"[router] Failed to load metrics router: {e}")
+
+try:
+    from app.api.v1.endpoints import reports
+    api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
+except Exception as e:
+    print(f"[router] Failed to load reports router: {e}")
