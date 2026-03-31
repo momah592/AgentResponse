@@ -49,6 +49,7 @@ class CallEvaluationResponse(BaseModel):
     guardrails: Dict[str, GuardrailResultSchema]
     evaluated_at: str
     processing_time: ProcessingTimeSchema
+    audio_url: Optional[str] = None
     customer_context: Optional[CustomerContextResult] = None
 
     class Config:
@@ -80,6 +81,7 @@ class EvaluationResponse(BaseModel):
     guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
     warning: Optional[str] = None
+    audio_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -121,6 +123,25 @@ class AgentAnalyticsResponse(BaseModel):
     average_score: float
     compliance_rate: float
     evaluations: EvaluationList
+
+
+class GlobalEvaluationItem(BaseModel):
+    id: str
+    agent_id: str
+    score: float
+    status: str
+    evaluated_at: str
+
+    class Config:
+        from_attributes = True
+
+
+class GlobalEvaluationListResponse(BaseModel):
+    items: list[GlobalEvaluationItem]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
 
 class GuardrailAverageItem(BaseModel):

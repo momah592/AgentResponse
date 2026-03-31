@@ -1,0 +1,313 @@
+"""
+Report exporter service for generating DOCX reports.
+"""
+
+from docx import Document
+from docx.shared import Inches, Pt, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
+from io import BytesIO
+from datetime import datetime, timezone
+from typing import Optional
+
+
+def _set_cell_shading(cell, color: str):
+    """Set background shading for a table cell."""
+    shading = OxmlElement('w:shd')
+    shading.set(qn('w:fill'), color)
+    cell._tc.get_or_add_tcPr().append(shading)
+
+
+def _add_table_borders(table):
+    """Add borders to all cells in a table."""
+    tbl = table._tbl
+    tbl_pr = tbl.tblPr if tbl.tblPr is not None else OxmlElement('w:tblPr')
+    
+    tbl_borders = OxmlElement('w:tblBorders')
+    for border_name in ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']:
+        border = OxmlElement(f'w:{border_name}')
+        border.set(qn('w:val'), 'single')
+        border.set(qn('w:sz'), '4')
+        border.set(qn('w:color'), 'CCCCCC')
+        tbl_borders.append(border)
+    
+    tbl_pr.append(tbl_borders)
+    if tbl.tblPr is None:
+        tbl.insert(0, tbl_pr)
+
+
+def _format_score(score: Optional[float]) -> str:
+    """Format a score value for display."""
+    if score is None:
+        return "N/A"
+    if isinstance(score, float):
+        return f"{score:.1f}"
+    return str(score)
+
+
+def _format_datetime(dt_value) -> str:
+    """Format a datetime value for display."""
+    if dt_value is None:
+        return "N/A"
+    if isinstance(dt_value, datetime):
+        return dt_value.strftime('%Y-%m-%d %H:%M UTC')
+    return str(dt_value)
+
+
+def build_evaluation_report(evaluation_data: dict) -> BytesIO:
+    """
+    Generate a DOCX report for a single evaluation.
+    
+    Args:
+        evaluation_data: Dictionary with keys: agent_id, evaluated_at, overall_score,
+            compliance_status, guardrails (list), suggestions (list), metrics (list)
+    
+    Returns:
+        BytesIO buffer containing the DOCX file.
+    """
+    doc = Document()
+    
+    for section in doc.sections:
+        section.top_margin = Inches(1)
+        section.bottom_margin = Inches(1)
+        section.left_margin = Inches(1)
+        section.right_margin = Inches(1)
+    
+    # Title
+    title = doc.add_heading('Evaluation Report', level=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    
+    # Agent ID subtitle
+    agent_id = evaluation_data.get('agent_id', 'Unknown')
+    subtitle = doc.add_paragraph()
+    subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = subtitle.add_run(f"Agent: {agent_id}")
+    run.font.size = Pt(14)
+    run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+    
+    doc.add_paragraph()
+    
+    # Summary section
+    doc.add_heading('Summary', level=1)
+    
+    summary_table = doc.add_table(rows=3, cols=2)
+    summary_table.alignment = WD_TABLE_ALIGNMENT.LEFT
+    _add_table_borders(summary_table)
+    
+    summary_data = [
+        ('Evaluation Date', _format_datetime(evaluation_data.get('evaluated_at'))),
+        ('Overall Score', _format_score(evaluation_data.get('overall_score'))),
+        ('Compliance Status', evaluation_data.get('compliance_status', 'Unknown')),
+    ]
+    
+    for i, (label, value) in enumerate(summary_data):
+        row = summary_table.rows[i]
+        row.cells[0].text = label
+        row.cells[0].paragraphs[0].runs[0].font.bold = True
+        _set_cell_shading(row.cells[0], 'F5F5F5')
+        row.cells[1].text = str(value)
+        
+        if label == 'Compliance Status':
+            color = RGBColor(0x22, 0x8B, 0x22) if value == 'PASSED' else RGBColor(0xDC, 0x14, 0x3C)
+            row.cells[1].paragraphs[0].runs[0].font.color.rgb = color
+    
+    doc.add_paragraph()
+    
+    # Guardrail Results
+    guardrails = evaluation_data.get('guardrails', [])
+    if guardrails:
+        doc.add_heading('Guardrail Results', level=1)
+        
+        table = doc.add_table(rows=1, cols=3)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _add_table_borders(table)
+        
+        for i, header in enumerate(['Guardrail', 'Passed', 'Score']):
+            cell = table.rows[0].cells[i]
+            cell.text = header
+            cell.paragraphs[0].runs[0].font.bold = True
+            _set_cell_shading(cell, 'E8E8E8')
+        
+        for gr in guardrails:
+            row = table.add_row()
+            row.cells[0].text = gr.get('guardrail_name', '').replace('_', ' ').title()
+            
+            passed = gr.get('passed', False)
+            row.cells[1].text = '✓ Yes' if passed else '✗ No'
+            row.cells[1].paragraphs[0].runs[0].font.color.rgb = (
+                RGBColor(0x22, 0x8B, 0x22) if passed else RGBColor(0xDC, 0x14, 0x3C)
+            )
+            row.cells[2].text = _format_score(gr.get('score'))
+        
+        doc.add_paragraph()
+    
+    # Metrics
+    metrics = evaluation_data.get('metrics', [])
+    if metrics:
+        doc.add_heading('Metrics', level=1)
+        
+        table = doc.add_table(rows=1, cols=2)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _add_table_borders(table)
+        
+        for i, header in enumerate(['Metric', 'Score']):
+            cell = table.rows[0].cells[i]
+            cell.text = header
+            cell.paragraphs[0].runs[0].font.bold = True
+            _set_cell_shading(cell, 'E8E8E8')
+        
+        for m in metrics:
+            row = table.add_row()
+            row.cells[0].text = m.get('metric_name', '').replace('_', ' ').title()
+            row.cells[1].text = _format_score(m.get('score'))
+        
+        doc.add_paragraph()
+    
+    # Suggestions
+    suggestions = evaluation_data.get('suggestions', [])
+    if suggestions:
+        doc.add_heading('Suggested Improvements', level=1)
+        for suggestion in suggestions:
+            p = doc.add_paragraph(style='List Bullet')
+            p.add_run(str(suggestion))
+    
+    # Footer
+    doc.add_paragraph()
+    footer = doc.add_paragraph()
+    footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    run = footer.add_run(f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
+    run.font.size = Pt(9)
+    run.font.color.rgb = RGBColor(0x99, 0x99, 0x99)
+    run.font.italic = True
+    
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer
+
+
+def build_agent_summary_report(agent_id: str, analytics_data: dict) -> BytesIO:
+    """
+    Generate a DOCX summary report for an agent.
+    
+    Args:
+        agent_id: The agent identifier.
+        analytics_data: Dictionary with keys: total_evaluations, average_score,
+            compliance_rate, guardrail_stats (dict), evaluations (list)
+    
+    Returns:
+        BytesIO buffer containing the DOCX file.
+    """
+    doc = Document()
+    
+    for section in doc.sections:
+        section.top_margin = Inches(1)
+        section.bottom_margin = Inches(1)
+        section.left_margin = Inches(1)
+        section.right_margin = Inches(1)
+    
+    # Title
+    title = doc.add_heading('Agent Performance Report', level=0)
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    
+    subtitle = doc.add_paragraph()
+    subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = subtitle.add_run(f"Agent: {agent_id}")
+    run.font.size = Pt(14)
+    run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+    
+    doc.add_paragraph()
+    
+    # Summary Statistics
+    doc.add_heading('Summary Statistics', level=1)
+    
+    compliance_rate = analytics_data.get('compliance_rate')
+    rate_str = f"{compliance_rate:.1%}" if compliance_rate is not None else "N/A"
+    
+    stats_table = doc.add_table(rows=3, cols=2)
+    stats_table.alignment = WD_TABLE_ALIGNMENT.LEFT
+    _add_table_borders(stats_table)
+    
+    stats = [
+        ('Total Evaluations', str(analytics_data.get('total_evaluations', 0))),
+        ('Average Score', _format_score(analytics_data.get('average_score'))),
+        ('Compliance Rate', rate_str),
+    ]
+    
+    for i, (label, value) in enumerate(stats):
+        row = stats_table.rows[i]
+        row.cells[0].text = label
+        row.cells[0].paragraphs[0].runs[0].font.bold = True
+        _set_cell_shading(row.cells[0], 'F5F5F5')
+        row.cells[1].text = value
+    
+    doc.add_paragraph()
+    
+    # Guardrail Pass Rates
+    guardrail_stats = analytics_data.get('guardrail_stats', {})
+    if guardrail_stats:
+        doc.add_heading('Guardrail Pass Rates', level=1)
+        
+        table = doc.add_table(rows=1, cols=2)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _add_table_borders(table)
+        
+        for i, header in enumerate(['Guardrail', 'Pass Rate']):
+            cell = table.rows[0].cells[i]
+            cell.text = header
+            cell.paragraphs[0].runs[0].font.bold = True
+            _set_cell_shading(cell, 'E8E8E8')
+        
+        for name, rate in guardrail_stats.items():
+            row = table.add_row()
+            row.cells[0].text = name.replace('_', ' ').title()
+            row.cells[1].text = f"{rate:.1%}" if isinstance(rate, float) and rate <= 1 else str(rate)
+        
+        doc.add_paragraph()
+    
+    # Evaluations Breakdown
+    evaluations = analytics_data.get('evaluations', [])
+    if evaluations:
+        doc.add_heading('Evaluations Breakdown', level=1)
+        
+        table = doc.add_table(rows=1, cols=3)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _add_table_borders(table)
+        
+        for i, header in enumerate(['Date', 'Score', 'Status']):
+            cell = table.rows[0].cells[i]
+            cell.text = header
+            cell.paragraphs[0].runs[0].font.bold = True
+            _set_cell_shading(cell, 'E8E8E8')
+        
+        for ev in evaluations[:50]:
+            row = table.add_row()
+            row.cells[0].text = _format_datetime(ev.get('evaluated_at'))
+            row.cells[1].text = _format_score(ev.get('overall_score'))
+            
+            status = ev.get('compliance_status', 'Unknown')
+            row.cells[2].text = status
+            color = RGBColor(0x22, 0x8B, 0x22) if status == 'PASSED' else RGBColor(0xDC, 0x14, 0x3C)
+            row.cells[2].paragraphs[0].runs[0].font.color.rgb = color
+        
+        if len(evaluations) > 50:
+            note = doc.add_paragraph()
+            run = note.add_run(f"Showing 50 of {len(evaluations)} evaluations.")
+            run.font.size = Pt(9)
+            run.font.italic = True
+    
+    # Footer
+    doc.add_paragraph()
+    footer = doc.add_paragraph()
+    footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    run = footer.add_run(f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
+    run.font.size = Pt(9)
+    run.font.color.rgb = RGBColor(0x99, 0x99, 0x99)
+    run.font.italic = True
+    
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer

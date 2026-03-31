@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useCallback } from 'react';
 
 interface AudioPlayerProps {
   src: string;
@@ -7,6 +7,7 @@ interface AudioPlayerProps {
 
 export function AudioPlayer({ src, label }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const isSeeking = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -22,18 +23,22 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
   };
 
   const handleTimeUpdate = () => {
-    if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
+    if (audioRef.current && !isSeeking.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
   };
 
   const handleLoadedMetadata = () => {
     if (audioRef.current) setDuration(audioRef.current.duration);
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const time = Number(e.target.value);
-    if (audioRef.current) audioRef.current.currentTime = time;
-    setCurrentTime(time);
-  };
+  const commitSeek = useCallback((value: number) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = value;
+    }
+    setCurrentTime(value);
+    isSeeking.current = false;
+  }, []);
 
   const formatTime = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -45,7 +50,6 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
       )}
 
       <div className="flex items-center gap-3">
-        {/* Play/Pause */}
         <button
           onClick={togglePlay}
           className="text-2xl leading-none focus:outline-none"
@@ -53,25 +57,33 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
           {isPlaying ? '⏸️' : '▶️'}
         </button>
 
-        {/* Progress bar */}
         <div className="flex-1 flex items-center gap-2">
           <span className="text-xs text-gray-500 w-10 text-right">{formatTime(currentTime)}</span>
           <input
             type="range"
             min={0}
             max={duration || 0}
+            step={0.1}
             value={currentTime}
-            onChange={handleSeek}
+            onPointerDown={() => { isSeeking.current = true; }}
+            onInput={(e) => {
+              const time = Number((e.target as HTMLInputElement).value);
+              setCurrentTime(time);
+            }}
+            onPointerUp={(e) => {
+              commitSeek(Number((e.target as HTMLInputElement).value));
+            }}
+            onChange={() => {}}
             className="flex-1 accent-brand-blue"
           />
           <span className="text-xs text-gray-500 w-10">{formatTime(duration)}</span>
         </div>
       </div>
 
-      {/* Hidden native audio element */}
       <audio
         ref={audioRef}
         src={src}
+        preload="auto"
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onEnded={() => setIsPlaying(false)}
