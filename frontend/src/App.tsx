@@ -125,7 +125,7 @@ function App() {
           <>
             {evaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={evaluationData} />
+                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} />
                 <div className="text-center">
                   <button
                     onClick={handleReset}
@@ -162,7 +162,7 @@ function App() {
           <>
             {selectedEvaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={selectedEvaluationData} />
+                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} />
                 <div className="text-center">
                   <button
                     onClick={handleBackToHistory}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api from '../../services/api';
+import ExportReportButton from '../ExportReportButton';
 
 export interface EvaluationSummary {
   id: string;
@@ -137,9 +138,12 @@ export function AgentHistoryPanel({
 
       {!loading && !error && evaluations.length > 0 && (
         <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-2xl font-bold mb-6" style={{ color: '#255BE3' }}>
-            Evaluation History — {searchedAgentId}
-          </h2>
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold" style={{ color: '#255BE3' }}>
+              Evaluation History — {searchedAgentId}
+            </h2>
+            {searchedAgentId && <ExportReportButton agentId={searchedAgentId} />}
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
