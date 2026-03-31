@@ -33,4 +33,6 @@ venv/
 __pycache__/
 *.pyc
 
+emissions.json
+
 backend/uploads/served/
