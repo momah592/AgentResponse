@@ -15,6 +15,9 @@ module.exports = {
         'brand-bg': '#F5F6FA',
         'nav-active-bg': '#EEF2FF',
       },
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
+      },
     },
   },
   plugins: [],

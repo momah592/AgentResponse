@@ -1,32 +1,65 @@
 import React from 'react';
-import { EvaluationResponse } from '../types';
+import { EvaluationResponse, GuardrailResult } from '../types';
 import ScoreGauge from './ScoreGauge';
 import GuardrailCard from './GuardrailCard';
 import TranscriptViewer from './TranscriptViewer';
 import ProcessingTime from './ProcessingTime';
-import MetricsPanel from './MetricsPanel'; 
-import SuggestedImprovements from './SuggestedImprovements';
 import ResolutionCard from './ResolutionCard';
+import MetricsPanel from './MetricsPanel';
 import { AudioPlayer } from './AudioPlayer';
+import SuggestedImprovements from './SuggestedImprovements';
+import { CustomerContextBanner } from './CustomerContextBanner';
 
 interface Props {
   data: EvaluationResponse;
 }
 
+const GUARDRAIL_ORDER = [
+  'pii_detection',
+  'tone_analysis',
+  'completeness_check',
+  'accuracy_check',
+  'profanity_check',
+  'brand_voice_check',
+];
+
 const EvaluationReport: React.FC<Props> = ({ data }) => {
+  const confidenceValues = Object.values(data.guardrails)
+    .map(gr => gr.confidence)
+    .filter((c): c is number => c !== undefined);
+
+  const avgConfidence = confidenceValues.length > 0
+    ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
+    : null;
+
+  const sortedGuardrails = GUARDRAIL_ORDER
+    .filter(key => key in data.guardrails)
+    .map(key => [key, data.guardrails[key]] as [string, GuardrailResult]);
+
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
-      
+      {data.warning && (
+        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-2">
+          <span className="text-lg">⚠️</span>
+          <div className="text-sm font-medium">{data.warning}</div>
+        </div>
+      )}
+
       {/* Audio Player */}
       {data.audio_url && (
-         <AudioPlayer src={data.audio_url} label={data.audio_url.split('/').pop() ?? ''} />
-          )}
+        <AudioPlayer src={data.audio_url} label={data.audio_url.split('/').pop() ?? ''} />
+      )}
 
       {/* 1. Header: Score & Badge */}
       <div className="flex justify-between items-center border-b pb-6">
         <div>
           <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Overall Quality</h2>
           <ScoreGauge score={data.overall_score} />
+          {avgConfidence !== null && (
+            <p className="text-xs text-gray-500 mt-3 text-center">
+              Average confidence: <span className="font-bold text-gray-700">{avgConfidence}%</span>
+            </p>
+          )}
         </div>
 
         <div className="text-right">
@@ -35,7 +68,6 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
             const isPassed = data.compliance_status.includes('PASSED');
             const isReview = data.compliance_status.includes('REVIEW');
 
-            // Parse failures out of "FAILED - X, Y, Z"
             const failurePart = data.compliance_status.includes(' - ')
               ? data.compliance_status.split(' - ')[1]
               : null;
@@ -67,43 +99,47 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
         </div>
       </div>
 
+      {/* 2. Customer Context Banner */}
+      {data.customer_context && (
+        <CustomerContextBanner context={data.customer_context} />
+      )}
+
       {/* Resolution Section */}
       {data.metrics?.resolution && (
         <ResolutionCard resolution={data.metrics.resolution} />
       )}
 
-      {/* 2. Guardrails Section */}
+      {/* 3. Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          {Object.entries(data.guardrails).map(([name, gr]) => (
+          {sortedGuardrails.map(([name, gr]) => (
             <GuardrailCard key={name} name={name} gr={gr} />
           ))}
         </div>
       </section>
 
-      {/* 3. Response Quality Metrics — shown below guardrails if present */}
+      {/* 4. Response Quality Metrics */}
       {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} /> 
+        <MetricsPanel responseQuality={data.metrics.response_quality} />
       )}
 
-      {/* 4. Transcript Viewer */}
+      {/* 5. Transcript Viewer */}
       {data.transcript && (
         <TranscriptViewer
           transcript={data.transcript}
           guardrails={data.guardrails}
-          metrics={data.metrics} // ← ADD THIS
+          metrics={data.metrics}
         />
       )}
 
-      {/* 5. Processing Time */}
+      {/* 6. Processing Time */}
       {data.processing_time && (
         <ProcessingTime processingTime={data.processing_time} />
       )}
 
-      {/* 6. Suggested Improvements */}
+      {/* 7. Suggested Improvements */}
       <SuggestedImprovements suggestions={data.suggestions ?? []} />
-
     </div>
   );
 };

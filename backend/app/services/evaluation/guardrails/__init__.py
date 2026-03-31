@@ -15,6 +15,7 @@ from . import tone_analysis
 from . import completeness_check
 from . import accuracy_check
 from . import profanity_check
+from . import brand_voice_check
 
 try:
     from . import transcribe
@@ -28,4 +29,5 @@ __all__ = [
     "accuracy_check",
     "profanity_check",
     "transcribe",
+    "brand_voice_check",
 ]
