@@ -3,18 +3,20 @@ import React from 'react';
 interface KpiCardProps {
   label: string;
   value: string;
+  subtext?: string;
   icon: React.ReactNode;
 }
 
-export function KpiCard({ label, value, icon }: KpiCardProps) {
+export function KpiCard({ label, value, subtext, icon }: KpiCardProps) {
   return (
-    <div className="bg-white rounded-lg border border-gray-100 shadow-sm p-5 flex items-center gap-4">
-      <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-brand-blue flex-shrink-0">
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-5 shadow-sm flex items-start gap-4">
+      <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-brand-blue dark:text-blue-400 flex-shrink-0">
         {icon}
       </div>
-      <div>
-        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">{label}</p>
-        <p className="text-xl font-bold text-gray-800 mt-0.5">{value}</p>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">{label}</p>
+        <p className="text-2xl font-black text-gray-800 dark:text-gray-100 leading-none">{value}</p>
+        {subtext && <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{subtext}</p>}
       </div>
     </div>
   );

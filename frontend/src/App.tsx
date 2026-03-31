@@ -16,6 +16,7 @@ import { DashboardView } from './components/Dashboard/DashboardView';
 import { AppShell } from './components/Layout/AppShell';
 import { ViewType } from './components/Layout/Sidebar';
 import { AgentAnalyticsView } from './components/Analytics/AgentAnalyticsView';
+import { AgentAnalyticsResponse, GuardrailAverageItem } from './services/api';
 
 function App() {
   const { isLoggedIn, isLoading: authLoading } = useAuth();
@@ -29,6 +30,11 @@ function App() {
   const [agentEvaluations, setAgentEvaluations] = useState<EvaluationSummary[]>([]);
   const [searchedAgentId, setSearchedAgentId] = useState<string>('');
   const mainRef = useRef<HTMLElement>(null);
+
+  // Analytics view persistent state
+  const [analyticsAgentId, setAnalyticsAgentId] = useState<string>('');
+  const [analyticsData, setAnalyticsData] = useState<AgentAnalyticsResponse | null>(null);
+  const [analyticsGuardrailData, setAnalyticsGuardrailData] = useState<GuardrailAverageItem[]>([]);
 
   if (authLoading) {
     return (
@@ -83,6 +89,7 @@ function App() {
       const scrollY = mainRef.current?.scrollTop ?? 0;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
+      setCurrentView('history');
       if (mainRef.current) mainRef.current.scrollTop = 0;
       (window as any).__historyScrollY = scrollY;
     } catch (err) {
@@ -108,7 +115,9 @@ function App() {
   return (
     <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
       <>
-        {currentView === 'dashboard' && <DashboardView />}
+        {currentView === 'dashboard' && (
+          <DashboardView onSelectEvaluation={handleSelectEvaluation} />
+        )}
 
         {currentView === 'upload' && (
           <>
@@ -186,7 +195,18 @@ function App() {
           </div>
         )}
 
-        {currentView === 'analytics' && <AgentAnalyticsView />}
+        {currentView === 'analytics' && (
+          <AgentAnalyticsView
+            initialAgentId={analyticsAgentId}
+            initialData={analyticsData}
+            initialGuardrailData={analyticsGuardrailData}
+            onStateChange={(agentId, data, guardrailData) => {
+              setAnalyticsAgentId(agentId);
+              setAnalyticsData(data);
+              setAnalyticsGuardrailData(guardrailData);
+            }}
+          />
+        )}
       </>
     </AppShell>
   );

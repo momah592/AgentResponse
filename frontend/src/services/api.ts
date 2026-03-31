@@ -46,6 +46,29 @@ export const createEvaluation = async (
     throw new Error('An unexpected error occurred');
   }
 };
+export interface RecentEvaluationItem {
+  id: string;
+  agent_id: string;
+  score: number;
+  status: string;
+  evaluated_at: string;
+}
+ 
+export interface DashboardStats {
+  total_evaluations: number;
+  average_score: number;
+  compliance_rate: number;
+  top_agent_id: string | null;
+  top_agent_score: number | null;
+  recent_evaluations: RecentEvaluationItem[];
+}
+ 
+export const getDashboardStats = async (): Promise<DashboardStats> => {
+  const { data } = await api.get('/analytics/dashboard');
+  return data;
+};
+ 
+
 
 export interface AgentAnalyticsResponse {
   agent_id: string;

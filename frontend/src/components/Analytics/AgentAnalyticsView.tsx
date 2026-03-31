@@ -9,10 +9,26 @@ import { AnalyticsTrajectory } from '../AgentHistory/AnalyticsTrajectory';
 import { GuardrailBarChart } from './GuardrailBarChart';
 import { KpiCard } from '../Dashboard/KpiCard';
 
-export function AgentAnalyticsView() {
-  const [inputValue, setInputValue] = useState('');
-  const [agentData, setAgentData] = useState<AgentAnalyticsResponse | null>(null);
-  const [guardrailData, setGuardrailData] = useState<GuardrailAverageItem[]>([]);
+interface AgentAnalyticsViewProps {
+  initialAgentId: string;
+  initialData: AgentAnalyticsResponse | null;
+  initialGuardrailData: GuardrailAverageItem[];
+  onStateChange: (
+    agentId: string,
+    data: AgentAnalyticsResponse | null,
+    guardrailData: GuardrailAverageItem[]
+  ) => void;
+}
+
+export function AgentAnalyticsView({
+  initialAgentId,
+  initialData,
+  initialGuardrailData,
+  onStateChange,
+}: AgentAnalyticsViewProps) {
+  const [inputValue, setInputValue] = useState(initialAgentId);
+  const [agentData, setAgentData] = useState<AgentAnalyticsResponse | null>(initialData);
+  const [guardrailData, setGuardrailData] = useState<GuardrailAverageItem[]>(initialGuardrailData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,8 +45,10 @@ export function AgentAnalyticsView() {
         getAgentAnalytics(trimmed),
         getAgentGuardrailAverages(trimmed).catch(() => null),
       ]);
+      const newGuardrailData = guardrails?.guardrail_averages ?? [];
       setAgentData(analytics);
-      setGuardrailData(guardrails?.guardrail_averages ?? []);
+      setGuardrailData(newGuardrailData);
+      onStateChange(trimmed, analytics, newGuardrailData);
     } catch (err: any) {
       if (err?.response?.status === 404) {
         setError(`No evaluations found for agent "${trimmed}".`);
@@ -44,7 +62,7 @@ export function AgentAnalyticsView() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-4">
-      {/* Search bar — matches AgentHistoryPanel */}
+      {/* Search bar */}
       <div className="bg-white rounded-lg shadow p-6">
         <label className="block text-sm font-semibold text-grey-700 mb-2">Agent ID</label>
         <div className="flex gap-3">
@@ -54,7 +72,8 @@ export function AgentAnalyticsView() {
             onChange={e => setInputValue(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSearch()}
             placeholder="e.g. A001"
-            className="flex-1 px-4 py-2 border border-grey-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            className="flex-1 px-4 py-2 border border-grey-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
           <button
             onClick={handleSearch}
             disabled={loading || !inputValue.trim()}
