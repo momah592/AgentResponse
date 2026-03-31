@@ -120,7 +120,7 @@ function App() {
         </div>
       ) : (
         <>
-          {currentView === 'dashboard' && <DashboardView />}
+{currentView === 'dashboard' && <DashboardView onSelectEvaluation={handleSelectEvaluation} />}
 
           {currentView === 'upload' && (
             <>
