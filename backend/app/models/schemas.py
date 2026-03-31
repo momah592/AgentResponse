@@ -80,6 +80,7 @@ class EvaluationResponse(BaseModel):
     compliance_status: ComplianceStatus
     guardrail_results: Dict[str, GuardrailResultSchema]
     created_at: datetime
+    warning: Optional[str] = None
     audio_url: Optional[str] = None
 
     class Config:
@@ -123,6 +124,7 @@ class AgentAnalyticsResponse(BaseModel):
     compliance_rate: float
     evaluations: EvaluationList
 
+
 class GlobalEvaluationItem(BaseModel):
     id: str
     agent_id: str
@@ -133,13 +135,13 @@ class GlobalEvaluationItem(BaseModel):
     class Config:
         from_attributes = True
 
+
 class GlobalEvaluationListResponse(BaseModel):
     items: list[GlobalEvaluationItem]
     total: int
     page: int
     page_size: int
     total_pages: int
-
 
 
 class GuardrailAverageItem(BaseModel):

@@ -42,6 +42,13 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
 
   return (
     <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
+      {data.warning && (
+        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-2">
+          <span className="text-lg">⚠️</span>
+          <div className="text-sm font-medium">{data.warning}</div>
+        </div>
+      )}
+
       {/* Audio Player */}
       {fullAudioUrl && (
         <AudioPlayer src={fullAudioUrl} label="Call Recording" />

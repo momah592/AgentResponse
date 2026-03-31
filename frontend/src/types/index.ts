@@ -78,6 +78,7 @@ export interface EvaluationResponse {
   guardrails: Record<string, GuardrailResult>;
   evaluated_at: string;
   audio_url?: string;
+  warning?: string;
   processing_time: {
     transcription: number;
     evaluation: number;
