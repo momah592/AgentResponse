@@ -9,9 +9,11 @@ import MetricsPanel from './MetricsPanel';
 import { AudioPlayer } from './AudioPlayer';
 import SuggestedImprovements from './SuggestedImprovements';
 import { CustomerContextBanner } from './CustomerContextBanner';
+import ExportReportButton from './ExportReportButton';
 
 interface Props {
   data: EvaluationResponse;
+  evaluationId?: string;
 }
 
 const GUARDRAIL_ORDER = [
@@ -23,7 +25,7 @@ const GUARDRAIL_ORDER = [
   'brand_voice_check',
 ];
 
-const EvaluationReport: React.FC<Props> = ({ data }) => {
+const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
   const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
   const backendHost = apiBase.replace('/api/v1', '');
   const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
@@ -57,7 +59,10 @@ const EvaluationReport: React.FC<Props> = ({ data }) => {
       {/* 1. Header: Score & Badge */}
       <div className="flex justify-between items-center border-b pb-6">
         <div>
-          <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Overall Quality</h2>
+          <div className="flex items-center gap-4 mb-2">
+            <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest">Overall Quality</h2>
+            {evaluationId && <ExportReportButton evaluationId={evaluationId} />}
+          </div>
           <ScoreGauge score={data.overall_score} />
           {avgConfidence !== null && (
             <p className="text-xs text-gray-500 mt-3 text-center">
