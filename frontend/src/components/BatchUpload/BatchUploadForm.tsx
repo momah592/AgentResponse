@@ -149,7 +149,7 @@ export function BatchUploadForm() {
           if (!item) return { ...fp, status: 'failed' };
           return {
             ...fp,
-            status: item.status === 'error' ? 'failed' : 'succeeded',
+            status: item.status === 'failed' ? 'failed' : 'succeeded',
           };
         })
       );
