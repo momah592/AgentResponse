@@ -66,23 +66,32 @@ const SpinnerIcon = ({ className = 'w-3 h-3' }: { className?: string }) => (
 
 const GuardrailChip: React.FC<{ label: string; isDone: boolean }> = ({ label, isDone }) => (
   <div
-    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-300 ${
+    className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-500 ${
       isDone
-        ? 'bg-green-50 text-green-700 border border-green-200'
-        : 'bg-blue-50 text-blue-700 border border-blue-200'
+        ? 'bg-green-50 border border-green-100'
+        : 'bg-blue-50 border border-blue-200 shadow-sm'
     }`}
   >
+    {/* Status icon — same size/style as main step icons */}
+    <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
+      isDone ? 'bg-green-500' : 'bg-blue-500'
+    }`}>
+      {isDone ? <CheckIcon /> : <SpinnerIcon />}
+    </div>
+
+    {/* Label */}
+    <span className={`text-sm font-medium transition-colors duration-300 ${
+      isDone ? 'text-green-700' : 'text-blue-700'
+    }`}>
+      {label}
+    </span>
+
+    {/* Status tag */}
     {isDone ? (
-      <svg className="w-3.5 h-3.5 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-      </svg>
+      <span className="ml-auto text-xs text-green-600 font-semibold">Done</span>
     ) : (
-      <svg className="w-3.5 h-3.5 text-blue-500 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
+      <span className="ml-auto text-xs text-blue-500 font-semibold animate-pulse">Running…</span>
     )}
-    {label}
   </div>
 );
 
@@ -170,7 +179,7 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => 
 
                 {/* Guardrail grid — visible when guardrails step is active or done */}
                 {step.id === 'guardrails' && (isActive || isDone) && (
-                  <div className="grid grid-cols-3 gap-2 mt-2 ml-11 mr-4 mb-1">
+                  <div className="grid grid-cols-2 gap-3 mt-3">
                     {GUARDRAIL_CHIPS.map((chip) => (
                       <GuardrailChip
                         key={chip.id}
