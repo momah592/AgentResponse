@@ -5,6 +5,90 @@ import { BatchResultItem } from './BatchResultItem';
 const VALID_TYPES = ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/x-m4a', 'audio/webm'];
 const MAX_SIZE_BYTES = 25 * 1024 * 1024;
 const MAX_FILES = 10;
+const ESTIMATED_SECONDS_PER_FILE = 26;
+
+type FileStatus = 'pending' | 'uploading' | 'succeeded' | 'failed';
+
+interface FileProgress {
+  name: string;
+  size: number;
+  status: FileStatus;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Per-file status row (shown during / after processing)              */
+/* ------------------------------------------------------------------ */
+
+function FileStatusRow({ file }: { file: FileProgress }) {
+  return (
+    <div
+      className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-300 ${
+        file.status === 'succeeded' ? 'bg-green-50 border border-green-100' :
+        file.status === 'failed'    ? 'bg-red-50 border border-red-100' :
+        file.status === 'uploading' ? 'bg-blue-50 border border-blue-100' :
+                                      'bg-gray-50 border border-gray-100'
+      }`}
+    >
+      {/* Icon */}
+      <div className="flex-shrink-0">
+        {file.status === 'uploading' && (
+          <svg className="w-4 h-4 text-blue-500 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+          </svg>
+        )}
+        {file.status === 'pending' && (
+          <svg className="w-4 h-4 text-gray-400 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+          </svg>
+        )}
+        {file.status === 'succeeded' && (
+          <svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        )}
+        {file.status === 'failed' && (
+          <svg className="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        )}
+      </div>
+
+      {/* Filename */}
+      <span className={`truncate ${
+        file.status === 'succeeded' ? 'text-green-700' :
+        file.status === 'failed'    ? 'text-red-700' :
+        file.status === 'uploading' ? 'text-blue-700' :
+                                      'text-gray-500'
+      }`}>
+        {file.name}
+      </span>
+
+      {/* Size */}
+      <span className="ml-auto text-xs text-gray-400 flex-shrink-0">
+        {(file.size / 1024 / 1024).toFixed(1)} MB
+      </span>
+
+      {/* Status label */}
+      <span className={`text-xs font-medium flex-shrink-0 ${
+        file.status === 'succeeded' ? 'text-green-600' :
+        file.status === 'failed'    ? 'text-red-600' :
+        file.status === 'uploading' ? 'text-blue-500' :
+                                      'text-gray-400'
+      }`}>
+        {file.status === 'succeeded' && 'Done'}
+        {file.status === 'failed'    && 'Failed'}
+        {file.status === 'uploading' && 'Processing…'}
+        {file.status === 'pending'   && 'Queued'}
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Main form                                                          */
+/* ------------------------------------------------------------------ */
 
 export function BatchUploadForm() {
   const [agentId, setAgentId] = useState('');
@@ -13,6 +97,7 @@ export function BatchUploadForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<BatchEvaluationResponse | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fileProgress, setFileProgress] = useState<FileProgress[]>([]);
 
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
@@ -44,6 +129,11 @@ export function BatchUploadForm() {
       return;
     }
 
+    /* Initialise per-file progress rows */
+    setFileProgress(
+      files.map((f) => ({ name: f.name, size: f.size, status: 'uploading' as FileStatus }))
+    );
+
     setIsLoading(true);
     setSubmitError(null);
     setResult(null);
@@ -51,8 +141,22 @@ export function BatchUploadForm() {
     try {
       const data = await createBatchEvaluation(agentId, files);
       setResult(data);
+
+      /* Mark each file as succeeded or failed based on results */
+      setFileProgress((prev) =>
+        prev.map((fp, idx) => {
+          const item = data.results[idx];
+          if (!item) return { ...fp, status: 'failed' };
+          return {
+            ...fp,
+            status: item.status === 'error' ? 'failed' : 'succeeded',
+          };
+        })
+      );
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Batch evaluation failed.');
+      /* Mark all files as failed on network / server error */
+      setFileProgress((prev) => prev.map((fp) => ({ ...fp, status: 'failed' })));
     } finally {
       setIsLoading(false);
     }
@@ -99,7 +203,9 @@ export function BatchUploadForm() {
               errors.files?.length ? 'border-red-500' : 'border-gray-300'
             }`}
           />
-          {files.length > 0 && (
+
+          {/* Static file list (before submit) */}
+          {files.length > 0 && !isLoading && !result && (
             <ul className="mt-2 space-y-1">
               {files.map((f, i) => (
                 <li key={i} className="text-sm text-green-600">
@@ -108,6 +214,7 @@ export function BatchUploadForm() {
               ))}
             </ul>
           )}
+
           {errors.files?.map((e, i) => (
             <p key={i} className="mt-1 text-sm text-red-600">{e}</p>
           ))}
@@ -121,15 +228,30 @@ export function BatchUploadForm() {
             className="w-full bg-brand-blue text-white py-2 px-4 rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-opacity font-medium disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isLoading
-              ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}...`
+              ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}…`
               : 'Submit Files for Evaluation'}
           </button>
         </div>
 
-        {isLoading && (
-          <p className="text-xs text-gray-500 text-center">
-            This may take {files.length * 20}–{files.length * 30} seconds. Please wait.
-          </p>
+        {/* Per-file progress rows + estimated time (visible while loading) */}
+        {isLoading && fileProgress.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs text-gray-500 text-center font-medium">
+              Estimated: ~{files.length * ESTIMATED_SECONDS_PER_FILE}s
+            </p>
+            {fileProgress.map((fp, i) => (
+              <FileStatusRow key={i} file={fp} />
+            ))}
+          </div>
+        )}
+
+        {/* Per-file progress rows (visible after completion, before results expand) */}
+        {!isLoading && fileProgress.length > 0 && !result && (
+          <div className="space-y-2 pt-2">
+            {fileProgress.map((fp, i) => (
+              <FileStatusRow key={i} file={fp} />
+            ))}
+          </div>
         )}
 
         {submitError && <p className="text-sm text-red-600">{submitError}</p>}
@@ -146,6 +268,14 @@ export function BatchUploadForm() {
                 )}
               </div>
             </div>
+
+            {/* Final per-file status summary */}
+            <div className="space-y-1.5">
+              {fileProgress.map((fp, i) => (
+                <FileStatusRow key={i} file={fp} />
+              ))}
+            </div>
+
             {result.results.map((item: BatchResultItemType, i: number) => (
               <BatchResultItem key={i} item={item} />
             ))}

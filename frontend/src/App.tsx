@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
 import LoginForm from './components/LoginForm';
 import SignUpForm from './components/SignUpForm';
@@ -38,6 +38,62 @@ function App() {
   const [analyticsGuardrailData, setAnalyticsGuardrailData] = useState<GuardrailAverageItem[]>([]);
   const mainRef = useRef<HTMLElement>(null);
 
+  /* ---------------------------------------------------------------- */
+  /*  WebSocket + pipeline progress (lifted from PipelineStepper)      */
+  /* ---------------------------------------------------------------- */
+  const wsRef = useRef<WebSocket | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!jobId) {
+      // Close any lingering connection when jobId is cleared
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      return;
+    }
+
+    const wsUrl = `ws://localhost:8000/api/v1/ws/evaluation/${jobId}`;
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log('[App] WebSocket connected for job:', jobId);
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const { step, status } = JSON.parse(event.data);
+        if (status === 'complete') {
+          setCompletedSteps((prev) =>
+            prev.includes(step) ? prev : [...prev, step]
+          );
+        }
+      } catch (e) {
+        console.warn('[App] Failed to parse WebSocket message:', e);
+      }
+    };
+
+    ws.onerror = () => {
+      console.warn('[App] WebSocket error — falling back to spinner');
+    };
+
+    ws.onclose = () => {
+      console.log('[App] WebSocket closed');
+      wsRef.current = null;
+    };
+
+    return () => {
+      ws.close();
+      wsRef.current = null;
+    };
+  }, [jobId]);
+
+  /* ---------------------------------------------------------------- */
+  /*  Auth gate                                                        */
+  /* ---------------------------------------------------------------- */
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-brand-bg flex items-center justify-center">
@@ -63,9 +119,14 @@ function App() {
     );
   }
 
+  /* ---------------------------------------------------------------- */
+  /*  Handlers                                                         */
+  /* ---------------------------------------------------------------- */
+
   const handleFormSubmit = async (data: ConversationData) => {
     setIsLoading(true);
     setError(null);
+    setCompletedSteps([]);          // Reset progress for new evaluation
     const newJobId = crypto.randomUUID();
     setJobId(newJobId);
     try {
@@ -84,6 +145,7 @@ function App() {
     setEvaluationData(null);
     setError(null);
     setJobId(null);
+    setCompletedSteps([]);
   };
 
   const handleSelectEvaluation = async (evaluationId: string) => {
@@ -113,6 +175,10 @@ function App() {
     setSearchedAgentId(agentId);
   };
 
+  /* ---------------------------------------------------------------- */
+  /*  Render                                                           */
+  /* ---------------------------------------------------------------- */
+
   return (
     <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
       <>
@@ -122,7 +188,7 @@ function App() {
           <>
             {evaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={evaluationData} />
+                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} />
                 <div className="text-center">
                   <button
                     onClick={handleReset}
@@ -133,7 +199,7 @@ function App() {
                 </div>
               </div>
             ) : isLoading ? (
-              <PipelineStepper jobId={jobId} />
+              <PipelineStepper completedSteps={completedSteps} />
             ) : (
               <>
                 {/* Tabs */}
@@ -186,7 +252,7 @@ function App() {
           <>
             {selectedEvaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={selectedEvaluationData} />
+                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} />
                 <div className="text-center">
                   <button
                     onClick={handleBackToHistory}

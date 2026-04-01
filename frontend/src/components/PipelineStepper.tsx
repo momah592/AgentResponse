@@ -1,64 +1,102 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
-const PIPELINE_STEPS = [
-  { id: 'upload',       label: 'Uploading audio file'      },
-  { id: 'transcribe',   label: 'Transcribing with Whisper' },
-  { id: 'annotate',     label: 'Identifying speakers'      },
-  { id: 'pii',          label: 'Detecting PII'             },
-  { id: 'tone',         label: 'Analysing tone'            },
-  { id: 'completeness', label: 'Checking completeness'     },
-  { id: 'accuracy',     label: 'Verifying accuracy'        },
-  { id: 'scoring',      label: 'Calculating final score'   },
+/* ------------------------------------------------------------------ */
+/*  Step definitions                                                   */
+/* ------------------------------------------------------------------ */
+
+const MAIN_STEPS = [
+  { id: 'upload',     label: 'Uploading audio file' },
+  { id: 'transcribe', label: 'Transcribing with Whisper' },
+  { id: 'annotate',   label: 'Identifying speakers' },
+  { id: 'guardrails', label: 'Evaluating guardrails' },
+  { id: 'scoring',    label: 'Calculating final score' },
 ];
 
-interface PipelineStepperProps {
-  jobId: string | null;
+const GUARDRAIL_CHIPS = [
+  { id: 'pii',          label: 'PII' },
+  { id: 'tone',         label: 'Tone' },
+  { id: 'accuracy',     label: 'Accuracy' },
+  { id: 'completeness', label: 'Completeness' },
+  { id: 'profanity',    label: 'Profanity' },
+  { id: 'brand_voice',  label: 'Brand Voice' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Derive the currently-active main step from the set of completed WS events. */
+function getCurrentStep(completed: string[]): string {
+  if (!completed.includes('upload'))     return 'upload';
+  if (!completed.includes('transcribe')) return 'transcribe';
+  if (!completed.includes('annotate'))   return 'annotate';
+  if (!completed.includes('scoring'))    return 'guardrails';
+  return 'done';
 }
 
-const PipelineStepper: React.FC<PipelineStepperProps> = ({ jobId }) => {
-  const [currentStep, setCurrentStep] = useState<string>('upload');
-  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+/** Is a given main step finished? */
+function isStepDone(stepId: string, completed: string[]): boolean {
+  // Both guardrails and scoring resolve together when the scoring event arrives
+  if (stepId === 'guardrails' || stepId === 'scoring') {
+    return completed.includes('scoring');
+  }
+  return completed.includes(stepId);
+}
 
-  useEffect(() => {
-    if (!jobId) return;
+/* ------------------------------------------------------------------ */
+/*  Reusable icons                                                     */
+/* ------------------------------------------------------------------ */
 
-    // Must match: router prefix (/api/v1) + ws.py route (/ws/evaluation/{job_id})
-    const wsUrl = `ws://localhost:8000/api/v1/ws/evaluation/${jobId}`;
-    const ws = new WebSocket(wsUrl);
+const CheckIcon = () => (
+  <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+  </svg>
+);
 
-    ws.onopen = () => {
-      console.log('[PipelineStepper] WebSocket connected for job:', jobId);
-    };
+const SpinnerIcon = ({ className = 'w-3 h-3' }: { className?: string }) => (
+  <svg className={`${className} text-white animate-spin`} fill="none" viewBox="0 0 24 24">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+  </svg>
+);
 
-    ws.onmessage = (event) => {
-      try {
-        const { step, status } = JSON.parse(event.data);
+/* ------------------------------------------------------------------ */
+/*  Guardrail chip                                                     */
+/* ------------------------------------------------------------------ */
 
-        if (status === 'complete') {
-          setCompletedSteps(prev => [...prev, step]);
+const GuardrailChip: React.FC<{ label: string; isDone: boolean }> = ({ label, isDone }) => (
+  <div
+    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-300 ${
+      isDone
+        ? 'bg-green-50 text-green-700 border border-green-200'
+        : 'bg-blue-50 text-blue-700 border border-blue-200'
+    }`}
+  >
+    {isDone ? (
+      <svg className="w-3.5 h-3.5 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    ) : (
+      <svg className="w-3.5 h-3.5 text-blue-500 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+      </svg>
+    )}
+    {label}
+  </div>
+);
 
-          const currentIndex = PIPELINE_STEPS.findIndex(s => s.id === step);
-          if (currentIndex >= 0 && currentIndex + 1 < PIPELINE_STEPS.length) {
-            setCurrentStep(PIPELINE_STEPS[currentIndex + 1].id);
-          }
-        }
-      } catch (e) {
-        console.warn('[PipelineStepper] Failed to parse WebSocket message:', e);
-      }
-    };
+/* ------------------------------------------------------------------ */
+/*  Main component                                                     */
+/* ------------------------------------------------------------------ */
 
-    ws.onerror = () => {
-      console.warn('[PipelineStepper] WebSocket error — falling back to spinner');
-    };
+interface PipelineStepperProps {
+  completedSteps: string[];
+}
 
-    ws.onclose = () => {
-      console.log('[PipelineStepper] WebSocket closed');
-    };
-
-    return () => {
-      ws.close();
-    };
-  }, [jobId]);
+const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => {
+  const currentStep = getCurrentStep(completedSteps);
+  const guardrailsDone = completedSteps.includes('scoring');
 
   return (
     <div className="max-w-2xl mx-auto px-4">
@@ -67,66 +105,80 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ jobId }) => {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 mb-4">
-            <svg className="w-7 h-7 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-            </svg>
+            {currentStep === 'done' ? (
+              <svg className="w-7 h-7 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            ) : (
+              <svg className="w-7 h-7 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+            )}
           </div>
-          <h2 className="text-xl font-bold text-gray-800">Evaluating Conversation</h2>
+          <h2 className="text-xl font-bold text-gray-800">
+            {currentStep === 'done' ? 'Evaluation Complete' : 'Evaluating Conversation'}
+          </h2>
           <p className="text-sm text-gray-400 mt-1">This usually takes 20–30 seconds</p>
         </div>
 
         {/* Steps */}
         <div className="space-y-3">
-          {PIPELINE_STEPS.map((step) => {
-            const isDone    = completedSteps.includes(step.id);
+          {MAIN_STEPS.map((step) => {
+            const isDone    = isStepDone(step.id, completedSteps);
             const isActive  = currentStep === step.id && !isDone;
             const isPending = !isDone && !isActive;
 
             return (
-              <div
-                key={step.id}
-                className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-500 ${
-                  isDone    ? 'bg-green-50 border border-green-100' :
-                  isActive  ? 'bg-blue-50 border border-blue-200 shadow-sm' :
-                  isPending ? 'bg-gray-50 border border-transparent opacity-40' : ''
-                }`}
-              >
-                {/* Status icon */}
-                <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
-                  isDone   ? 'bg-green-500' :
-                  isActive ? 'bg-blue-500' :
-                             'bg-gray-300'
-                }`}>
-                  {isDone ? (
-                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : isActive ? (
-                    <svg className="w-3 h-3 text-white animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                    </svg>
-                  ) : (
-                    <span className="w-2 h-2 rounded-full bg-gray-400" />
+              <div key={step.id}>
+                {/* Step row */}
+                <div
+                  className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-500 ${
+                    isDone    ? 'bg-green-50 border border-green-100' :
+                    isActive  ? 'bg-blue-50 border border-blue-200 shadow-sm' :
+                    isPending ? 'bg-gray-50 border border-transparent opacity-40' : ''
+                  }`}
+                >
+                  {/* Status icon */}
+                  <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
+                    isDone   ? 'bg-green-500' :
+                    isActive ? 'bg-blue-500' :
+                               'bg-gray-300'
+                  }`}>
+                    {isDone ? <CheckIcon /> : isActive ? <SpinnerIcon /> : (
+                      <span className="w-2 h-2 rounded-full bg-gray-400" />
+                    )}
+                  </div>
+
+                  {/* Label */}
+                  <span className={`text-sm font-medium transition-colors duration-300 ${
+                    isDone   ? 'text-green-700' :
+                    isActive ? 'text-blue-700' :
+                               'text-gray-400'
+                  }`}>
+                    {step.label}
+                  </span>
+
+                  {/* Status tag */}
+                  {isDone && (
+                    <span className="ml-auto text-xs text-green-600 font-semibold">Done</span>
+                  )}
+                  {isActive && (
+                    <span className="ml-auto text-xs text-blue-500 font-semibold animate-pulse">Running…</span>
                   )}
                 </div>
 
-                {/* Label */}
-                <span className={`text-sm font-medium transition-colors duration-300 ${
-                  isDone   ? 'text-green-700' :
-                  isActive ? 'text-blue-700' :
-                             'text-gray-400'
-                }`}>
-                  {step.label}
-                </span>
-
-                {/* Status tag */}
-                {isDone && (
-                  <span className="ml-auto text-xs text-green-600 font-semibold">Done</span>
-                )}
-                {isActive && (
-                  <span className="ml-auto text-xs text-blue-500 font-semibold animate-pulse">Running…</span>
+                {/* Guardrail grid — visible when guardrails step is active or done */}
+                {step.id === 'guardrails' && (isActive || isDone) && (
+                  <div className="grid grid-cols-3 gap-2 mt-2 ml-11 mr-4 mb-1">
+                    {GUARDRAIL_CHIPS.map((chip) => (
+                      <GuardrailChip
+                        key={chip.id}
+                        label={chip.label}
+                        isDone={guardrailsDone}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
             );
