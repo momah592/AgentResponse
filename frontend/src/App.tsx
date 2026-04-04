@@ -182,12 +182,28 @@ function App() {
   return (
     <AppShell currentView={currentView} onNavigate={setCurrentView} mainRef={mainRef}>
       <>
-        {currentView === 'dashboard' && <DashboardView />}
+        {currentView === 'dashboard' && (
+          <DashboardView
+            onSelectEvaluation={(id) => {
+              handleSelectEvaluation(id);
+              setCurrentView('history');
+            }}
+          />
+        )}
 
         {currentView === 'upload' && (
           <>
             {evaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
+                <button
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:text-blue-700 transition-colors"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  New Evaluation
+                </button>
                 <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} />
                 <div className="text-center">
                   <button

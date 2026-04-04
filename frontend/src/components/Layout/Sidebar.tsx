@@ -71,7 +71,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
     : 'U';
 
   return (
-    <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-200`}>
+    <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-200 relative z-10`}>
       {/* Logo */}
       <div className="px-5 py-5 flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center flex-shrink-0">

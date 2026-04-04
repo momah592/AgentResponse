@@ -72,7 +72,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
         </div>
 
         <div className="text-right">
-          <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">Compliance</p>
+          <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-3">Compliance</p>
           {(() => {
             const isPassed = data.compliance_status.includes('PASSED');
             const isReview = data.compliance_status.includes('REVIEW');
@@ -83,12 +83,12 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
             const failures = failurePart ? failurePart.split(', ') : [];
 
             return (
-              <div className={`px-6 py-3 rounded-full font-bold text-sm tracking-wide text-left ${
+              <div className={`inline-block px-6 py-3 rounded-full font-black text-base tracking-wide text-left shadow-sm ${
                 isPassed
-                  ? 'bg-green-100 text-green-700 border border-green-200'
+                  ? 'bg-green-100 text-green-700 border-2 border-green-300'
                   : isReview
-                  ? 'bg-yellow-100 text-yellow-700 border border-yellow-300'
-                  : 'bg-red-100 text-red-700 border border-red-300'
+                  ? 'bg-yellow-100 text-yellow-700 border-2 border-yellow-400'
+                  : 'bg-red-100 text-red-700 border-2 border-red-400'
               }`}>
                 {isPassed || isReview || failures.length === 0 ? (
                   <span>{data.compliance_status}</span>
@@ -97,7 +97,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
                     <div className="font-black mb-1">FAILED — Critical Issues:</div>
                     <ul className="list-none space-y-0.5">
                       {failures.map((f, i) => (
-                        <li key={i} className="text-xs font-semibold">• {f}</li>
+                        <li key={i} className="text-sm font-semibold">• {f}</li>
                       ))}
                     </ul>
                   </>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { KpiCard } from './KpiCard';
-import { getDashboardStats, DashboardStats } from '../../services/api';
+import { getDashboardStats, getTopAgents, DashboardStats, TopAgent } from '../../services/api';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -24,24 +24,6 @@ function getFirstName(username: string): string {
   const first = parts[0];
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
-
-// Mock data for development/testing - replace with real API calls in production
-
-const MOCK_STATS: DashboardStats = {
-  total_evaluations: 24,
-  average_score: 7.83,
-  compliance_rate: 0.875,
-  top_agent_id: 'A003',
-  top_agent_score: 9.1,
-  recent_evaluations: [
-    { id: '1', agent_id: 'A001', score: 8.2, status: 'PASSED', evaluated_at: new Date(Date.now() - 1000 * 60 * 30).toISOString() },
-    { id: '2', agent_id: 'A002', score: 5.4, status: 'FAILED', evaluated_at: new Date(Date.now() - 1000 * 60 * 90).toISOString() },
-    { id: '3', agent_id: 'A003', score: 9.1, status: 'PASSED', evaluated_at: new Date(Date.now() - 1000 * 60 * 180).toISOString() },
-    { id: '4', agent_id: 'A001', score: 7.6, status: 'PASSED', evaluated_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString() },
-    { id: '5', agent_id: 'A004', score: 6.8, status: 'WARNING', evaluated_at: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString() },
-  ],
-};
- 
 
 // SVG icons
 const ClipboardIcon = () => (
@@ -74,18 +56,22 @@ const StarIcon = () => (
 export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id: string) => void }) {
   const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  const [topAgents, setTopAgents] = useState<TopAgent[]>([]);
+  const [topAgentsLoading, setTopAgentsLoading] = useState(true);
+
   useEffect(() => {
-  getDashboardStats()
-    .then(setStats)
-    .catch(() => {
-      setStats(MOCK_STATS)// fallback to mock data while endpoint is being built
-      setError('Failed to load dashboard stats. Showing mock data.');
-    })
-    .finally(() => setLoading(false));
-}, []);
+    getDashboardStats()
+      .then(setStats)
+      .catch(() => setStatsError('Failed to load dashboard stats. Check that the API is reachable.'))
+      .finally(() => setStatsLoading(false));
+
+    getTopAgents()
+      .then(setTopAgents)
+      .catch(() => {/* top agents unavailable */})
+      .finally(() => setTopAgentsLoading(false));
+  }, []);
 
   const greeting = getGreeting();
   const firstName = user ? getFirstName(user.username) : '';
@@ -103,34 +89,36 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
       </div>
 
       {/* KPI Cards */}
-
-      {error && (
-         <p className="text-xs text-yellow-500 dark:text-yellow-400">{error}</p>
-      )}
-
-      {loading ? (
+      {statsLoading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 h-24 animate-pulse" />
           ))}
         </div>
-      ) : error ? (
-        <p className="text-sm text-red-500">{error}</p>
+      ) : statsError ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-900/20 p-4 flex items-start gap-3">
+          <svg className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          </svg>
+          <p className="text-sm font-medium text-red-700 dark:text-red-400">{statsError}</p>
+        </div>
       ) : stats ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiCard
             label="Total Evaluations"
-            value={stats.total_evaluations.toString()}
+            value={stats.total_evaluations}
             icon={<ClipboardIcon />}
           />
           <KpiCard
             label="Average Score"
-            value={stats.total_evaluations === 0 ? '—' : `${stats.average_score.toFixed(2)} / 10`}
+            value={stats.total_evaluations === 0 ? '—' : stats.average_score}
+            suffix=" / 10"
             icon={<ChartIcon />}
           />
           <KpiCard
             label="Compliance Rate"
-            value={stats.total_evaluations === 0 ? '—' : `${Math.round(stats.compliance_rate * 100)}%`}
+            value={stats.total_evaluations === 0 ? '—' : Math.round(stats.compliance_rate * 100)}
+            suffix="%"
             icon={<ShieldIcon />}
           />
           <KpiCard
@@ -141,6 +129,40 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
           />
         </div>
       ) : null}
+
+      {/* Top Agents Leaderboard */}
+      {!topAgentsLoading && topAgents.length > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Top Agents</h2>
+          </div>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide border-b border-gray-100 dark:border-gray-700">
+                <th className="px-5 py-3 text-left w-8">#</th>
+                <th className="px-5 py-3 text-left">Agent</th>
+                <th className="px-5 py-3 text-left">Avg Score</th>
+                <th className="px-5 py-3 text-left">Evaluations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topAgents.slice(0, 5).map((agent, idx) => (
+                <tr key={agent.agent_id} className="border-b border-gray-50 dark:border-gray-700">
+                  <td className="px-5 py-3 text-gray-400 dark:text-gray-500 font-medium">{idx + 1}</td>
+                  <td className="px-5 py-3 font-medium text-gray-800 dark:text-gray-200">{agent.agent_id}</td>
+                  <td className="px-5 py-3">
+                    <span className={`font-bold ${agent.average_score >= 7.5 ? 'text-green-600' : agent.average_score >= 5 ? 'text-yellow-600' : 'text-red-600'}`}>
+                      {agent.average_score.toFixed(1)}
+                    </span>
+                    <span className="text-gray-400 text-xs"> / 10</span>
+                  </td>
+                  <td className="px-5 py-3 text-gray-500 dark:text-gray-400">{agent.total_evaluations}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Recent Evaluations Table */}
       {stats && stats.recent_evaluations.length > 0 && (
