@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface Props {
   score: number;
@@ -7,8 +7,13 @@ interface Props {
 const ScoreGauge: React.FC<Props> = ({ score }) => {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
-  const pct = Math.min(Math.max(score / 10, 0), 1);
-  const offset = circumference * (1 - pct);
+  const targetOffset = circumference * (1 - Math.min(Math.max(score / 10, 0), 1));
+  const [offset, setOffset] = useState(circumference);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setOffset(targetOffset));
+    return () => cancelAnimationFrame(id);
+  }, [targetOffset]);
 
   const color =
     score >= 7.5 ? '#22c55e' :

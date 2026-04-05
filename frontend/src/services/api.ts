@@ -97,6 +97,17 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
   const { data } = await api.get('/analytics/dashboard');
   return data;
 };
+
+export interface TopAgent {
+  agent_id: string;
+  average_score: number;
+  total_evaluations: number;
+}
+
+export const getTopAgents = async (): Promise<TopAgent[]> => {
+  const { data } = await api.get('/analytics/top-agents');
+  return data;
+};
  
 
 
