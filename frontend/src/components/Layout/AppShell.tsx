@@ -13,11 +13,12 @@ interface AppShellProps {
 
 export function AppShell({ currentView, onNavigate, children, mainRef }: AppShellProps) {
   const { logout } = useAuth();
+
   return (
     <div className="flex h-screen overflow-hidden bg-brand-bg dark:bg-gray-900 transition-colors duration-200">
       <Sidebar currentView={currentView} onNavigate={onNavigate} />
+
       <div className="flex-1 flex flex-col overflow-hidden bg-brand-bg dark:bg-gray-900 transition-colors duration-200">
-        {/* Top bar */}
         <header className="flex items-center justify-end gap-3 px-6 py-3 bg-brand-bg dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 transition-colors duration-200">
           <CarbonWidget />
           <DarkModeToggle />
@@ -33,7 +34,7 @@ export function AppShell({ currentView, onNavigate, children, mainRef }: AppShel
             Sign Out
           </button>
         </header>
-        {/* Page content */}
+
         <main ref={mainRef} className="flex-1 overflow-y-auto p-6 bg-brand-bg dark:bg-gray-900 transition-colors duration-200">
           {children}
         </main>
