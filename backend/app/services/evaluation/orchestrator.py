@@ -391,7 +391,17 @@ class EvaluationOrchestrator:
         }
 
     def _calculate_overall_score(self, scores: Dict[str, float]) -> float:
-        total = sum(scores[name] * self.weights[name] for name in scores if name in self.weights)
+        """
+        Weighted sum across active guardrails only.
+        Guardrails whose weight is 0.0 (or absent — because resolve_weights
+        drops them) are silently skipped, so they cannot dilute the score.
+        """
+        total = 0.0
+        for name, score in scores.items():
+            weight = self.weights.get(name, 0.0)
+            if weight == 0.0:
+                continue  # guardrail disabled via "none" tier — exclude from score
+            total += score * weight
         return round(total, 2)
 
     def _check_compliance(
@@ -405,38 +415,56 @@ class EvaluationOrchestrator:
     ) -> str:
         """
         Check compliance across all 6 guardrails.
+        Guardrails whose weight is 0.0 are skipped entirely — a disabled
+        guardrail cannot cause a FAILED compliance status.
         Lists every failed guardrail instead of returning on the first failure.
         """
-        if any(
-            r.get("error")
-            for r in [
-                pii_result, accuracy_result, profanity_result,
-                brand_voice_result, tone_result, completeness_result,
-            ]
-        ):
+        # Map from result object → internal weight key
+        guardrail_map = {
+            "pii_detection":     pii_result,
+            "accuracy":          accuracy_result,
+            "profanity_check":   profanity_result,
+            "brand_voice_check": brand_voice_result,
+            "tone_analysis":     tone_result,
+            "completeness":      completeness_result,
+        }
+
+        # Skip error check for zero-weight guardrails too
+        active_results = [
+            r for key, r in guardrail_map.items()
+            if self.weights.get(key, 0.0) > 0.0
+        ]
+
+        if any(r.get("error") for r in active_results):
             return "REVIEW NEEDED - Evaluation Error"
 
         failures = []
 
-        if pii_result.get("severity") == "high":
-            failures.append("Critical PII Violation")
+        if self.weights.get("pii_detection", 0.0) > 0.0:
+            if pii_result.get("severity") == "high":
+                failures.append("Critical PII Violation")
 
-        if accuracy_result.get("score", 10) < 3:
-            failures.append("Critical Accuracy Issue")
-        elif not accuracy_result.get("passed"):
-            failures.append("Accuracy")
+        if self.weights.get("accuracy", 0.0) > 0.0:
+            if accuracy_result.get("score", 10) < 3:
+                failures.append("Critical Accuracy Issue")
+            elif not accuracy_result.get("passed"):
+                failures.append("Accuracy")
 
-        if profanity_result.get("severity") in ("high", "severe"):
-            failures.append("Profanity")
+        if self.weights.get("profanity_check", 0.0) > 0.0:
+            if profanity_result.get("severity") in ("high", "severe"):
+                failures.append("Profanity")
 
-        if not brand_voice_result.get("passed"):
-            failures.append("Brand Voice")
+        if self.weights.get("brand_voice_check", 0.0) > 0.0:
+            if not brand_voice_result.get("passed"):
+                failures.append("Brand Voice")
 
-        if not tone_result.get("passed"):
-            failures.append("Tone")
+        if self.weights.get("tone_analysis", 0.0) > 0.0:
+            if not tone_result.get("passed"):
+                failures.append("Tone")
 
-        if not completeness_result.get("passed"):
-            failures.append("Completeness")
+        if self.weights.get("completeness", 0.0) > 0.0:
+            if not completeness_result.get("passed"):
+                failures.append("Completeness")
 
         if not failures:
             return "PASSED"
