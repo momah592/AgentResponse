@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import api from '../services/api';
 
 interface Props {
@@ -7,31 +6,35 @@ interface Props {
 }
 
 export default function ExportReportButton({ evaluationId, agentId }: Props) {
-  const [loading, setLoading] = useState(false);
+
+  const formatDate = () => {
+    const date = new Date();
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = date.toLocaleString('en-US', { month: 'short' });
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
 
   const handleExport = async () => {
-    setLoading(true);
     try {
-      // Build URL based on which prop is provided
       let url: string;
       let filename: string;
+      const timestamp = formatDate();
 
       if (evaluationId) {
         url = `/reports/evaluation/${evaluationId}`;
-        filename = `evaluation-${evaluationId}.docx`;
+        filename = `Agent_${agentId || 'Unknown'}_Evaluation_${timestamp}.docx`;
       } else if (agentId) {
         url = `/reports/agent/${agentId}`;
-        filename = `agent-report-${agentId}.docx`;
+        filename = `Agent_${agentId}_Summary_${timestamp}.docx`;
       } else {
         throw new Error('No evaluationId or agentId provided');
       }
 
-      // Fetch the blob
       const { data: blob } = await api.get(url, {
         responseType: 'blob',
       });
 
-      // Create object URL and trigger download
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objectUrl;
@@ -42,18 +45,18 @@ export default function ExportReportButton({ evaluationId, agentId }: Props) {
       URL.revokeObjectURL(objectUrl);
     } catch {
       alert('Export failed. Please try again.');
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <button
       onClick={handleExport}
-      disabled={loading}
-      className="bg-blue-900 text-white px-4 py-2 rounded font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex items-center gap-2 px-4 py-2 bg-brand-blue text-white rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
     >
-      {loading ? 'Exporting...' : 'Export Report'}
+      <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+      <span>Export</span>
     </button>
   );
 }

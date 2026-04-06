@@ -4,6 +4,8 @@ interface Props {
   score: number;
 }
 
+const BRAND_BLUE = '#255BE3';
+
 const ScoreGauge: React.FC<Props> = ({ score }) => {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -15,11 +17,6 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
     return () => cancelAnimationFrame(id);
   }, [targetOffset]);
 
-  const color =
-    score >= 7.5 ? '#22c55e' :
-    score >= 5   ? '#f59e0b' :
-                   '#ef4444';
-
   return (
     <div className="relative inline-flex items-center justify-center">
       <svg width="140" height="140" className="-rotate-90">
@@ -29,7 +26,7 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
         <circle
           cx="70" cy="70" r={radius}
           fill="none"
-          stroke={color}
+          stroke={BRAND_BLUE}
           strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -38,7 +35,7 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
         />
       </svg>
       <div className="absolute text-center">
-        <span className="text-4xl font-black" style={{ color }}>{score}</span>
+        <span className="text-4xl font-black" style={{ color: BRAND_BLUE }}>{score}</span>
         <span className="block text-xs text-gray-400 font-semibold -mt-1">/ 10</span>
       </div>
     </div>

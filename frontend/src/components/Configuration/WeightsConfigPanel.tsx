@@ -95,51 +95,42 @@ export default function WeightsConfigPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1
-          className="text-3xl font-display font-bold"
-          style={{ color: BRAND }}
-        >
-          Guardrail Weights
-        </h1>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-500 text-sm font-medium"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving || !isValid}
-            className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
-            style={{ backgroundColor: BRAND }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
-          >
-            <Save className="w-4 h-4" />
-            {saving ? 'Saving...' : 'Save Weights'}
-          </button>
-        </div>
-      </div>
-
-      {/* Total indicator */}
-      <div
-        className="flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium"
-        style={
-          isValid
-            ? { backgroundColor: '#EEF3FD', borderColor: '#A8C0F5', color: BRAND }
-            : { backgroundColor: '#FFF0F0', borderColor: '#FCA5A5', color: '#DC2626' }
-        }
-      >
+      {/* Total indicator with buttons */}
+      <div className="flex items-center gap-4">
         <div
-          className="w-2 h-2 rounded-full"
-          style={{ backgroundColor: isValid ? BRAND : '#DC2626' }}
-        />
-        <span className="font-display">Total: {total}/100</span>
-        {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
+          className="flex-1 flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium"
+          style={
+            isValid
+              ? { backgroundColor: '#EEF3FD', borderColor: '#A8C0F5', color: BRAND }
+              : { backgroundColor: '#FFF0F0', borderColor: '#FCA5A5', color: '#DC2626' }
+          }
+        >
+          <div
+            className="w-2 h-2 rounded-full"
+            style={{ backgroundColor: isValid ? BRAND : '#DC2626' }}
+          />
+          <span className="font-display">Total: {total}/100</span>
+          {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
+        </div>
+
+        <button
+          onClick={handleReset}
+          className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-500 text-sm font-medium flex-shrink-0"
+        >
+          <RotateCcw className="w-4 h-4" />
+          Reset
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={saving || !isValid}
+          className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium flex-shrink-0"
+          style={{ backgroundColor: BRAND }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
+        >
+          <Save className="w-4 h-4" />
+          {saving ? 'Saving...' : 'Save Weights'}
+        </button>
       </div>
 
       {/* List card */}

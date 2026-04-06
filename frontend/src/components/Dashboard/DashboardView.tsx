@@ -53,7 +53,7 @@ const StarIcon = () => (
   </svg>
 );
 
-export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id: string) => void }) {
+export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id: string, agentId?: string) => void }) {
   const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -177,16 +177,14 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
                 <th className="px-5 py-3 text-left">Agent</th>
                 <th className="px-5 py-3 text-left">Score</th>
                 <th className="px-5 py-3 text-left">Status</th>
+                <th className="px-5 py-3 text-left">Actions</th>
               </tr>
             </thead>
             <tbody>
               {stats.recent_evaluations.map((item) => (
                 <tr
                   key={item.id}
-                  onClick={() => onSelectEvaluation?.(item.id)}
-                  className={`border-b border-gray-50 dark:border-gray-700 transition-colors ${
-                    onSelectEvaluation ? 'hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer' : ''
-                  }`}
+                  className="border-b border-gray-50 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
                 >
                   <td className="px-5 py-3 text-gray-600 dark:text-gray-400">
                     {new Date(item.evaluated_at).toLocaleDateString('en-IE', {
@@ -207,6 +205,14 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
                     }`}>
                       {item.status}
                     </span>
+                  </td>
+                  <td className="px-5 py-3">
+                    <button
+                      onClick={() => onSelectEvaluation?.(item.id, item.agent_id)}
+                      className="px-4 py-1.5 bg-brand-blue text-white rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
+                    >
+                      View
+                    </button>
                   </td>
                 </tr>
               ))}
