@@ -21,6 +21,7 @@ from app.services.evaluation.guardrails.transcribe import (
     speechToText,
     rawTextToAnnotatedScript,
 )
+from app.services.evaluation.guardrails.audio_processor import transcribe_audio
 from app.services.evaluation.guardrails.pii_redactor import detect_and_redact
 from app.services.llm.llm_client import LLMClient
 from app.services.evaluation.orchestrator import EvaluationOrchestrator
@@ -45,7 +46,7 @@ AUDIO_MEDIA_TYPES = {
 }
 
 MAX_BATCH_SIZE = 10
-MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
+MAX_FILE_SIZE = 500 * 1024 * 1024  # 25MB
 VALID_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm"}
 
 # Max files processed simultaneously in a batch.
@@ -169,7 +170,7 @@ async def _run_single_file_pipeline(
 
         # Step 2: Transcribe
         transcription_start = time.time()
-        raw_transcript = await asyncio.to_thread(speechToText, str(audio_path))
+        raw_transcript = await transcribe_audio(str(audio_path))
         transcription_time = time.time() - transcription_start
         await _progress(job_id, "transcribe", "complete", transcription_time)
 
