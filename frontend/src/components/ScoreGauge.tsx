@@ -7,7 +7,7 @@ interface Props {
 const BRAND_BLUE = '#255BE3';
 
 const ScoreGauge: React.FC<Props> = ({ score }) => {
-  const radius = 54;
+  const radius = 70;
   const circumference = 2 * Math.PI * radius;
   const targetOffset = circumference * (1 - Math.min(Math.max(score / 10, 0), 1));
   const [offset, setOffset] = useState(circumference);
@@ -19,15 +19,15 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
 
   return (
     <div className="relative inline-flex items-center justify-center">
-      <svg width="140" height="140" className="-rotate-90">
+      <svg width="180" height="180" className="-rotate-90">
         {/* Track */}
-        <circle cx="70" cy="70" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="10" />
+        <circle cx="90" cy="90" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="12" />
         {/* Progress */}
         <circle
-          cx="70" cy="70" r={radius}
+          cx="90" cy="90" r={radius}
           fill="none"
           stroke={BRAND_BLUE}
-          strokeWidth="10"
+          strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
@@ -35,8 +35,8 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
         />
       </svg>
       <div className="absolute text-center">
-        <span className="text-4xl font-black" style={{ color: BRAND_BLUE }}>{score}</span>
-        <span className="block text-xs text-gray-400 font-semibold -mt-1">/ 10</span>
+        <span className="text-5xl font-black" style={{ color: BRAND_BLUE }}>{score}</span>
+        <span className="block text-sm text-gray-400 font-semibold -mt-1">/ 10</span>
       </div>
     </div>
   );

@@ -219,7 +219,7 @@ function App() {
                 <div className="text-center">
                   <button
                     onClick={handleReset}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Submit Another Conversation
                   </button>
@@ -289,7 +289,7 @@ function App() {
                 <div className="text-center">
                   <button
                     onClick={handleBackToHistory}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Back to History
                   </button>

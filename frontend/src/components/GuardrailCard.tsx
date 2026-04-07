@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { GuardrailResult } from '../types';
-import SeverityBadge from './SeverityBadge';
 import ModelComparisonPanel from './ModelComparisonPanel';
 
 interface Props {
@@ -21,88 +20,114 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
   const [expanded, setExpanded] = useState(false);
   const label = DISPLAY_NAMES[name] ?? name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
+  // Determine status
+  const status = gr.passed ? 'pass' : gr.score >= 5 ? 'warning' : 'fail';
+  
+  // Determine confidence level
+  const confidenceLevel = gr.confidence !== undefined 
+    ? gr.confidence >= 70 ? 'HIGH' : gr.confidence >= 40 ? 'MED' : 'LOW'
+    : null;
+
+  // Border and status colors
+  const borderColor = status === 'pass' ? 'border-l-green-500' : status === 'warning' ? 'border-l-yellow-500' : 'border-l-red-500';
+  const statusBarColor = status === 'pass' ? 'bg-green-500' : status === 'warning' ? 'bg-yellow-500' : 'bg-red-500';
+  
+  const confidenceBadgeStyles = {
+    HIGH: 'bg-green-100 text-green-700',
+    MED: 'bg-yellow-100 text-yellow-700',
+    LOW: 'bg-red-100 text-red-700',
+  };
+
+  // Calculate score percentage (assuming score is out of 10)
+  const scorePercent = Math.round((gr.score / 10) * 100);
+
   return (
-    <div className={`self-start p-4 rounded-xl border transition-all duration-200 ${
-      gr.passed ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-200'
-    }`}>
-      {/* Top row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-bold text-gray-800 text-sm">{label}</p>
-            <SeverityBadge severity={gr.severity} passed={gr.passed} />
-          </div>
-          {/* Passed: always show full reason. Failed: show preview when collapsed only */}
-          {gr.reason && (gr.passed || !expanded) && (
-            <p className={`text-xs text-gray-500 mt-1 italic leading-relaxed ${!gr.passed ? 'line-clamp-2' : ''}`}>
-              {gr.reason}
-            </p>
+    <div className={`self-start bg-white rounded-lg shadow-sm border-l-4 ${borderColor} overflow-hidden`}>
+      <div className="p-5">
+        {/* Header row */}
+        <div className="flex items-start justify-between mb-4">
+          <h3 className="font-semibold text-gray-800">{label}</h3>
+          {confidenceLevel && (
+            <span className={`text-xs px-2 py-1 rounded font-medium ${confidenceBadgeStyles[confidenceLevel]}`}>
+              {confidenceLevel}
+            </span>
           )}
         </div>
 
-        {/* Score + icon */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`text-xl font-black ${gr.passed ? 'text-green-600' : 'text-red-600'}`}>
-            {gr.score}
-          </span>
-          <span className={`text-lg font-bold ${gr.passed ? 'text-green-500' : 'text-red-500'}`}>
-            {gr.passed ? '✓' : '✗'}
-          </span>
-        </div>
-      </div>
-
-      {/* Score bar */}
-      <div className="mt-3 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-700 ${
-            gr.passed ? 'bg-green-500' : gr.score >= 5 ? 'bg-orange-400' : 'bg-red-500'
-          }`}
-          style={{ width: `${(gr.score / 10) * 100}%` }}
-        />
-      </div>
-      {/* Confidence bar */}
-      {gr.confidence !== undefined && (
-        <>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-600">Confidence</span>
-            <span className="text-xs font-bold text-gray-700">{gr.confidence}%</span>
+        {/* Score bar */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-gray-500">Score</span>
+            <span className="font-semibold text-gray-800">{scorePercent}%</span>
           </div>
-          <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+          <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
             <div
-              className="h-1.5 bg-purple-400 rounded-full transition-all duration-500"
-              style={{ width: `${gr.confidence}%` }}
+              className={`h-full rounded-full transition-all duration-500 ${statusBarColor}`}
+              style={{ width: `${scorePercent}%` }}
             />
           </div>
-          {gr.confidence < 50 && (
-            <p className="text-xs text-yellow-600 mt-2 flex items-center gap-1">
-              <span>⚠</span>
+        </div>
+
+        {/* Confidence bar (if available) */}
+        {gr.confidence !== undefined && (
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm text-gray-500">Confidence</span>
+              <span className="font-semibold text-gray-800">{gr.confidence}%</span>
+            </div>
+            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-500 bg-brand-blue"
+                style={{ width: `${gr.confidence}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Low confidence warning */}
+        {gr.confidence !== undefined && gr.confidence < 50 && (
+          <div className="mb-4 px-3 py-2 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <p className="text-xs text-yellow-700 flex items-center gap-2">
+              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
               <span>Low confidence — consider manual review</span>
             </p>
-          )}
-        </>
-      )}
+          </div>
+        )}
 
-      {/* Expandable details for failures */}
-      {!gr.passed && gr.reason && (
-        <>
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="mt-2 text-xs text-gray-500 hover:text-gray-700 underline"
+        {/* Expand/collapse button */}
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center justify-between w-full text-sm text-brand-blue hover:underline"
+        >
+          <span>{expanded ? 'Hide details' : 'Show details'}</span>
+          <svg 
+            className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} 
+            fill="none" 
+            stroke="currentColor" 
+            viewBox="0 0 24 24"
           >
-            {expanded ? 'Hide details ▲' : 'Show details ▼'}
-          </button>
-          {expanded && (
-            <div className="mt-2 p-3 bg-white rounded-lg border border-red-100 text-xs text-gray-600 leading-relaxed">
-              {gr.reason}
-            </div>
-          )}
-        </>
-      )}
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
 
-      {/* Model comparison panel */}
-      {gr.model_comparison && (
-        <ModelComparisonPanel comparison={gr.model_comparison} />
-      )}
+        {/* Expanded content */}
+        {expanded && (
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            {gr.reason && (
+              <p className="text-sm text-gray-600 leading-relaxed">{gr.reason}</p>
+            )}
+            
+            {/* Model comparison panel */}
+            {gr.model_comparison && (
+              <div className="mt-4">
+                <ModelComparisonPanel comparison={gr.model_comparison} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
