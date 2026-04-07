@@ -3,10 +3,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.database_models import Conversation, Evaluation, GuardrailResult
 from app.models.schemas import ConversationInput, EvaluationResponse
-from typing import List
-
-from typing import Optional
+from typing import List, Optional
 from math import ceil
+from datetime import datetime
 from app.models.schemas import GlobalEvaluationListResponse, GlobalEvaluationItem
 
 router = APIRouter()
@@ -151,6 +150,8 @@ async def list_evaluations(
     page_size: int = 20,
     agent_id: Optional[str] = None,
     status: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
     query = (
@@ -163,6 +164,20 @@ async def list_evaluations(
 
     if status:
         query = query.filter(Evaluation.compliance_status == status.upper())
+
+    if date_from:
+        try:
+            dt_from = datetime.fromisoformat(date_from)
+            query = query.filter(Evaluation.evaluated_at >= dt_from)
+        except ValueError:
+            pass
+
+    if date_to:
+        try:
+            dt_to = datetime.fromisoformat(date_to)
+            query = query.filter(Evaluation.evaluated_at <= dt_to)
+        except ValueError:
+            pass
 
     total = query.count()
     total_pages = ceil(total / page_size) if total > 0 else 1

@@ -81,7 +81,7 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
     <div className="max-w-6xl mx-auto space-y-6">
 
       {/* Greeting header */}
-      <div className="mb-2">
+      <div className="mb-2 animate-fade-up">
         <h1 className="text-4xl font-bold" style={{ color: '#255BE3' }}>
           {greeting}, {firstName}
         </h1>
@@ -103,7 +103,7 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
           <p className="text-sm font-medium text-red-700 dark:text-red-400">{statsError}</p>
         </div>
       ) : stats ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
           <KpiCard
             label="Total Evaluations"
             value={stats.total_evaluations}

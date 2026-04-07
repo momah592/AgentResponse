@@ -30,7 +30,7 @@ export function KpiCard({ label, value, suffix = '', subtext, icon }: KpiCardPro
   const display = typeof value === 'number' ? `${animated.toLocaleString()}${suffix}` : value;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-5 shadow-sm flex items-start gap-4">
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-5 shadow-sm flex items-start gap-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-default">
       <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-brand-blue dark:text-blue-400 flex-shrink-0">
         {icon}
       </div>

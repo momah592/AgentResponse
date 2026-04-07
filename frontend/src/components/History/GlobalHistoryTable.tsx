@@ -27,10 +27,12 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
   const [page, setPage] = useState(1);
   const [agentFilter, setAgentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = async (currentPage: number, agent: string, status: string) => {
+  const fetchData = async (currentPage: number, agent: string, status: string, from: string, to: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -39,6 +41,8 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
         page_size: PAGE_SIZE,
         agent_id: agent || undefined,
         status: status || undefined,
+        date_from: from || undefined,
+        date_to: to ? `${to}T23:59:59` : undefined,
       });
       setItems(result.items);
       setTotal(result.total);
@@ -51,63 +55,120 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
   };
 
   useEffect(() => {
-    fetchData(page, agentFilter, statusFilter);
+    fetchData(page, agentFilter, statusFilter, dateFrom, dateTo);
   }, [page]);
 
   const handleSearch = () => {
     setPage(1);
-    fetchData(1, agentFilter, statusFilter);
+    fetchData(1, agentFilter, statusFilter, dateFrom, dateTo);
   };
+
+  const handleClearFilters = () => {
+    setAgentFilter('');
+    setStatusFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
+    fetchData(1, '', '', '', '');
+  };
+
+  const hasActiveFilters = agentFilter || statusFilter || dateFrom || dateTo;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleSearch();
   };
 
+  const inputClass = "px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow";
+
   return (
     <div className="flex flex-col gap-4">
       {/* Filters */}
-      <div className="flex items-end gap-3">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-500">Agent ID</label>
-          <input
-            type="text"
-            value={agentFilter}
-            onChange={e => setAgentFilter(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Filter by agent..."
-            className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-gray-500">Status</label>
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={e => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-                fetchData(1, agentFilter, e.target.value);
-              }}
-              className="appearance-none px-3 py-2 pr-8 border border-gray-300 rounded-md text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer"
-            >
-              <option value="">All statuses</option>
-              <option value="PASSED">PASSED</option>
-              <option value="FAILED">FAILED</option>
-              <option value="WARNING">WARNING</option>
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-400">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent ID</label>
+            <input
+              type="text"
+              value={agentFilter}
+              onChange={e => setAgentFilter(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="e.g. A001"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</label>
+            <div className="relative">
+              <select
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value)}
+                className={`${inputClass} pr-8 appearance-none cursor-pointer`}
+              >
+                <option value="">All statuses</option>
+                <option value="PASSED">PASSED</option>
+                <option value="FAILED">FAILED</option>
+                <option value="WARNING">WARNING</option>
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-400">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
             </div>
           </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">From date</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={e => setDateFrom(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">To date</label>
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={e => setDateTo(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex gap-2 pb-0.5">
+            <button
+              onClick={handleSearch}
+              className="px-4 py-2 bg-brand-blue text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity flex items-center gap-2"
+            >
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              Search
+            </button>
+            {hasActiveFilters && (
+              <button
+                onClick={handleClearFilters}
+                className="px-3 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
-        <button
-          onClick={handleSearch}
-          className="px-4 py-2 bg-brand-blue text-white text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
-        >
-          Search
-        </button>
+
+        {hasActiveFilters && (
+          <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-50">
+            <span className="text-xs text-gray-400">Active filters:</span>
+            {agentFilter && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">Agent: {agentFilter}</span>}
+            {statusFilter && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">{statusFilter}</span>}
+            {dateFrom && <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">From: {dateFrom}</span>}
+            {dateTo && <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">To: {dateTo}</span>}
+          </div>
+        )}
       </div>
 
       {/* Table */}

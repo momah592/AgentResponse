@@ -38,12 +38,14 @@ except Exception as e:
 
 try:
     from app.api.v1.endpoints import ws
+
     api_router.include_router(ws.router, tags=["websocket"])
 except Exception as e:
     print(f"[router] Failed to load websocket router: {e}")
 
 try:
     from app.api.v1.endpoints import config
+
     api_router.include_router(config.router, prefix="/config", tags=["config"])
 except Exception as e:
     print(f"[router] Failed to load config router: {e}")
@@ -64,6 +66,7 @@ except Exception as e:
 
 try:
     from app.api.v1.endpoints import reports
+
     api_router.include_router(reports.router, prefix="/reports", tags=["reports"])
 except Exception as e:
     print(f"[router] Failed to load reports router: {e}")
