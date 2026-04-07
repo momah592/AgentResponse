@@ -81,7 +81,7 @@ export interface EvaluationResponse {
   warning?: string;
   processing_time: {
     transcription: number;
-    annotation: number;
+    annotation?: number;
     evaluation: number;
     redaction: number;
     total: number;
