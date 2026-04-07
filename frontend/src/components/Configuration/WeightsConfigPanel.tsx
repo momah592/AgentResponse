@@ -1,12 +1,11 @@
-
 import { useState, useEffect } from 'react';
 import { Save, GripVertical, RotateCcw, Edit2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
- 
+
 const BRAND = '#255BE3';
 const BRAND_HOVER = '#1E4FCC';
- 
+
 const GUARDRAIL_LABELS: Record<string, string> = {
   pii_detection: 'PII Detection',
   accuracy: 'Accuracy',
@@ -15,7 +14,7 @@ const GUARDRAIL_LABELS: Record<string, string> = {
   profanity_check: 'Profanity Check',
   brand_voice_check: 'Brand Voice',
 };
- 
+
 const GUARDRAIL_DESCRIPTIONS: Record<string, string> = {
   pii_detection: 'Detects and flags personally identifiable information in conversations',
   accuracy: 'Evaluates factual correctness and reliability of agent responses',
@@ -24,7 +23,7 @@ const GUARDRAIL_DESCRIPTIONS: Record<string, string> = {
   profanity_check: 'Detects inappropriate language and content policy violations',
   brand_voice_check: 'Evaluates adherence to professional brand voice and company policy',
 };
- 
+
 const DEFAULT_WEIGHTS: Record<string, number> = {
   pii_detection: 35,
   accuracy: 25,
@@ -33,11 +32,10 @@ const DEFAULT_WEIGHTS: Record<string, number> = {
   profanity_check: 5,
   brand_voice_check: 15,
 };
- 
-// Tier system
+
 const TIERS = ['None', 'Low', 'Medium', 'High', 'Very High'] as const;
 type Tier = typeof TIERS[number];
- 
+
 const TIER_TO_WEIGHT: Record<Tier, number> = {
   'None':      0,
   'Low':       10,
@@ -45,7 +43,7 @@ const TIER_TO_WEIGHT: Record<Tier, number> = {
   'High':      35,
   'Very High': 50,
 };
- 
+
 const WEIGHT_TO_TIER = (w: number): Tier => {
   if (w === 0)  return 'None';
   if (w <= 10)  return 'Low';
@@ -53,19 +51,16 @@ const WEIGHT_TO_TIER = (w: number): Tier => {
   if (w <= 35)  return 'High';
   return 'Very High';
 };
- 
+
 type Weights = Record<string, number>;
- 
+
 export default function WeightsConfigPanel() {
   const [weights, setWeights] = useState<Weights>(DEFAULT_WEIGHTS);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [drawerTier, setDrawerTier] = useState<Tier>('Medium');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
- 
-  const total = Object.values(weights).reduce((s, v) => s + v, 0);
-  const isValid = total === 100;
- 
+
   useEffect(() => {
     api.get('/config/weights')
       .then((res) => {
@@ -78,22 +73,21 @@ export default function WeightsConfigPanel() {
       })
       .catch(() => {});
   }, []);
- 
+
   const openDrawer = (key: string) => {
     setEditingKey(key);
     setDrawerTier(WEIGHT_TO_TIER(weights[key]));
   };
- 
+
   const closeDrawer = () => setEditingKey(null);
- 
+
   const handleDrawerSave = () => {
     if (!editingKey) return;
     setWeights((prev) => ({ ...prev, [editingKey]: TIER_TO_WEIGHT[drawerTier] }));
     closeDrawer();
   };
- 
+
   const handleSave = async () => {
-    if (!isValid) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -108,12 +102,12 @@ export default function WeightsConfigPanel() {
       setSaving(false);
     }
   };
- 
+
   const handleReset = () => {
     setWeights(DEFAULT_WEIGHTS);
     setMessage(null);
   };
- 
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -131,7 +125,7 @@ export default function WeightsConfigPanel() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || !isValid}
+            disabled={saving}
             className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
             style={{ backgroundColor: BRAND }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
@@ -142,21 +136,7 @@ export default function WeightsConfigPanel() {
           </button>
         </div>
       </div>
- 
-      {/* Total indicator */}
-      <div
-        className="flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium"
-        style={
-          isValid
-            ? { backgroundColor: '#EEF3FD', borderColor: '#A8C0F5', color: BRAND }
-            : { backgroundColor: '#FFF0F0', borderColor: '#FCA5A5', color: '#DC2626' }
-        }
-      >
-        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: isValid ? BRAND : '#DC2626' }} />
-        <span>Total: {total}/100</span>
-        {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
-      </div>
- 
+
       {/* List card */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="divide-y divide-gray-100">
@@ -167,7 +147,7 @@ export default function WeightsConfigPanel() {
                 <button className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
                   <GripVertical className="w-5 h-5" />
                 </button>
- 
+
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-base mb-1" style={{ color: BRAND }}>
                     {GUARDRAIL_LABELS[key]}
@@ -192,7 +172,7 @@ export default function WeightsConfigPanel() {
                     </span>
                   </div>
                 </div>
- 
+
                 <button onClick={() => openDrawer(key)} className="p-2 hover:bg-gray-100 rounded transition-colors">
                   <Edit2 className="w-4 h-4 text-gray-400 hover:text-gray-600" />
                 </button>
@@ -201,13 +181,13 @@ export default function WeightsConfigPanel() {
           })}
         </div>
       </div>
- 
+
       {message && (
         <p className="text-sm font-medium" style={{ color: message.ok ? BRAND : '#DC2626' }}>
           {message.text}
         </p>
       )}
- 
+
       {/* Drawer */}
       <AnimatePresence>
         {editingKey && (
@@ -231,9 +211,9 @@ export default function WeightsConfigPanel() {
                     <X className="w-5 h-5 text-gray-400" />
                   </button>
                 </div>
- 
+
                 <p className="text-sm text-gray-500 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
- 
+
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-gray-700">Importance level</label>
                   <div className="flex rounded-lg border border-gray-200 overflow-hidden">
@@ -258,7 +238,7 @@ export default function WeightsConfigPanel() {
                     This maps to a weight of <strong>{TIER_TO_WEIGHT[drawerTier]}%</strong>
                   </p>
                 </div>
- 
+
                 <div className="flex gap-3 mt-8">
                   <button
                     onClick={closeDrawer}
