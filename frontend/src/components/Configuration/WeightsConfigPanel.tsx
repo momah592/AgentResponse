@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Save, GripVertical, RotateCcw, Edit2, X } from 'lucide-react';
+import { Save, GripVertical, RotateCcw, Edit2, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 
@@ -61,6 +61,9 @@ export default function WeightsConfigPanel() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
+  const total = Object.values(weights).reduce((s, v) => s + v, 0);
+  const isValid = total === 100;
+
   useEffect(() => {
     api.get('/config/weights')
       .then((res) => {
@@ -73,6 +76,11 @@ export default function WeightsConfigPanel() {
       })
       .catch(() => {});
   }, []);
+
+  const showToast = (text: string, ok: boolean) => {
+    setMessage({ text, ok });
+    setTimeout(() => setMessage(null), 3000);
+  };
 
   const openDrawer = (key: string) => {
     setEditingKey(key);
@@ -88,16 +96,16 @@ export default function WeightsConfigPanel() {
   };
 
   const handleSave = async () => {
+    if (!isValid) return;
     setSaving(true);
-    setMessage(null);
     try {
       const decimals = Object.fromEntries(
         Object.entries(weights).map(([k, v]) => [k, v / 100])
       );
       await api.post('/config/weights', { weights: decimals });
-      setMessage({ text: 'Weights saved successfully.', ok: true });
+      showToast('Changes saved successfully', true);
     } catch {
-      setMessage({ text: 'Save failed. Please try again.', ok: false });
+      showToast('Save failed. Please try again.', false);
     } finally {
       setSaving(false);
     }
@@ -110,6 +118,28 @@ export default function WeightsConfigPanel() {
 
   return (
     <div className="space-y-6">
+
+      {/* Toast notification */}
+      <AnimatePresence>
+        {message && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"
+            style={{ backgroundColor: message.ok ? '#16a34a' : '#DC2626' }}
+          >
+            {message.ok ? (
+              <Check className="w-4 h-4 flex-shrink-0" />
+            ) : (
+              <X className="w-4 h-4 flex-shrink-0" />
+            )}
+            {message.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold" style={{ color: BRAND }}>
@@ -125,8 +155,8 @@ export default function WeightsConfigPanel() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+            disabled={saving || !isValid}
+            className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 text-sm font-medium"
             style={{ backgroundColor: BRAND }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
@@ -135,6 +165,20 @@ export default function WeightsConfigPanel() {
             {saving ? 'Saving...' : 'Save Weights'}
           </button>
         </div>
+      </div>
+
+      {/* Total indicator */}
+      <div
+        className="flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium"
+        style={
+          isValid
+            ? { backgroundColor: '#EEF3FD', borderColor: '#A8C0F5', color: BRAND }
+            : { backgroundColor: '#FFF0F0', borderColor: '#FCA5A5', color: '#DC2626' }
+        }
+      >
+        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: isValid ? BRAND : '#DC2626' }} />
+        <span>Total: {total}/100</span>
+        {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
       </div>
 
       {/* List card */}
@@ -182,12 +226,6 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {message && (
-        <p className="text-sm font-medium" style={{ color: message.ok ? BRAND : '#DC2626' }}>
-          {message.text}
-        </p>
-      )}
-
       {/* Drawer */}
       <AnimatePresence>
         {editingKey && (
@@ -224,9 +262,7 @@ export default function WeightsConfigPanel() {
                         className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${
                           i > 0 ? 'border-l border-gray-200' : ''
                         } ${
-                          drawerTier === tier
-                            ? 'text-white'
-                            : 'text-gray-500 hover:bg-gray-50'
+                          drawerTier === tier ? 'text-white' : 'text-gray-500 hover:bg-gray-50'
                         }`}
                         style={drawerTier === tier ? { backgroundColor: BRAND } : {}}
                       >
