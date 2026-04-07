@@ -16,6 +16,18 @@ from app.models.schemas import (
 router = APIRouter()
 
 
+@router.get("/agents")
+async def list_agents(db: Session = Depends(get_db)):
+
+    rows = (
+        db.query(Conversation.agent_id)
+        .distinct()
+        .order_by(Conversation.agent_id)
+        .all()
+    )
+    return {"agents": [r.agent_id for r in rows]}
+
+
 @router.get("/agent/{agent_id}", response_model=AgentAnalyticsResponse)
 async def get_agent_analytics(agent_id: str, db: Session = Depends(get_db)):
     rows = (

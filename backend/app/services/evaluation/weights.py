@@ -1,5 +1,14 @@
 from typing import Dict
 
+
+TIER_WEIGHTS: Dict[str, float] = {
+    "none":      0.00,
+    "low":       0.05,
+    "medium":    0.15,
+    "high":      0.25,
+    "very_high": 0.35,
+}
+
 # Default weights — keys must exactly match what _collect_scores returns in orchestrator.py:
 # "pii_detection", "accuracy", "completeness", "tone_analysis", "profanity_check", "brand_voice_check"
 _DEFAULT_WEIGHTS: Dict[str, float] = {
@@ -31,3 +40,32 @@ def set_weights(weights: Dict[str, float]) -> None:
 def validate_weights(weights: Dict[str, float]) -> bool:
     """Return True if weights sum to approximately 1.0."""
     return abs(sum(weights.values()) - 1.0) < 0.01
+
+def resolve_weights(raw: Dict[str, float | str]) -> Dict[str, float]:
+
+    resolved: Dict[str, float] = {}
+ 
+    for key, value in raw.items():
+        if isinstance(value, str):
+            tier = value.lower()
+            if tier not in TIER_WEIGHTS:
+                raise ValueError(
+                    f"Unknown tier label '{value}' for '{key}'. "
+                    f"Valid tiers: {list(TIER_WEIGHTS.keys())}"
+                )
+            resolved[key] = TIER_WEIGHTS[tier]
+        else:
+            resolved[key] = float(value)
+ 
+    # Drop zero-weight guardrails entirely
+    active = {k: v for k, v in resolved.items() if v > 0.0}
+ 
+    if not active:
+        raise ValueError("At least one guardrail must have a non-zero weight.")
+ 
+    # Normalise so active weights sum to 1.0
+    total = sum(active.values())
+    normalised = {k: round(v / total, 6) for k, v in active.items()}
+ 
+    return normalised
+ 
