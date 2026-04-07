@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Save, GripVertical, RotateCcw, Edit2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
@@ -56,23 +56,51 @@ type Weights = Record<string, number>;
 
 export default function WeightsConfigPanel() {
   const [weights, setWeights] = useState<Weights>(DEFAULT_WEIGHTS);
+  const [order, setOrder] = useState<string[]>(Object.keys(DEFAULT_WEIGHTS));
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [drawerTier, setDrawerTier] = useState<Tier>('Medium');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const draggingKey = useRef<string | null>(null);
+  const dragOverKey = useRef<string | null>(null);
 
   useEffect(() => {
     api.get('/config/weights')
       .then((res) => {
         const raw: Weights = res.data.weights ?? res.data;
-        setWeights(
-          Object.fromEntries(
-            Object.entries(raw).map(([k, v]) => [k, Math.round((v as number) * 100)])
-          )
+        const parsed = Object.fromEntries(
+          Object.entries(raw).map(([k, v]) => [k, Math.round((v as number) * 100)])
         );
+        setWeights(parsed);
+        setOrder(Object.keys(parsed));
       })
       .catch(() => {});
   }, []);
+
+  const handleDragStart = (key: string) => {
+    draggingKey.current = key;
+  };
+
+  const handleDragOver = (e: React.DragEvent, key: string) => {
+    e.preventDefault();
+    dragOverKey.current = key;
+  };
+
+  const handleDrop = () => {
+    const from = draggingKey.current;
+    const to = dragOverKey.current;
+    if (!from || !to || from === to) return;
+    setOrder((prev) => {
+      const next = [...prev];
+      const fromIdx = next.indexOf(from);
+      const toIdx = next.indexOf(to);
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, from);
+      return next;
+    });
+    draggingKey.current = null;
+    dragOverKey.current = null;
+  };
 
   const openDrawer = (key: string) => {
     setEditingKey(key);
@@ -105,6 +133,7 @@ export default function WeightsConfigPanel() {
 
   const handleReset = () => {
     setWeights(DEFAULT_WEIGHTS);
+    setOrder(Object.keys(DEFAULT_WEIGHTS));
     setMessage(null);
   };
 
@@ -140,13 +169,21 @@ export default function WeightsConfigPanel() {
       {/* List card */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="divide-y divide-gray-100">
-          {Object.entries(weights).map(([key, value]) => {
+          {order.map((key) => {
+            const value = weights[key];
             const tier = WEIGHT_TO_TIER(value);
             return (
-              <div key={key} className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors">
-                <button className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
+              <div
+                key={key}
+                draggable
+                onDragStart={() => handleDragStart(key)}
+                onDragOver={(e) => handleDragOver(e, key)}
+                onDrop={handleDrop}
+                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors"
+              >
+                <span className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
                   <GripVertical className="w-5 h-5" />
-                </button>
+                </span>
 
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-base mb-1" style={{ color: BRAND }}>
