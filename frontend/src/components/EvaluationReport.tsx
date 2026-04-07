@@ -43,7 +43,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
     .map(key => [key, data.guardrails[key]] as [string, GuardrailResult]);
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100">
+    <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100 animate-scale-in">
       {data.warning && (
         <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-2">
           <span className="text-lg">⚠️</span>

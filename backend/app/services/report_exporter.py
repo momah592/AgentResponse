@@ -201,7 +201,7 @@ def build_agent_summary_report(
     agent_id: str,
     analytics_data: dict,
     sentiment_summary: Optional[dict] = None,
-    suggestions: Optional[list] = None,
+    aggregated_suggestions: Optional[list] = None,
 ) -> BytesIO:
     """
     Generate a DOCX summary report for an agent.
@@ -344,16 +344,47 @@ def build_agent_summary_report(
 
         doc.add_paragraph()
 
-    if suggestions:
-        doc.add_heading("Suggested Improvements", level=1)
+    if aggregated_suggestions:
+        doc.add_heading("Recurring Improvement Areas", level=1)
+
         note = doc.add_paragraph()
-        run = note.add_run("From the most recent evaluation:")
+        run = note.add_run(
+            "Issues grouped by guardrail across all evaluations, sorted by frequency."
+        )
         run.font.size = Pt(10)
         run.font.italic = True
+        run.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
 
-        for suggestion in suggestions:
-            p = doc.add_paragraph(style="List Bullet")
-            p.add_run(str(suggestion))
+        table = doc.add_table(rows=1, cols=4)
+        table.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _add_table_borders(table)
+
+        for i, header in enumerate(["Guardrail", "Flagged in", "Priority", "Suggestion"]):
+            cell = table.rows[0].cells[i]
+            cell.text = header
+            cell.paragraphs[0].runs[0].font.bold = True
+            _set_cell_shading(cell, "E8E8E8")
+
+        PRIORITY_COLORS = {
+            "high":   RGBColor(0xDC, 0x14, 0x3C),
+            "medium": RGBColor(0xD9, 0x7B, 0x06),
+            "low":    RGBColor(0x22, 0x8B, 0x22),
+        }
+
+        for s in aggregated_suggestions:
+            row = table.add_row()
+            guardrail_display = s.get("guardrail", "").replace("_", " ").title()
+            total = s.get("total_evaluations", 0)
+            count = s.get("count", 0)
+
+            row.cells[0].text = guardrail_display
+            row.cells[1].text = f"{count} of {total} calls"
+            priority = s.get("priority", "low")
+            row.cells[2].text = priority.capitalize()
+            row.cells[2].paragraphs[0].runs[0].font.color.rgb = PRIORITY_COLORS.get(
+                priority, RGBColor(0x33, 0x33, 0x33)
+            )
+            row.cells[3].text = s.get("top_suggestion", "")
 
         doc.add_paragraph()
 

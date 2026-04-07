@@ -54,78 +54,98 @@ def _get_agent_sentiment_summary(agent_id: str, db: Session) -> dict:
     return sentiment_counts
 
 
-def _get_most_recent_suggestions(agent_id: str, db: Session) -> list:
-    """Return suggestions from the most recent evaluation for an agent."""
-    latest = (
+def _get_aggregated_suggestions(agent_id: str, db: Session) -> list:
+    """
+    Aggregate suggestions across ALL evaluations for an agent.
+    Groups by guardrail, counts frequency, returns sorted by occurrence count.
+    Each entry: { guardrail, count, total_evaluations, top_issue, top_suggestion, priority }
+    """
+    evaluations = (
         db.query(Evaluation)
         .join(Conversation, Evaluation.conversation_id == Conversation.id)
         .filter(Conversation.agent_id == agent_id)
-        .order_by(Evaluation.evaluated_at.desc())
-        .first()
+        .order_by(Evaluation.evaluated_at.asc())
+        .all()
     )
-    if not latest:
+    if not evaluations:
         return []
-    return (latest.evaluation_metadata or {}).get("suggestions", [])
+
+    total = len(evaluations)
+    guardrail_map: dict = {}
+    PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+    for ev in evaluations:
+        suggestions = (ev.evaluation_metadata or {}).get("suggestions", [])
+        for s in suggestions:
+            if not isinstance(s, dict):
+                continue
+            key = s.get("guardrail", "unknown")
+            if key not in guardrail_map:
+                guardrail_map[key] = {
+                    "count": 0,
+                    "issues": [],
+                    "suggestions": [],
+                    "priorities": [],
+                }
+            guardrail_map[key]["count"] += 1
+            guardrail_map[key]["issues"].append(s.get("issue", ""))
+            guardrail_map[key]["suggestions"].append(s.get("suggestion", ""))
+            guardrail_map[key]["priorities"].append(s.get("priority", "low"))
+
+    result = []
+    for guardrail, data in guardrail_map.items():
+        top_priority = sorted(
+            data["priorities"], key=lambda p: PRIORITY_ORDER.get(p, 3)
+        )[0]
+        result.append({
+            "guardrail": guardrail,
+            "count": data["count"],
+            "total_evaluations": total,
+            "top_issue": data["issues"][-1],       # most recent
+            "top_suggestion": data["suggestions"][-1],
+            "priority": top_priority,
+        })
+
+    result.sort(key=lambda x: (-x["count"], {"high": 0, "medium": 1, "low": 2}.get(x["priority"], 3)))
+    return result
 
 
 def _build_agent_csv(
     agent_id: str,
     analytics_data: dict,
     sentiment_summary: dict,
-    suggestions: list,
-) -> str:
-    """Serialise an agent report to a UTF-8 CSV string."""
+    aggregated_suggestions: list,
+) -> bytes:
+    """
+    Export agent evaluations as a clean flat CSV table.
+    One row per evaluation — suitable for Excel filtering, sorting and pivoting.
+    UTF-8 BOM prefix so Excel detects encoding correctly on Windows.
+    """
     buf = StringIO()
     writer = csv.writer(buf)
 
-    compliance_rate = analytics_data.get("compliance_rate")
-    rate_str = f"{compliance_rate:.1%}" if compliance_rate is not None else "N/A"
+    # Single header row
+    writer.writerow([
+        "Agent ID",
+        "Date",
+        "Score",
+        "Status",
+    ])
 
-    writer.writerow(["Agent Report"])
-    writer.writerow(["Agent ID", agent_id])
-    writer.writerow(["Total Evaluations", analytics_data.get("total_evaluations", 0)])
-    writer.writerow(["Average Score", analytics_data.get("average_score", "N/A")])
-    writer.writerow(["Compliance Rate", rate_str])
-
-    writer.writerow([])
-    writer.writerow(["Guardrail Pass Rates"])
-    writer.writerow(["Guardrail", "Pass Rate"])
-    for name, rate in analytics_data.get("guardrail_stats", {}).items():
-        rate_display = (
-            f"{rate:.1%}" if isinstance(rate, float) and rate <= 1 else str(rate)
-        )
-        writer.writerow([name.replace("_", " ").title(), rate_display])
-
-    writer.writerow([])
-    writer.writerow(["Customer Sentiment Trend"])
-    writer.writerow(["Sentiment", "Count"])
-    _ORDER = ["satisfied", "neutral", "frustrated", "escalated", "unknown"]
-    ordered = [k for k in _ORDER if k in sentiment_summary]
-    ordered += sorted(k for k in sentiment_summary if k not in _ORDER)
-    for sentiment in ordered:
-        writer.writerow([sentiment.capitalize(), sentiment_summary[sentiment]])
-
-    writer.writerow([])
-    writer.writerow(["Suggested Improvements (most recent evaluation)"])
-    if suggestions:
-        for i, s in enumerate(suggestions, 1):
-            writer.writerow([f"{i}.", s])
-    else:
-        writer.writerow(["No suggestions available."])
-
-    writer.writerow([])
-    writer.writerow(["Evaluations Breakdown"])
-    writer.writerow(["Date", "Score", "Status"])
+    # One data row per evaluation
     for ev in analytics_data.get("evaluations", []):
-        writer.writerow(
-            [
-                ev.get("evaluated_at", ""),
-                ev.get("overall_score", ""),
-                ev.get("compliance_status", ""),
-            ]
-        )
+        dt = ev.get("evaluated_at", "")
+        # Trim microseconds if present — cleaner in Excel
+        if isinstance(dt, str) and "." in dt:
+            dt = dt.split(".")[0]
+        writer.writerow([
+            agent_id,
+            dt,
+            round(float(ev.get("overall_score", 0)), 2) if ev.get("overall_score") is not None else "",
+            ev.get("compliance_status", ""),
+        ])
 
-    return buf.getvalue()
+    return "\ufeff".encode("utf-8") + buf.getvalue().encode("utf-8")
 
 
 @router.get("/evaluation/{evaluation_id}")
@@ -218,16 +238,25 @@ async def export_agent_report(
     # Calculate stats
     total = len(evaluations)
     scores = [e.overall_score for e in evaluations if e.overall_score is not None]
-    avg_score = sum(scores) / len(scores) if scores else None
+    avg_score = round(sum(scores) / len(scores), 2) if scores else None
     passed_count = sum(1 for e in evaluations if e.compliance_status == "PASSED")
     compliance_rate = passed_count / total if total > 0 else None
 
-    # Guardrail stats
+    # Guardrail stats — normalise key names to avoid duplicates
+    # e.g. "accuracy" and "accuracy_check" are the same guardrail
+    CANONICAL = {
+        "accuracy":           "accuracy_check",
+        "completeness":       "completeness_check",
+        "tone":               "tone_analysis",
+        "profanity":          "profanity_check",
+        "brand_voice":        "brand_voice_check",
+        "pii":                "pii_detection",
+    }
     guardrail_totals = {}
     guardrail_passes = {}
     for ev in evaluations:
         for gr in ev.guardrail_results:
-            name = gr.guardrail_name
+            name = CANONICAL.get(gr.guardrail_name, gr.guardrail_name)
             guardrail_totals[name] = guardrail_totals.get(name, 0) + 1
             if gr.passed:
                 guardrail_passes[name] = guardrail_passes.get(name, 0) + 1
@@ -260,14 +289,14 @@ async def export_agent_report(
     }
 
     sentiment_summary = _get_agent_sentiment_summary(agent_id, db)
-    suggestions = _get_most_recent_suggestions(agent_id, db)
+    aggregated_suggestions = _get_aggregated_suggestions(agent_id, db)
 
     if format == ExportFormat.csv:
-        csv_content = _build_agent_csv(
-            agent_id, analytics_data, sentiment_summary, suggestions
+        csv_bytes = _build_agent_csv(
+            agent_id, analytics_data, sentiment_summary, aggregated_suggestions
         )
         return StreamingResponse(
-            iter([csv_content.encode("utf-8")]),
+            iter([csv_bytes]),
             media_type=CSV_MEDIA_TYPE,
             headers={
                 "Content-Disposition": f'attachment; filename="agent-report-{agent_id}.csv"'
@@ -278,7 +307,7 @@ async def export_agent_report(
         agent_id,
         analytics_data,
         sentiment_summary=sentiment_summary,
-        suggestions=suggestions,
+        aggregated_suggestions=aggregated_suggestions,
     )
 
     return StreamingResponse(
