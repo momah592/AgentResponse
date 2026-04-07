@@ -33,17 +33,33 @@ const DEFAULT_WEIGHTS: Record<string, number> = {
   brand_voice_check: 15,
 };
 
+const TIERS = ['None', 'Low', 'Medium', 'High', 'Very High'] as const;
+type Tier = typeof TIERS[number];
+
+const TIER_TO_WEIGHT: Record<Tier, number> = {
+  'None':      0,
+  'Low':       10,
+  'Medium':    20,
+  'High':      35,
+  'Very High': 50,
+};
+
+const WEIGHT_TO_TIER = (w: number): Tier => {
+  if (w === 0)  return 'None';
+  if (w <= 10)  return 'Low';
+  if (w <= 20)  return 'Medium';
+  if (w <= 35)  return 'High';
+  return 'Very High';
+};
+
 type Weights = Record<string, number>;
 
 export default function WeightsConfigPanel() {
   const [weights, setWeights] = useState<Weights>(DEFAULT_WEIGHTS);
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [drawerValue, setDrawerValue] = useState<number>(0);
+  const [drawerTier, setDrawerTier] = useState<Tier>('Medium');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-
-  const total = Object.values(weights).reduce((s, v) => s + v, 0);
-  const isValid = total === 100;
 
   useEffect(() => {
     api.get('/config/weights')
@@ -51,7 +67,7 @@ export default function WeightsConfigPanel() {
         const raw: Weights = res.data.weights ?? res.data;
         setWeights(
           Object.fromEntries(
-            Object.entries(raw).map(([k, v]) => [k, Math.round(v * 100)])
+            Object.entries(raw).map(([k, v]) => [k, Math.round((v as number) * 100)])
           )
         );
       })
@@ -60,19 +76,18 @@ export default function WeightsConfigPanel() {
 
   const openDrawer = (key: string) => {
     setEditingKey(key);
-    setDrawerValue(weights[key]);
+    setDrawerTier(WEIGHT_TO_TIER(weights[key]));
   };
 
   const closeDrawer = () => setEditingKey(null);
 
   const handleDrawerSave = () => {
     if (!editingKey) return;
-    setWeights((prev) => ({ ...prev, [editingKey]: drawerValue }));
+    setWeights((prev) => ({ ...prev, [editingKey]: TIER_TO_WEIGHT[drawerTier] }));
     closeDrawer();
   };
 
   const handleSave = async () => {
-    if (!isValid) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -97,10 +112,7 @@ export default function WeightsConfigPanel() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1
-          className="text-3xl font-display font-bold"
-          style={{ color: BRAND }}
-        >
+        <h1 className="text-3xl font-bold" style={{ color: BRAND }}>
           Guardrail Weights
         </h1>
         <div className="flex items-center gap-3">
@@ -113,7 +125,7 @@ export default function WeightsConfigPanel() {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || !isValid}
+            disabled={saving}
             className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
             style={{ backgroundColor: BRAND }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
@@ -125,86 +137,53 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* Total indicator */}
-      <div
-        className="flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium"
-        style={
-          isValid
-            ? { backgroundColor: '#EEF3FD', borderColor: '#A8C0F5', color: BRAND }
-            : { backgroundColor: '#FFF0F0', borderColor: '#FCA5A5', color: '#DC2626' }
-        }
-      >
-        <div
-          className="w-2 h-2 rounded-full"
-          style={{ backgroundColor: isValid ? BRAND : '#DC2626' }}
-        />
-        <span className="font-display">Total: {total}/100</span>
-        {!isValid && <span className="font-normal ml-1">— must equal 100 to save</span>}
-      </div>
-
       {/* List card */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="divide-y divide-gray-100">
-          {Object.entries(weights).map(([key, value]) => (
-            <div
-              key={key}
-              className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors"
-            >
-              {/* Grip */}
-              <button className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
-                <GripVertical className="w-5 h-5" />
-              </button>
+          {Object.entries(weights).map(([key, value]) => {
+            const tier = WEIGHT_TO_TIER(value);
+            return (
+              <div key={key} className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors">
+                <button className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
+                  <GripVertical className="w-5 h-5" />
+                </button>
 
-              {/* Main content */}
-              <div className="flex-1 min-w-0">
-                <h3
-                  className="font-semibold text-base mb-1"
-                  style={{ color: BRAND }}
-                >
-                  {GUARDRAIL_LABELS[key]}
-                </h3>
-                <p className="text-sm text-gray-500 mb-3">
-                  {GUARDRAIL_DESCRIPTIONS[key]}
-                </p>
-                {/* Threshold row  */}
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-gray-400">Weight:</span>
-                  <div className="w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${value}%`, backgroundColor: BRAND }}
-                    />
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-base mb-1" style={{ color: BRAND }}>
+                    {GUARDRAIL_LABELS[key]}
+                  </h3>
+                  <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-gray-400">Importance:</span>
+                    <span
+                      className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                      style={{
+                        backgroundColor: tier === 'None' ? '#f3f4f6' :
+                          tier === 'Low' ? '#dbeafe' :
+                          tier === 'Medium' ? '#e0e7ff' :
+                          tier === 'High' ? '#ede9fe' : '#fce7f3',
+                        color: tier === 'None' ? '#6b7280' :
+                          tier === 'Low' ? '#1d4ed8' :
+                          tier === 'Medium' ? '#4338ca' :
+                          tier === 'High' ? '#7c3aed' : '#be185d',
+                      }}
+                    >
+                      {tier}
+                    </span>
                   </div>
-                  <span
-                    className="text-sm font-semibold font-display"
-                    style={{ color: BRAND }}
-                  >
-                    {value}%
-                  </span>
                 </div>
-              </div>
 
-              {/* Right actions */}
-              <div className="flex items-center gap-3 flex-shrink-0">
-              {/* Edit pencil */}
-                <button
-                  onClick={() => openDrawer(key)}
-                  className="p-2 hover:bg-gray-100 rounded transition-colors"
-                >
+                <button onClick={() => openDrawer(key)} className="p-2 hover:bg-gray-100 rounded transition-colors">
                   <Edit2 className="w-4 h-4 text-gray-400 hover:text-gray-600" />
                 </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* Feedback */}
       {message && (
-        <p
-          className="text-sm font-medium"
-          style={{ color: message.ok ? BRAND : '#DC2626' }}
-        >
+        <p className="text-sm font-medium" style={{ color: message.ok ? BRAND : '#DC2626' }}>
           {message.text}
         </p>
       )}
@@ -214,77 +193,50 @@ export default function WeightsConfigPanel() {
         {editingKey && (
           <>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={closeDrawer}
               className="fixed inset-0 bg-black/40 z-40"
             />
             <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
+              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'tween', duration: 0.25 }}
               className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl z-50 overflow-y-auto"
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-gray-800">
-                    Edit Weight — {GUARDRAIL_LABELS[editingKey]}
+                    Edit — {GUARDRAIL_LABELS[editingKey]}
                   </h2>
-                  <button
-                    onClick={closeDrawer}
-                    className="p-2 hover:bg-gray-100 rounded transition-colors"
-                  >
+                  <button onClick={closeDrawer} className="p-2 hover:bg-gray-100 rounded transition-colors">
                     <X className="w-5 h-5 text-gray-400" />
                   </button>
                 </div>
 
-                <p className="text-sm text-gray-500 mb-6">
-                  {GUARDRAIL_DESCRIPTIONS[editingKey]}
-                </p>
+                <p className="text-sm text-gray-500 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
 
-                <div className="space-y-5">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-sm font-medium text-gray-700">Weight</label>
-                      <span
-                        className="font-display text-sm font-semibold"
-                        style={{ color: BRAND }}
+                <div className="space-y-3">
+                  <label className="text-sm font-medium text-gray-700">Importance level</label>
+                  <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                    {TIERS.map((tier, i) => (
+                      <button
+                        key={tier}
+                        onClick={() => setDrawerTier(tier)}
+                        className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${
+                          i > 0 ? 'border-l border-gray-200' : ''
+                        } ${
+                          drawerTier === tier
+                            ? 'text-white'
+                            : 'text-gray-500 hover:bg-gray-50'
+                        }`}
+                        style={drawerTier === tier ? { backgroundColor: BRAND } : {}}
                       >
-                        {drawerValue}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={drawerValue}
-                      onChange={(e) => setDrawerValue(Number(e.target.value))}
-                      className="w-full h-2 rounded-full appearance-none cursor-pointer"
-                      style={{
-                        background: `linear-gradient(to right, ${BRAND} ${drawerValue}%, #e5e7eb ${drawerValue}%)`,
-                      }}
-                    />
+                        {tier}
+                      </button>
+                    ))}
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Exact Value
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={drawerValue}
-                      onChange={(e) =>
-                        setDrawerValue(Math.min(100, Math.max(0, Number(e.target.value))))
-                      }
-                      className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-white text-gray-800 font-display outline-none transition-colors"
-                      onFocus={(e) => (e.currentTarget.style.borderColor = BRAND)}
-                      onBlur={(e) => (e.currentTarget.style.borderColor = '#e5e7eb')}
-                    />
-                  </div>
+                  <p className="text-xs text-gray-400">
+                    This maps to a weight of <strong>{TIER_TO_WEIGHT[drawerTier]}%</strong>
+                  </p>
                 </div>
 
                 <div className="flex gap-3 mt-8">

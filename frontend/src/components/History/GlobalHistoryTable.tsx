@@ -20,12 +20,30 @@ const getStatusStyle = (status: string) => {
   return 'border border-red-300 text-red-600 bg-red-50';
 };
 
+function getWindowedPages(current: number, total: number): (number | '...')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: (number | '...')[] = [];
+  const showLeft  = current > 3;
+  const showRight = current < total - 2;
+  pages.push(1);
+  if (showLeft) pages.push('...');
+  for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) {
+    pages.push(p);
+  }
+  if (showRight) pages.push('...');
+  pages.push(total);
+  return pages;
+}
+
 export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTableProps) {
   const [items, setItems] = useState<GlobalEvaluationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [agentFilter, setAgentFilter] = useState('');
+  const [agentList, setAgentList] = useState<string[]>([]);
+  const [agentSuggestions, setAgentSuggestions] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -47,6 +65,9 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
       setItems(result.items);
       setTotal(result.total);
       setTotalPages(result.total_pages);
+      // Build agent list from results for autocomplete
+      const agents = Array.from(new Set(result.items.map((i: GlobalEvaluationItem) => i.agent_id)));
+      setAgentList(prev => Array.from(new Set([...prev, ...agents])));
     } catch {
       setError('Failed to load evaluations.');
     } finally {
@@ -60,6 +81,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
 
   const handleSearch = () => {
     setPage(1);
+    setShowSuggestions(false);
     fetchData(1, agentFilter, statusFilter, dateFrom, dateTo);
   };
 
@@ -72,6 +94,23 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
     fetchData(1, '', '', '', '');
   };
 
+  const handleAgentInput = (val: string) => {
+    setAgentFilter(val);
+    if (val.trim()) {
+      setAgentSuggestions(agentList.filter(a => a.toLowerCase().includes(val.toLowerCase())));
+      setShowSuggestions(true);
+    } else {
+      setShowSuggestions(false);
+    }
+  };
+
+  const handleSelectAgent = (agent: string) => {
+    setAgentFilter(agent);
+    setShowSuggestions(false);
+    setPage(1);
+    fetchData(1, agent, statusFilter, dateFrom, dateTo);
+  };
+
   const hasActiveFilters = agentFilter || statusFilter || dateFrom || dateTo;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -80,21 +119,40 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
 
   const inputClass = "px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow";
 
+  const windowedPages = getWindowedPages(page, totalPages);
+
   return (
     <div className="flex flex-col gap-4">
       {/* Filters */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1 min-w-0">
+          {/* Agent ID with autocomplete */}
+          <div className="flex flex-col gap-1 min-w-0 relative">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent ID</label>
             <input
               type="text"
               value={agentFilter}
-              onChange={e => setAgentFilter(e.target.value)}
+              onChange={e => handleAgentInput(e.target.value)}
               onKeyDown={handleKeyDown}
+              onFocus={() => agentFilter && setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
               placeholder="e.g. A001"
               className={inputClass}
+              autoComplete="off"
             />
+            {showSuggestions && agentSuggestions.length > 0 && (
+              <div className="absolute top-full left-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 overflow-hidden">
+                {agentSuggestions.map(a => (
+                  <button
+                    key={a}
+                    onMouseDown={() => handleSelectAgent(a)}
+                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-brand-blue transition-colors"
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -120,23 +178,12 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
 
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">From date</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={e => setDateFrom(e.target.value)}
-              className={inputClass}
-            />
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
           </div>
 
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">To date</label>
-            <input
-              type="date"
-              value={dateTo}
-              min={dateFrom || undefined}
-              onChange={e => setDateTo(e.target.value)}
-              className={inputClass}
-            />
+            <input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} className={inputClass} />
           </div>
 
           <div className="flex gap-2 pb-0.5">
@@ -150,15 +197,30 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               Search
             </button>
             {hasActiveFilters && (
-              <button
-                onClick={handleClearFilters}
-                className="px-3 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-              >
+              <button onClick={handleClearFilters} className="px-3 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
                 Clear
               </button>
             )}
           </div>
         </div>
+
+        {/* Agent list for discovery */}
+        {agentList.length > 0 && !agentFilter && (
+          <div className="mt-3 pt-3 border-t border-gray-50">
+            <p className="text-xs text-gray-400 mb-2">Known agents — click to filter:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {agentList.map(a => (
+                <button
+                  key={a}
+                  onClick={() => handleSelectAgent(a)}
+                  className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-medium hover:bg-blue-100 transition-colors"
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {hasActiveFilters && (
           <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-50">
@@ -219,7 +281,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               </tbody>
             </table>
 
-            {/* Pagination */}
+            {/* Windowed Pagination */}
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 text-sm text-gray-500">
               <span>
                 Showing {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, total)} of {total} results
@@ -232,19 +294,25 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                 >
                   ‹
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`w-8 h-8 flex items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                      p === page
-                        ? 'bg-brand-blue text-white'
-                        : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
+                {windowedPages.map((p, i) =>
+                  p === '...' ? (
+                    <span key={`ellipsis-${i}`} className="w-8 h-8 flex items-center justify-center text-gray-400 text-sm">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      className={`w-8 h-8 flex items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                        p === page
+                          ? 'bg-brand-blue text-white'
+                          : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
                 <button
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
