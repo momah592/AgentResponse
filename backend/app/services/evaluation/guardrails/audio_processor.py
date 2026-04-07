@@ -106,7 +106,6 @@ def compress_audio(input_path: str, output_path: str) -> None:
     try:
         _run_ffmpeg(
             [
-                "-y",
                 "-i", input_path,
                 *FFMPEG_COMPRESS_ARGS,
                 output_path

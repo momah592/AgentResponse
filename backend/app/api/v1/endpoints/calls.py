@@ -17,10 +17,7 @@ from datetime import datetime
 
 from app.core.database import get_db, SessionLocal
 from app.models.database_models import Conversation, Evaluation, GuardrailResult
-from app.services.evaluation.guardrails.transcribe import (
-    speechToText,
-    rawTextToAnnotatedScript,
-)
+from app.services.evaluation.guardrails.transcribe import rawTextToAnnotatedScript
 from app.services.evaluation.guardrails.audio_processor import transcribe_audio
 from app.services.evaluation.guardrails.pii_redactor import detect_and_redact
 from app.services.llm.llm_client import LLMClient
