@@ -1,40 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () => void }> = ({ 
-  onSignUpSuccess, 
-  onSwitchToLogin 
+const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () => void }> = ({
+  onSignUpSuccess,
+  onSwitchToLogin,
 }) => {
   const { signup, isLoading, error } = useAuth();
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: ''
-  });
-  const [errors, setErrors] = useState<{ 
-    username?: string; 
-    email?: string; 
-    password?: string;
-    confirmPassword?: string;
-  }>({});
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    
-    if (errors[name as keyof typeof errors]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
-    }
-
-    if (name === 'password') {
-      const passwordError = validatePassword(value);
-      setErrors(prev => ({ 
-        ...prev, 
-        password: passwordError || ''
-      }));
-    }
-  };
+  const [formData, setFormData] = useState({ username: '', email: '', password: '', confirmPassword: '' });
+  const [errors, setErrors] = useState<{ username?: string; email?: string; password?: string; confirmPassword?: string }>({});
 
   const validatePassword = (password: string): string | null => {
     if (!password) {
@@ -50,6 +23,16 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
       return 'Password must contain at least one special character (!@#$%^&* etc.)';
     }
     return null;
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+    if (errors[name as keyof typeof errors]) setErrors(prev => ({ ...prev, [name]: '' }));
+    if (name === 'password') {
+      const passwordError = validatePassword(value);
+      setErrors(prev => ({ ...prev, password: passwordError ?? '' }));
+    }
   };
 
   const validate = () => {

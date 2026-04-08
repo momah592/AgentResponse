@@ -4,34 +4,54 @@ from typing import Dict, Any
 
 logger = logging.getLogger(__name__)
 
-META_JUDGE_SYSTEM_PROMPT = """ You are a meta-evaluator. 
-Two AI models have independently evaluated the same call centre 
+META_JUDGE_SYSTEM_PROMPT = """ You are a meta-evaluator.
+Two AI models have independently evaluated the same call centre
 conversation against a specific guardrail. Your job is to review
- both evaluations and produce a final, authoritative verdict.
-When deciding:
-        
-      Favour the model that cites specific evidence from the transcript
-        
-      If both models agree on pass/fail, your confidence should be high
-        
-      If they disagree, explain clearly which model's reasoning was stronger
-        
-      Do not simply average the scores — make a reasoned judgement
+both evaluations and produce a final, authoritative verdict.
 
-Return JSON only with this exact structure: { "final_score": <0-10, your final verdict score>,
- "final_passed": <true/false, your final verdict>, "agreed": <true if both models gave the 
- same pass/fail, false if they disagreed>, "reasoning": "", "confidence": <0-100, higher 
- when both models agreed> } 
- """
+When deciding:
+
+  If both models AGREE on pass/fail, you MUST respect that consensus.
+  Only adjust the score if one model provides clearly stronger evidence —
+  and even then, keep the final score within 2 points of the average.
+
+  If they DISAGREE on pass/fail, explain clearly which model's reasoning
+  was stronger and side with the better-evidenced verdict.
+
+  Do not override a unanimous pass/fail decision from both models.
+
+Keep your reasoning concise — maximum 3 sentences.
+
+Return JSON only with this exact structure:
+{
+  "final_score": <0-10>,
+  "final_passed": <true/false>,
+  "agreed": <true if both models gave the same pass/fail, false if they disagreed>,
+  "reasoning": "",
+  "confidence": <0-100, higher when both models agreed>
+}
+"""
+
 
 def generate_meta_judge_prompt(
     guardrail_name: str,
     model1_name: str,
     model1_result: Dict[str, Any],
     model2_name: str,
-    model2_result: Dict[str, Any]
+    model2_result: Dict[str, Any],
 ) -> list:
+    """Build the messages list for a meta-judge API call.
 
+    Args:
+        guardrail_name: Name of the guardrail being adjudicated.
+        model1_name: Display name of the first model.
+        model1_result: Evaluation result dict from model 1.
+        model2_name: Display name of the second model.
+        model2_result: Evaluation result dict from model 2.
+
+    Returns:
+        A two-element messages list ready for the chat completions API.
+    """
 
     user_content = f"""
 Guardrail being evaluated: {guardrail_name}
@@ -46,7 +66,7 @@ Produce your final verdict.
 """
     return [
         {"role": "system", "content": META_JUDGE_SYSTEM_PROMPT},
-        {"role": "user", "content": user_content}
+        {"role": "user", "content": user_content},
     ]
 
 
@@ -76,5 +96,5 @@ def parse_meta_judge_result(response: str) -> Dict[str, Any]:
             "agreed": False,
             "reasoning": "Parse error — falling back to model 1 result",
             "confidence": 0,
-            "error": str(e)
+            "error": str(e),
         }

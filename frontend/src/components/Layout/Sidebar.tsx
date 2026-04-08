@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 
 export type ViewType = 'dashboard' | 'upload' | 'analytics' | 'history' | 'guardrails';
@@ -63,12 +63,25 @@ const NAV_ITEMS: { id: ViewType; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function Sidebar({ currentView, onNavigate }: SidebarProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+  const [showPopover, setShowPopover] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   const initials = user?.username
     ? user.username.slice(0, 2).toUpperCase()
     : 'U';
+
+  // Close popover when clicking outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setShowPopover(false);
+      }
+    };
+    if (showPopover) document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showPopover]);
 
   return (
     <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-200 relative z-10`}>
@@ -106,19 +119,47 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
         })}
       </nav>
 
-      {/* User profile card */}
-      <div className="px-4 py-4 border-t border-gray-100 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
-          {initials}
-        </div>
-        {!collapsed && (
-          <div className="overflow-hidden">
-            <p className="text-sm font-semibold text-gray-800 truncate">
-              {user?.username ?? 'User'}
-            </p>
-            <p className="text-xs text-gray-500 truncate">
-              {user?.email ?? ''}
-            </p>
+      {/* User profile card with popover */}
+      <div className="relative px-4 py-4 border-t border-gray-100" ref={popoverRef}>
+        <button
+          onClick={() => setShowPopover(p => !p)}
+          className="flex items-center gap-3 w-full hover:bg-gray-50 rounded-lg p-1 -m-1 transition-colors"
+        >
+          <div className="w-8 h-8 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+            {initials}
+          </div>
+          {!collapsed && (
+            <div className="overflow-hidden text-left">
+              <p className="text-sm font-semibold text-gray-800 truncate">
+                {user?.username ?? 'User'}
+              </p>
+              <p className="text-xs text-gray-500 truncate">
+                {user?.email ?? ''}
+              </p>
+            </div>
+          )}
+        </button>
+
+        {/* Popover */}
+        {showPopover && (
+          <div className="absolute bottom-full left-3 right-3 mb-2 bg-white border border-gray-200 rounded-xl shadow-lg p-3 space-y-2">
+            <div className="px-1">
+              <p className="text-sm font-semibold text-gray-800">{user?.username ?? 'User'}</p>
+              <p className="text-xs text-gray-500 mt-0.5">{user?.email ?? ''}</p>
+            </div>
+            <div className="border-t border-gray-100 pt-2">
+              <button
+                onClick={() => { setShowPopover(false); logout(); }}
+                className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                Sign out
+              </button>
+            </div>
           </div>
         )}
       </div>

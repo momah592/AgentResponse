@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-const LoginForm: React.FC<{ 
-  onLoginSuccess: () => void
-  onSwitchToSignUp?: () => void
+const DOT_GRID: React.CSSProperties = {
+  backgroundImage: 'radial-gradient(circle, #cbd5e1 1.2px, transparent 1.2px)',
+  backgroundSize: '22px 22px',
+  backgroundColor: '#f1f5f9',
+  fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+};
+
+const LoginForm: React.FC<{
+  onLoginSuccess: () => void;
+  onSwitchToSignUp?: () => void;
 }> = ({ onLoginSuccess, onSwitchToSignUp }) => {
   const { login, isLoading, error } = useAuth();
-  const [formData, setFormData] = useState({
-    username: '',
-    password: ''
-  });
+  const [formData, setFormData] = useState({ username: '', password: '' });
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -22,27 +26,17 @@ const LoginForm: React.FC<{
 
   const validate = () => {
     const newErrors: { username?: string; password?: string } = {};
-    
-    if (!formData.username.trim()) {
-      newErrors.username = 'Username is required';
-    }
-
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    }
-
+    if (!formData.username.trim()) newErrors.username = 'Username is required';
+    if (!formData.password) newErrors.password = 'Password is required';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (validate()) {
       const success = await login(formData.username, formData.password);
-      if (success) {
-        onLoginSuccess();
-      }
+      if (success) onLoginSuccess();
     }
   };
 

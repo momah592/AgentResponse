@@ -2,6 +2,7 @@ import React, { useState, DragEvent } from 'react';
 
 interface ConversationFormProps {
   onSubmit: (data: ConversationData) => void;
+  uploadError?: string | null;
 }
 
 export interface ConversationData {
@@ -10,20 +11,48 @@ export interface ConversationData {
 }
 
 const VALID_TYPES = ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/x-m4a', 'audio/webm'];
-const MAX_SIZE_MB = 25;
+const MAX_SIZE_MB = 200;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
 const validateFile = (file: File): string | null => {
   if (!VALID_TYPES.includes(file.type)) {
-    return 'Please upload an audio file (MP3, WAV, M4A, or WebM).';
+    return 'Please upload an audio file (MP3, WAV, or M4A).';
   }
   if (file.size > MAX_SIZE_BYTES) {
-    return `File exceeds ${MAX_SIZE_MB}MB. Please trim the recording or use a compressed format.`;
+    return `File exceeds ${MAX_SIZE_MB}MB limit.`;
   }
   return null;
 };
 
-const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
+const WaveformBars: React.FC<{ animated: boolean }> = ({ animated }) => (
+  <>
+    <style>{`
+      @keyframes cg-wave {
+        0%, 100% { transform: scaleY(0.3); }
+        50% { transform: scaleY(1); }
+      }
+    `}</style>
+    <div className="flex items-end justify-center gap-0.5 h-10 w-32">
+      {[...Array(18)].map((_, i) => (
+        <div
+          key={i}
+          className="w-1 rounded-full bg-blue-500"
+          style={{
+            height: '100%',
+            transformOrigin: 'bottom',
+            transform: animated ? undefined : `scaleY(${0.2 + Math.abs(Math.sin(i * 0.8)) * 0.8})`,
+            animation: animated
+              ? `cg-wave ${0.6 + (i % 4) * 0.15}s ease-in-out ${i * 0.04}s infinite`
+              : 'none',
+            opacity: animated ? 1 : 0.5,
+          }}
+        />
+      ))}
+    </div>
+  </>
+);
+
+const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadError }) => {
   const [agentId, setAgentId] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -39,15 +68,8 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
     }
   };
 
-  const onDragOver = (e: DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const onDragLeave = () => {
-    setIsDragging(false);
-  };
-
+  const onDragOver = (e: DragEvent) => { e.preventDefault(); setIsDragging(true); };
+  const onDragLeave = () => setIsDragging(false);
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
@@ -85,6 +107,20 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
       </div>
       <div className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Upload rejection banner — shown when backend rejects the file */}
+          {uploadError && (
+            <div className="flex items-start gap-3 bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg">
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              <div>
+                <p className="font-semibold text-sm">File rejected</p>
+                <p className="text-sm mt-0.5">{uploadError}</p>
+                <p className="text-xs text-red-600 mt-1">Please upload a valid call centre recording and try again.</p>
+              </div>
+            </div>
+          )}
+
           {/* Agent ID */}
           <div>
             <label htmlFor="agent_id" className="block text-sm font-medium text-gray-700 mb-1">
@@ -108,60 +144,52 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
 
           {/* Audio File Upload */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Audio File *
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Audio File *</label>
 
             {!audioFile ? (
-              /* Empty State */
               <label
                 htmlFor="audio_file"
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onDrop={onDrop}
                 className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
-                  isDragging ? 'border-brand-blue bg-blue-50 scale-[1.01]' : 'border-blue-200 bg-gray-50'
-                } ${errors.audio_file ? 'border-red-400' : 'hover:bg-gray-100'}`}
+                  isDragging
+                    ? 'border-brand-blue bg-blue-50 scale-[1.01]'
+                    : 'border-blue-200 bg-gray-50 hover:bg-blue-50 hover:border-brand-blue'
+                } ${errors.audio_file ? 'border-red-400' : ''}`}
               >
-                <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4 pointer-events-none">
-                  <div className="p-3 mb-3 bg-blue-100 rounded-full">
-                    <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                  </div>
-                  <p className="text-sm text-gray-700 font-medium">Drag your MP3 here or click to browse</p>
-                  <p className="text-xs text-gray-500 mt-1">Supports MP3, WAV, M4A (max {MAX_SIZE_MB}MB)</p>
+                <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
+                  <WaveformBars animated={isDragging} />
+                  <p className="text-sm text-gray-700 font-medium">
+                    {isDragging ? 'Drop to upload' : 'Drag your audio file here or click to browse'}
+                  </p>
+                  <p className="text-xs text-gray-500">Supported formats: MP3, WAV, M4A. Max 200MB per file.</p>
                 </div>
                 <input
                   type="file"
                   id="audio_file"
                   className="hidden"
                   accept=".mp3,.wav,.m4a,.webm"
-                  onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
+                  onChange={e => handleFileChange(e.target.files?.[0] || null)}
                 />
               </label>
             ) : (
-              /* Selected State: Preview Card */
-              <div className="relative w-full p-6 bg-slate-50 border border-gray-200 rounded-xl shadow-sm animate-in fade-in zoom-in duration-300">
+              <div className="relative w-full p-6 bg-slate-50 border border-gray-200 rounded-xl shadow-sm">
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-gray-900 truncate pr-4">
-                      {audioFile.name}
-                    </h3>
+                    <h3 className="text-sm font-semibold text-gray-900 truncate pr-4">{audioFile.name}</h3>
                     <p className="text-xs text-gray-500 mt-1">
-                      {(audioFile.size / (1024 * 1024)).toFixed(2)} MB • Ready for evaluation
+                      {(audioFile.size / (1024 * 1024)).toFixed(2)} MB · Ready for evaluation
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setAudioFile(null)}
-                    className="text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                    className="text-sm font-semibold text-brand-blue hover:opacity-70 transition-opacity"
                   >
                     Remove
                   </button>
                 </div>
-
-                {/* Waveform Visualization */}
                 <div className="flex items-end justify-between h-12 w-full px-2 opacity-60 pointer-events-none">
                   {[...Array(40)].map((_, i) => {
                     const heights = [20, 50, 80, 40, 60, 30, 90, 50, 70, 40];
@@ -177,12 +205,11 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
               </div>
             )}
 
-            {/* Disclaimer & Validation Errors */}
             <div className="mt-3">
               <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 bg-blue-50/50 p-2.5 rounded-md border border-blue-100/50">
                 <span className="text-blue-500 font-bold">ℹ</span>
                 <span>
-                  This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer. 
+                  This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
                 </span>
               </div>
               {errors.audio_file && (

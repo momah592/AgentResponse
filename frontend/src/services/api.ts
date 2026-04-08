@@ -165,6 +165,8 @@ export const listEvaluations = async (params: {
   page_size?: number;
   agent_id?: string;
   status?: string;
+  date_from?: string;
+  date_to?: string;
 }): Promise<GlobalEvaluationListResponse> => {
   const { data } = await api.get('/evaluations/evaluations', { params });
   return data;

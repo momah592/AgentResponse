@@ -17,10 +17,8 @@ from datetime import datetime
 
 from app.core.database import get_db, SessionLocal
 from app.models.database_models import Conversation, Evaluation, GuardrailResult
-from app.services.evaluation.guardrails.transcribe import (
-    speechToText,
-    rawTextToAnnotatedScript,
-)
+from app.services.evaluation.guardrails.transcribe import annotateTranscriptAsync
+from app.services.evaluation.guardrails.audio_processor import transcribe_audio
 from app.services.evaluation.guardrails.pii_redactor import detect_and_redact
 from app.services.llm.llm_client import LLMClient
 from app.services.evaluation.orchestrator import EvaluationOrchestrator
@@ -45,7 +43,7 @@ AUDIO_MEDIA_TYPES = {
 }
 
 MAX_BATCH_SIZE = 10
-MAX_FILE_SIZE = 25 * 1024 * 1024  # 25MB
+MAX_FILE_SIZE = 500 * 1024 * 1024  # 25MB
 VALID_EXTENSIONS = {".mp3", ".wav", ".m4a", ".mp4", ".webm"}
 
 # Max files processed simultaneously in a batch.
@@ -169,34 +167,42 @@ async def _run_single_file_pipeline(
 
         # Step 2: Transcribe
         transcription_start = time.time()
-        raw_transcript = await asyncio.to_thread(speechToText, str(audio_path))
+        raw_transcript = await transcribe_audio(str(audio_path))
         transcription_time = time.time() - transcription_start
         await _progress(job_id, "transcribe", "complete", transcription_time)
 
-        # Step 3: Annotate speakers
-        text_path = UPLOAD_DIR / f"{file_id}.txt"
-        with open(text_path, "w") as f:
-            f.write(raw_transcript)
-
-        await asyncio.to_thread(rawTextToAnnotatedScript, str(text_path))
+        # Step 3: Annotate speakers (async — does not block event loop)
+        annotation_start = time.time()
+        annotated_conversation = await annotateTranscriptAsync(raw_transcript)
+        annotation_time = time.time() - annotation_start
         await _progress(job_id, "annotate", "complete")
 
-        with open(text_path, "r") as f:
-            annotated_conversation = f.read()
+        # Step 3.5: Validate transcript looks like a real call.
+        # "error" severity aborts immediately — no LLM calls wasted on junk input.
+        # "warning" severity lets evaluation proceed with a caveat surfaced to the user.
+        call_severity, call_warning = validate_call_transcript(annotated_conversation)
 
-        # Step 3.5: Validate transcript looks like a real call
-        call_warning = validate_call_transcript(annotated_conversation)
+        if call_severity == "error":
+            raise ValueError(call_warning)
 
-        # Step 4: Evaluate (all guardrails in parallel inside orchestrator)
+        # Step 4 + 5: Evaluate and redact in parallel.
+        # Both only need the annotated transcript, so there is no dependency
+        # between them — running them simultaneously saves ~15-20s.
         evaluation_start = time.time()
         llm_client = LLMClient(model="gpt-4o-mini")
         orchestrator = EvaluationOrchestrator(llm_client)
 
-        evaluation_result = await orchestrator.evaluate(
-            conversation=annotated_conversation
+        evaluation_result, redacted_transcript = await asyncio.gather(
+            orchestrator.evaluate(conversation=annotated_conversation),
+            asyncio.to_thread(
+                detect_and_redact,
+                transcription=annotated_conversation,
+                use_llm=True,
+            ),
         )
 
         evaluation_time = time.time() - evaluation_start
+        redaction_time = 0.0  # ran in parallel with evaluation — not separately timed
         await _progress(job_id, "pii", "complete")
         await _progress(job_id, "tone", "complete")
         await _progress(job_id, "completeness", "complete")
@@ -297,6 +303,7 @@ async def _run_single_file_pipeline(
             "audio_url": audio_url,
             "processing_time": {
                 "transcription": round(transcription_time, 2),
+                "annotation": round(annotation_time, 2),
                 "evaluation": round(evaluation_time, 2),
                 "redaction": round(redaction_time, 2),
                 "total": round(total_time, 2),
@@ -313,7 +320,7 @@ async def _run_single_file_pipeline(
         if audio_path and audio_path.exists():
             audio_path.unlink()
         if text_path and text_path.exists():
-            text_path.unlink()
+            text_path.unlink()  # only exists if annotation failed mid-write (legacy path)
 
 
 @router.post("/upload")

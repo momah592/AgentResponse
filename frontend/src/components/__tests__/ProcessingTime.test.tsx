@@ -6,6 +6,7 @@ describe('ProcessingTime', () => {
   const processingTime = {
     total: 28.5,
     transcription: 12.3,
+    annotation: 0,
     evaluation: 14.2,
     redaction: 2.0,
   };
