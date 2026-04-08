@@ -36,6 +36,8 @@ function App() {
   const [analyticsAgentId, setAnalyticsAgentId] = useState('');
   const [analyticsData, setAnalyticsData] = useState<AgentAnalyticsResponse | null>(null);
   const [analyticsGuardrailData, setAnalyticsGuardrailData] = useState<GuardrailAverageItem[]>([]);
+  const [submittedAgentId, setSubmittedAgentId] = useState<string>('');
+  const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const mainRef = useRef<HTMLElement>(null);
 
   /* ---------------------------------------------------------------- */
@@ -126,8 +128,9 @@ function App() {
   const handleFormSubmit = async (data: ConversationData) => {
     setIsLoading(true);
     setError(null);
+    setSubmittedAgentId(data.agent_id);
     setEvaluationData(null);
-    setCompletedSteps([]);
+    setCompletedSteps([]);          // Reset progress for new evaluation
     const newJobId = crypto.randomUUID();
     setJobId(newJobId);
     try {
@@ -150,17 +153,19 @@ function App() {
     setCompletedSteps([]);
   };
 
-  const handleSelectEvaluation = async (evaluationId: string) => {
+  const handleSelectEvaluation = async (evaluationId: string, agentId?: string) => {
     try {
       const scrollY = mainRef.current?.scrollTop ?? 0;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
+      setSelectedAgentId(agentId || '');
+      setCurrentView('history');
       if (mainRef.current) mainRef.current.scrollTop = 0;
       (window as any).__historyScrollY = scrollY;
     } catch (err) {
-      console.error('Failed to load evaluation:', err);
-    }
-  };
+    console.error('Failed to load evaluation:', err);
+  }
+};
 
   const handleBackToHistory = () => {
     setSelectedEvaluationData(null);
@@ -186,8 +191,8 @@ function App() {
       <>
         {currentView === 'dashboard' && (
           <DashboardView
-            onSelectEvaluation={(id) => {
-              handleSelectEvaluation(id);
+            onSelectEvaluation={(id, agentId) => {
+              handleSelectEvaluation(id, agentId);
               setCurrentView('history');
             }}
           />
@@ -195,6 +200,12 @@ function App() {
 
         {currentView === 'upload' && (
           <>
+            {!evaluationData && !isLoading && (
+              <div className="max-w-2xl mx-auto mb-6">
+                <h1 className="text-4xl font-bold text-brand-blue">Upload Conversations</h1>
+                <p className="text-gray-500 mt-2 text-lg">Upload audio files to evaluate agent conversation quality</p>
+              </div>
+            )}
             {evaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
                 <button
@@ -206,11 +217,11 @@ function App() {
                   </svg>
                   New Evaluation
                 </button>
-                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} />
+                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} agentId={submittedAgentId} />
                 <div className="text-center">
                   <button
                     onClick={handleReset}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Submit Another Conversation
                   </button>
@@ -255,13 +266,19 @@ function App() {
 
         {currentView === 'history' && (
           <>
+            {!selectedEvaluationData && (
+              <div className="max-w-6xl mx-auto mb-6">
+                <h1 className="text-4xl font-bold text-brand-blue">Evaluation History</h1>
+                <p className="text-gray-500 mt-2 text-lg">View and search past evaluation results</p>
+              </div>
+            )}
             {selectedEvaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} />
+                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} agentId={selectedAgentId} />
                 <div className="text-center">
                   <button
                     onClick={handleBackToHistory}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Back to History
                   </button>
@@ -308,22 +325,26 @@ function App() {
         )}
 
         {currentView === 'guardrails' && (
-          <div className="max-w-2xl mx-auto">
-            <WeightsConfigPanel />
-          </div>
+          <WeightsConfigPanel />
         )}
 
         {currentView === 'analytics' && (
-          <AgentAnalyticsView
-            initialAgentId={analyticsAgentId}
-            initialData={analyticsData}
-            initialGuardrailData={analyticsGuardrailData}
-            onStateChange={(agentId, data, guardrailData) => {
-              setAnalyticsAgentId(agentId);
-              setAnalyticsData(data);
-              setAnalyticsGuardrailData(guardrailData);
-            }}
-          />
+          <>
+            <div className="max-w-6xl mx-auto mb-6">
+              <h1 className="text-4xl font-bold text-brand-blue">Agent Analytics</h1>
+              <p className="text-gray-500 mt-2 text-lg">Analyse agent performance and trends</p>
+            </div>
+            <AgentAnalyticsView
+              initialAgentId={analyticsAgentId}
+              initialData={analyticsData}
+              initialGuardrailData={analyticsGuardrailData}
+              onStateChange={(agentId, data, guardrailData) => {
+                setAnalyticsAgentId(agentId);
+                setAnalyticsData(data);
+                setAnalyticsGuardrailData(guardrailData);
+              }}
+            />
+          </>
         )}
       </>
     </AppShell>

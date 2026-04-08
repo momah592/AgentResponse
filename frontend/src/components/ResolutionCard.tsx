@@ -5,82 +5,112 @@ interface ResolutionCardProps {
   resolution: ResolutionMetric;
 }
 
-const SENTIMENT_CONFIG: Record<EndSentiment, { colour: string; emoji: string; label: string }> = {
-  satisfied:  { colour: 'text-green-600 bg-green-50 border-green-200',    emoji: '😊', label: 'Satisfied'  },
-  neutral:    { colour: 'text-gray-600 bg-gray-50 border-gray-200',       emoji: '😐', label: 'Neutral'    },
-  frustrated: { colour: 'text-orange-600 bg-orange-50 border-orange-200', emoji: '😤', label: 'Frustrated' },
-  escalated:  { colour: 'text-red-600 bg-red-50 border-red-200',          emoji: '🔺', label: 'Escalated'  },
+const SENTIMENT_CONFIG: Record<EndSentiment, { color: string; bg: string; border: string; emoji: string; label: string }> = {
+  satisfied:  { color: 'text-green-700',  bg: 'bg-green-100',  border: 'border-green-200',  emoji: '😊', label: 'Satisfied'  },
+  neutral:    { color: 'text-gray-700',   bg: 'bg-gray-100',   border: 'border-gray-200',   emoji: '😐', label: 'Neutral'    },
+  frustrated: { color: 'text-orange-700', bg: 'bg-orange-100', border: 'border-orange-200', emoji: '😤', label: 'Frustrated' },
+  escalated:  { color: 'text-red-700',    bg: 'bg-red-100',    border: 'border-red-200',    emoji: '🔺', label: 'Escalated'  },
 };
 
 const ResolutionCard: React.FC<ResolutionCardProps> = ({ resolution }) => {
   const sentiment = SENTIMENT_CONFIG[resolution.customer_end_sentiment] ?? SENTIMENT_CONFIG.neutral;
   const passed = resolution.resolution_success;
+  const scorePercent = resolution.resolution_score * 10;
 
   return (
-    <div className={`self-start p-4 rounded-xl border transition-all duration-200 ${
-      passed ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-200'
-    }`}>
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-full">
+      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-5">
+        Resolution Outcome
+      </h3>
 
-      {/* Top row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-bold text-gray-800 text-sm">Resolution Outcome</p>
-            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
-              passed
-                ? 'bg-green-100 text-green-700 border-green-200'
-                : 'bg-red-100 text-red-700 border-red-200'
-            }`}>
-              {passed ? 'Resolved' : 'Unresolved'}
+      {/* Score Circle and Status */}
+      <div className="flex items-center gap-6 mb-6">
+        {/* Circular Progress */}
+        <div className="relative w-24 h-24 flex-shrink-0">
+          <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+            <circle
+              cx="50" cy="50" r="40"
+              fill="none"
+              stroke="#E5E7EB"
+              strokeWidth="8"
+            />
+            <circle
+              cx="50" cy="50" r="40"
+              fill="none"
+              stroke={passed ? '#22C55E' : '#EF4444'}
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={`${scorePercent * 2.51} 251`}
+              className="transition-all duration-700"
+            />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className={`text-xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}`}>
+              {scorePercent}%
             </span>
           </div>
         </div>
 
-        {/* Score + icon */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className={`text-xl font-black ${passed ? 'text-green-600' : 'text-red-600'}`}>
-            {resolution.resolution_score}
-          </span>
-          <span className={`text-lg font-bold ${passed ? 'text-green-500' : 'text-red-500'}`}>
-            {passed ? '✓' : '✗'}
-          </span>
+        {/* Status Badge */}
+        <div>
+          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-semibold ${
+            passed 
+              ? 'bg-green-100 text-green-700 border border-green-200' 
+              : 'bg-red-100 text-red-700 border border-red-200'
+          }`}>
+            <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
+              passed ? 'bg-green-500' : 'bg-red-500'
+            } text-white`}>
+              {passed ? (
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              )}
+            </div>
+            {passed ? 'Issue Resolved' : 'Unresolved'}
+          </div>
+          
+          {/* Confidence */}
+          <p className="text-xs text-gray-400 mt-2">
+            Confidence: <span className="font-medium text-gray-600">{resolution.confidence}%</span>
+          </p>
         </div>
       </div>
 
-      {/* Score bar */}
-      <div className="mt-3 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-700 ${
-            passed ? 'bg-green-500' : resolution.resolution_score >= 5 ? 'bg-orange-400' : 'bg-red-500'
-          }`}
-          style={{ width: `${resolution.resolution_score * 10}%` }}
-        />
+      {/* Issue & Summary */}
+      <div className="space-y-3 mb-5">
+        <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Initial Issue</p>
+          <p className="text-sm text-gray-700">{resolution.initial_issue}</p>
+        </div>
+        <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+          <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Resolution Summary</p>
+          <p className="text-sm text-gray-700">{resolution.resolution_summary}</p>
+        </div>
       </div>
 
-      {/* Issue and summary*/}
-      <div className="mt-3 space-y-1">
-        <p className="text-xs text-gray-600">
-          <span className="font-medium text-gray-700">Issue: </span>{resolution.initial_issue}
-        </p>
-        <p className="text-xs text-gray-600">
-          <span className="font-medium text-gray-700">Outcome: </span>{resolution.resolution_summary}
-        </p>
-      </div>
-
-      {/* Sentiment chip — coloured per spec */}
-      <div className={`mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium ${sentiment.colour}`}>
-        <span>{sentiment.emoji}</span>
-        <span>Customer left {sentiment.label}</span>
+      {/* Customer Sentiment */}
+      <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${sentiment.bg} ${sentiment.border}`}>
+        <span className="text-2xl">{sentiment.emoji}</span>
+        <div>
+          <p className="text-xs text-gray-500">Customer End Sentiment</p>
+          <p className={`font-semibold ${sentiment.color}`}>{sentiment.label}</p>
+        </div>
       </div>
 
       {/* Low confidence warning */}
       {resolution.confidence < 50 && (
-        <p className="text-xs text-yellow-600 mt-2 flex items-center gap-1">
-          <span>⚠</span>
-          <span>Low confidence ({resolution.confidence}%) — consider manual review</span>
-        </p>
+        <div className="mt-4 px-3 py-2 bg-yellow-50 border border-yellow-200 rounded-lg flex items-center gap-2">
+          <svg className="w-4 h-4 text-yellow-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <p className="text-xs text-yellow-700">Low confidence — consider manual review</p>
+        </div>
       )}
-
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { EvaluationResponse, GuardrailResult } from '../types';
 import ScoreGauge from './ScoreGauge';
 import GuardrailCard from './GuardrailCard';
@@ -14,6 +14,7 @@ import ExportReportButton from './ExportReportButton';
 interface Props {
   data: EvaluationResponse;
   evaluationId?: string;
+  agentId?: string;
 }
 
 const GUARDRAIL_ORDER = [
@@ -25,115 +26,254 @@ const GUARDRAIL_ORDER = [
   'brand_voice_check',
 ];
 
-const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
+const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
   const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
   const backendHost = apiBase.replace('/api/v1', '');
   const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
- 
+  const [expandedGuardrail, setExpandedGuardrail] = useState<string | null>(null);
+
+  /**
+   * DATE HANDLING FIX:
+   * Since the backend string lacks a 'Z', we force it to be treated as UTC.
+   * Then we format it specifically for the Europe/Dublin timezone.
+   */
+  const getCorrectedDate = (dateStr: string) => {
+    if (!dateStr) return new Date();
+    const utcFormatted = dateStr.endsWith('Z') || dateStr.includes('+') 
+      ? dateStr 
+      : `${dateStr}Z`;
+    return new Date(utcFormatted);
+  };
+
+  const evaluationDate = getCorrectedDate(data.evaluated_at);
+
   const confidenceValues = Object.values(data.guardrails)
     .map(gr => gr.confidence)
     .filter((c): c is number => c !== undefined);
- 
+
   const avgConfidence = confidenceValues.length > 0
     ? Math.round(confidenceValues.reduce((a, b) => a + b, 0) / confidenceValues.length)
     : null;
- 
+
   const sortedGuardrails = GUARDRAIL_ORDER
     .filter(key => key in data.guardrails)
     .map(key => [key, data.guardrails[key]] as [string, GuardrailResult]);
 
+  const isCompliant = data.compliance_status === 'PASSED';
+  const isReview = data.compliance_status === 'WARNING';
+
+  // Sentiment configuration mapping
+  const sentimentConfig: Record<string, { icon: string; label: string; color: string }> = {
+    satisfied: { icon: '😊', label: 'Positive', color: 'text-green-600' },
+    neutral: { icon: '😐', label: 'Neutral', color: 'text-gray-600' },
+    frustrated: { icon: '😤', label: 'Frustrated', color: 'text-orange-600' },
+    escalated: { icon: '🔺', label: 'Escalated', color: 'text-red-600' },
+  };
+
+  const sentiment = data.metrics?.resolution?.customer_end_sentiment 
+    ? sentimentConfig[data.metrics.resolution.customer_end_sentiment]
+    : null;
+
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8 border border-gray-100 animate-scale-in">
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-4xl font-bold text-brand-blue">Evaluation Report</h1>
+          <p className="text-gray-500 mt-2 text-lg">
+            Agent: <span className="font-semibold text-gray-700">{agentId || 'Unknown'}</span>
+            <span className="mx-2">•</span>
+            {evaluationDate.toLocaleDateString('en-IE', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'Europe/Dublin',
+            })} at {evaluationDate.toLocaleTimeString('en-IE', {
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZone: 'Europe/Dublin',
+            })}
+          </p>
+        </div>
+        {evaluationId && (
+          <ExportReportButton 
+            evaluationId={evaluationId} 
+            agentId={agentId} 
+            evaluationDate={data.evaluated_at}
+          />
+        )}
+      </div>
+
+      {/* Warning Banner */}
       {data.warning && (
-        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-2">
+        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-center gap-2">
           <span className="text-lg">⚠️</span>
-          <div className="text-sm font-medium">{data.warning}</div>
+          <p className="text-sm font-medium">{data.warning}</p>
         </div>
       )}
+
+      {/* Summary Band */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+        <div className="grid grid-cols-3 gap-8">
+          
+          {/* Overall Score Section */}
+          <div className="flex flex-col">
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Overall Score</h3>
+            <div className="flex flex-col items-center flex-1">
+              <ScoreGauge score={data.overall_score} />
+              <div className="flex-1" />
+              {avgConfidence !== null && (
+                <div className="w-full mt-4 bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
+                  <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Average Confidence</p>
+                  <p className="text-lg font-bold text-gray-700 text-center">{avgConfidence}%</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Compliance Status Section */}
+          <div className="flex flex-col">
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Compliance Status</h3>
+            <div className="flex flex-col flex-1">
+              <div className={`px-4 py-3 rounded-lg font-bold text-lg flex items-center justify-center gap-2 ${
+                isCompliant 
+                  ? 'bg-green-100 text-green-700 border border-green-200' 
+                  : isReview
+                  ? 'bg-yellow-100 text-yellow-700 border border-yellow-300'
+                  : 'bg-red-100 text-red-700 border border-red-200'
+              }`}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                  isCompliant ? 'bg-green-500' : isReview ? 'bg-yellow-500' : 'bg-red-500'
+                } text-white flex-shrink-0`}>
+                  {isCompliant ? (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : isReview ? (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  )}
+                </div>
+                {isCompliant ? 'PASSED' : isReview ? 'REVIEW' : 'FAILED'}
+              </div>
+
+              <div className="flex-1 min-h-3" />
+
+              <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
+                <p className="text-xs text-gray-400 uppercase tracking-wide mb-2 text-center">Guardrail Checks</p>
+                <ul className="space-y-1.5">
+                  {Object.entries(data.guardrails).map(([name, gr]) => {
+                    const displayName = name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    return (
+                      <li key={name} className="text-sm flex items-center gap-2">
+                        {gr.passed ? (
+                          <span className="w-4 h-4 rounded-full bg-green-500 text-white flex items-center justify-center flex-shrink-0">
+                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
+                        ) : (
+                          <span className="w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center flex-shrink-0">
+                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </span>
+                        )}
+                        <span className={gr.passed ? 'text-green-700' : 'text-red-700'}>{displayName}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Summary Section */}
+          <div className="flex flex-col">
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Summary</h3>
+            <div className="flex flex-col flex-1">
+              <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
+                <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Resolution Score</p>
+                <p className="text-xl font-bold text-brand-blue text-center">
+                  {data.metrics?.resolution?.resolution_score !== undefined 
+                    ? `${data.metrics.resolution.resolution_score * 10}%`
+                    : '—'}
+                </p>
+              </div>
+              <div className="flex-1 min-h-3" />
+              <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
+                <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Outcome</p>
+                <p className="text-lg font-medium text-gray-800 text-center">
+                  {data.metrics?.resolution?.resolution_success 
+                    ? 'Issue Resolved' 
+                    : data.metrics?.resolution 
+                    ? 'Unresolved'
+                    : '—'}
+                </p>
+              </div>
+              <div className="flex-1 min-h-3" />
+              <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
+                <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">End Sentiment</p>
+                {sentiment ? (
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-lg">{sentiment.icon}</span>
+                    <span className={`text-lg font-medium ${sentiment.color}`}>{sentiment.label}</span>
+                  </div>
+                ) : (
+                  <p className="text-lg font-medium text-gray-800 text-center">—</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Audio Player */}
       {fullAudioUrl && (
         <AudioPlayer src={fullAudioUrl} label="Call Recording" />
       )}
 
-      {/* 1. Header: Score & Badge */}
-      <div className="flex justify-between items-center border-b pb-6">
-        <div>
-          <div className="flex items-center gap-4 mb-2">
-            <h2 className="text-gray-400 text-xs font-bold uppercase tracking-widest">Overall Quality</h2>
-            {evaluationId && <ExportReportButton evaluationId={evaluationId} />}
-          </div>
-          <ScoreGauge score={data.overall_score} />
-          {avgConfidence !== null && (
-            <p className="text-xs text-gray-500 mt-3 text-center">
-              Average confidence: <span className="font-bold text-gray-700">{avgConfidence}%</span>
-            </p>
-          )}
-        </div>
-
-        <div className="text-right">
-          <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-3">Compliance</p>
-          {(() => {
-            const isPassed = data.compliance_status.includes('PASSED');
-            const isReview = data.compliance_status.includes('REVIEW');
-
-            const failurePart = data.compliance_status.includes(' - ')
-              ? data.compliance_status.split(' - ')[1]
-              : null;
-            const failures = failurePart ? failurePart.split(', ') : [];
-
-            return (
-              <div className={`inline-block px-6 py-3 rounded-full font-black text-base tracking-wide text-left shadow-sm ${
-                isPassed
-                  ? 'bg-green-100 text-green-700 border-2 border-green-300'
-                  : isReview
-                  ? 'bg-yellow-100 text-yellow-700 border-2 border-yellow-400'
-                  : 'bg-red-100 text-red-700 border-2 border-red-400'
-              }`}>
-                {isPassed || isReview || failures.length === 0 ? (
-                  <span>{data.compliance_status}</span>
-                ) : (
-                  <>
-                    <div className="font-black mb-1">FAILED — Critical Issues:</div>
-                    <ul className="list-none space-y-0.5">
-                      {failures.map((f, i) => (
-                        <li key={i} className="text-sm font-semibold">• {f}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            );
-          })()}
-        </div>
-      </div>
-
-      {/* 2. Customer Context Banner */}
+      {/* Customer Context Banner */}
       {data.customer_context && (
         <CustomerContextBanner context={data.customer_context} />
       )}
 
-      {/* Resolution Section */}
-      {data.metrics?.resolution && (
-        <ResolutionCard resolution={data.metrics.resolution} />
+      {/* Resolution & Communication Quality Section */}
+      {(data.metrics?.resolution || data.metrics?.response_quality) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {data.metrics?.resolution && (
+            <ResolutionCard resolution={data.metrics.resolution} />
+          )}
+          {data.metrics?.response_quality && (
+            <MetricsPanel responseQuality={data.metrics.response_quality} />
+          )}
+        </div>
       )}
 
-      {/* 3. Guardrails Section */}
+      {/* Guardrails Section */}
       <section>
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {sortedGuardrails.map(([name, gr]) => (
-            <GuardrailCard key={name} name={name} gr={gr} />
+            <GuardrailCard 
+              key={name} 
+              name={name} 
+              gr={gr}
+              isExpanded={expandedGuardrail === name}
+              onToggleExpand={() => setExpandedGuardrail(
+                expandedGuardrail === name ? null : name
+              )}
+            />
           ))}
         </div>
       </section>
 
-      {/* 4. Response Quality Metrics */}
-      {data.metrics?.response_quality && (
-        <MetricsPanel responseQuality={data.metrics.response_quality} />
-      )}
-
-      {/* 5. Transcript Viewer */}
+      {/* Transcript Viewer */}
       {data.transcript && (
         <TranscriptViewer
           transcript={data.transcript}
@@ -142,12 +282,12 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId }) => {
         />
       )}
 
-      {/* 6. Processing Time */}
+      {/* Processing Time */}
       {data.processing_time && (
         <ProcessingTime processingTime={data.processing_time} />
       )}
 
-      {/* 7. Suggested Improvements */}
+      {/* Suggested Improvements */}
       <SuggestedImprovements suggestions={data.suggestions ?? []} />
     </div>
   );

@@ -4,6 +4,8 @@ import api from '../services/api';
 interface Props {
   evaluationId?: string;
   agentId?: string;
+  fullWidth?: boolean;
+  evaluationDate?: string;
 }
 
 const DownloadIcon = () => (
@@ -28,7 +30,7 @@ const CheckIcon = () => (
 
 type Format = 'docx' | 'csv';
 
-export default function ExportReportButton({ evaluationId, agentId }: Props) {
+export default function ExportReportButton({ evaluationId, agentId, evaluationDate }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<Format | null>(null);
   const [success, setSuccess] = useState<Format | null>(null);
@@ -44,6 +46,15 @@ export default function ExportReportButton({ evaluationId, agentId }: Props) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const formatDate = (dateString?: string) => {
+    const date = dateString ? new Date(dateString) : new Date();
+    const day = String(date.getDate()).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+
   const handleExport = async (format: Format) => {
     if (loading) return;
     setLoading(format);
@@ -52,13 +63,15 @@ export default function ExportReportButton({ evaluationId, agentId }: Props) {
     try {
       let url: string;
       let filename: string;
+      
+      const timestamp = evaluationDate ? formatDate(evaluationDate) : formatDate();
 
       if (evaluationId) {
-        url = `/reports/evaluation/${evaluationId}?format=${format}`;
-        filename = `evaluation-${evaluationId}.${format}`;
+        url = `/reports/evaluation/${evaluationId}?format=${format}`;        
+        filename = `Agent_${agentId || 'Unknown'}_Evaluation_${timestamp}.${format}`;
       } else if (agentId) {
         url = `/reports/agent/${agentId}?format=${format}`;
-        filename = `agent-report-${agentId}.${format}`;
+        filename = `Agent_${agentId}_Summary_${formatDate()}.${format}`;
       } else {
         throw new Error('No evaluationId or agentId provided');
       }
