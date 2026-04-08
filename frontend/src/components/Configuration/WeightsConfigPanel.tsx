@@ -52,6 +52,14 @@ const WEIGHT_TO_TIER = (w: number): Tier => {
   return 'Very High';
 };
 
+const TIER_BADGE_CLASSES: Record<Tier, string> = {
+  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300',
+  'Low':       'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+  'Medium':    'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+  'High':      'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
+  'Very High': 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300',
+};
+
 type Weights = Record<string, number>;
 
 export default function WeightsConfigPanel() {
@@ -195,8 +203,8 @@ export default function WeightsConfigPanel() {
       </div>
 
       {/* List card */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="divide-y divide-gray-100">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {order.map((key) => {
             const value = weights[key];
             const tier = WEIGHT_TO_TIER(value);
@@ -207,7 +215,7 @@ export default function WeightsConfigPanel() {
                 onDragStart={() => handleDragStart(key)}
                 onDragOver={(e) => handleDragOver(e, key)}
                 onDrop={handleDrop}
-                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors"
+                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-700/40 transition-colors"
               >
                 <span className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
                   <GripVertical className="w-5 h-5" />
@@ -220,19 +228,7 @@ export default function WeightsConfigPanel() {
                   <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-400">Importance:</span>
-                    <span
-                      className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor: tier === 'None' ? '#f3f4f6' :
-                          tier === 'Low' ? '#dbeafe' :
-                          tier === 'Medium' ? '#e0e7ff' :
-                          tier === 'High' ? '#ede9fe' : '#fce7f3',
-                        color: tier === 'None' ? '#6b7280' :
-                          tier === 'Low' ? '#1d4ed8' :
-                          tier === 'Medium' ? '#4338ca' :
-                          tier === 'High' ? '#7c3aed' : '#be185d',
-                      }}
-                    >
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${TIER_BADGE_CLASSES[tier]}`}>
                       {tier}
                     </span>
                   </div>
@@ -259,11 +255,11 @@ export default function WeightsConfigPanel() {
             <motion.div
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'tween', duration: 0.25 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl z-50 overflow-y-auto"
+              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-800 shadow-2xl z-50 overflow-y-auto"
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold text-gray-800">
+                  <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
                     Edit — {GUARDRAIL_LABELS[editingKey]}
                   </h2>
                   <button onClick={closeDrawer} className="p-2 hover:bg-gray-100 rounded transition-colors">
@@ -271,19 +267,19 @@ export default function WeightsConfigPanel() {
                   </button>
                 </div>
 
-                <p className="text-sm text-gray-500 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
 
                 <div className="space-y-3">
-                  <label className="text-sm font-medium text-gray-700">Importance level</label>
-                  <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Importance level</label>
+                  <div className="flex rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden">
                     {TIERS.map((tier, i) => (
                       <button
                         key={tier}
                         onClick={() => setDrawerTier(tier)}
                         className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${
-                          i > 0 ? 'border-l border-gray-200' : ''
+                          i > 0 ? 'border-l border-gray-200 dark:border-gray-600' : ''
                         } ${
-                          drawerTier === tier ? 'text-white' : 'text-gray-500 hover:bg-gray-50'
+                          drawerTier === tier ? 'text-white' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                         }`}
                         style={drawerTier === tier ? { backgroundColor: BRAND } : {}}
                       >
@@ -291,15 +287,15 @@ export default function WeightsConfigPanel() {
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-400">
-                    This maps to a weight of <strong>{TIER_TO_WEIGHT[drawerTier]}%</strong>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">
+                    This maps to a weight of <strong className="dark:text-gray-300">{TIER_TO_WEIGHT[drawerTier]}%</strong>
                   </p>
                 </div>
 
                 <div className="flex gap-3 mt-8">
                   <button
                     onClick={closeDrawer}
-                    className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-600 font-medium"
+                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 font-medium"
                   >
                     Cancel
                   </button>

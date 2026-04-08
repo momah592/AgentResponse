@@ -23,32 +23,14 @@ const validateFile = (file: File): string | null => {
   return null;
 };
 
-const WaveformBars: React.FC<{ animated: boolean }> = ({ animated }) => (
-  <>
-    <style>{`
-      @keyframes cg-wave {
-        0%, 100% { transform: scaleY(0.3); }
-        50% { transform: scaleY(1); }
-      }
-    `}</style>
-    <div className="flex items-end justify-center gap-0.5 h-10 w-32">
-      {[...Array(18)].map((_, i) => (
-        <div
-          key={i}
-          className="w-1 rounded-full bg-blue-500"
-          style={{
-            height: '100%',
-            transformOrigin: 'bottom',
-            transform: animated ? undefined : `scaleY(${0.2 + Math.abs(Math.sin(i * 0.8)) * 0.8})`,
-            animation: animated
-              ? `cg-wave ${0.6 + (i % 4) * 0.15}s ease-in-out ${i * 0.04}s infinite`
-              : 'none',
-            opacity: animated ? 1 : 0.5,
-          }}
-        />
-      ))}
-    </div>
-  </>
+const CloudUploadIcon: React.FC = () => (
+  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#255BE3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="16 16 12 12 8 16" />
+      <line x1="12" y1="12" x2="12" y2="21" />
+      <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+    </svg>
+  </div>
 );
 
 const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
@@ -144,7 +126,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
                 } ${errors.audio_file ? 'border-red-400' : ''}`}
               >
                 <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                  <WaveformBars animated={isDragging} />
+                  <CloudUploadIcon />
                   <p className="text-sm text-gray-700 font-medium">
                     {isDragging ? 'Drop to upload' : 'Drag your audio file here or click to browse'}
                   </p>
@@ -159,11 +141,11 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
                 />
               </label>
             ) : (
-              <div className="relative w-full p-6 bg-slate-50 border border-gray-200 rounded-xl shadow-sm">
+              <div className="relative w-full p-6 bg-slate-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl shadow-sm">
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold text-gray-900 truncate pr-4">{audioFile.name}</h3>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate pr-4">{audioFile.name}</h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       {(audioFile.size / (1024 * 1024)).toFixed(2)} MB · Ready for evaluation
                     </p>
                   </div>
@@ -191,7 +173,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
             )}
 
             <div className="mt-3">
-              <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 bg-blue-50/50 p-2.5 rounded-md border border-blue-100/50">
+              <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50/50 dark:bg-blue-900/20 p-2.5 rounded-md border border-blue-100/50 dark:border-blue-800/50">
                 <span className="text-blue-500 font-bold">ℹ</span>
                 <span>
                   This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
