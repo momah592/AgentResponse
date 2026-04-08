@@ -129,6 +129,7 @@ function App() {
     setIsLoading(true);
     setError(null);
     setSubmittedAgentId(data.agent_id);
+    setEvaluationData(null);
     setCompletedSteps([]);          // Reset progress for new evaluation
     const newJobId = crypto.randomUUID();
     setJobId(newJobId);
