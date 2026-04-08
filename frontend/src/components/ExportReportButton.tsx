@@ -67,10 +67,10 @@ export default function ExportReportButton({ evaluationId, agentId, evaluationDa
       const timestamp = evaluationDate ? formatDate(evaluationDate) : formatDate();
 
       if (evaluationId) {
-        url = `/reports/evaluation/${evaluationId}`;
+        url = `/reports/evaluation/${evaluationId}?format=${format}`;        
         filename = `Agent_${agentId || 'Unknown'}_Evaluation_${timestamp}.${format}`;
       } else if (agentId) {
-        url = `/reports/agent/${agentId}`;
+        url = `/reports/agent/${agentId}?format=${format}`;
         filename = `Agent_${agentId}_Summary_${formatDate()}.${format}`;
       } else {
         throw new Error('No evaluationId or agentId provided');
