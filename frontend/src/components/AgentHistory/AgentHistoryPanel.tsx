@@ -11,11 +11,23 @@ export interface EvaluationSummary {
 }
 
 interface AgentHistoryPanelProps {
-  onSelectEvaluation?: (evaluationId: string) => void;
+  onSelectEvaluation?: (evaluationId: string, agentId?: string) => void;
   onDataLoaded?: (evaluations: EvaluationSummary[], agentId: string) => void;
   initialAgentId?: string;
   initialEvaluations?: EvaluationSummary[];
 }
+
+const getScoreStyle = (score: number) => {
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+};
+
+const getStatusStyle = (score: number) => {
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+};
+
+const getStatusLabel = (score: number) => {
+  return score >= 7 ? 'PASSED' : 'FAILED';
+};
 
 export function AgentHistoryPanel({
   onSelectEvaluation,
@@ -72,19 +84,9 @@ export function AgentHistoryPanel({
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      timeZone: 'Europe/Dublin',
     });
   };
-
-  const scoreStyle = (score: number) =>
-    score >= 8 ? 'bg-green-100 text-green-700' :
-    score >= 6 ? 'bg-blue-100 text-blue-700' :
-    score >= 4 ? 'bg-yellow-100 text-yellow-700' :
-    'bg-red-100 text-red-700';
-
-  const statusStyle = (status: string) =>
-    status === 'PASSED'  ? 'border-green-300 bg-green-50 text-green-700' :
-    status === 'WARNING' ? 'border-yellow-300 bg-yellow-50 text-yellow-700' :
-                           'border-red-300 bg-red-50 text-red-700';
 
   return (
     <div className="space-y-5">
@@ -165,21 +167,21 @@ export function AgentHistoryPanel({
                   >
                     <td className="py-3 px-5 text-gray-600">{formatDateTime(evaluation.evaluated_at)}</td>
                     <td className="py-3 px-5">
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${scoreStyle(evaluation.score)}`}>
-                        {evaluation.score.toFixed(1)} / 10
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${getScoreStyle(evaluation.score)}`}>
+                        {evaluation.score.toFixed(1)}
                       </span>
                     </td>
                     <td className="py-3 px-5">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusStyle(evaluation.status)}`}>
-                        {evaluation.status}
+                      <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-medium ${getStatusStyle(evaluation.score)}`}>
+                        {getStatusLabel(evaluation.score)}
                       </span>
                     </td>
                     <td className="py-3 px-5">
                       <button
-                        onClick={() => onSelectEvaluation?.(evaluation.id)}
-                        className="text-xs font-medium text-brand-blue hover:underline transition-colors"
+                        onClick={() => onSelectEvaluation?.(evaluation.id, searchedAgentId || undefined)}
+                        className="px-4 py-1.5 bg-brand-blue text-white rounded-md text-sm font-medium hover:opacity-90 transition-opacity"
                       >
-                        View report →
+                        View
                       </button>
                     </td>
                   </tr>

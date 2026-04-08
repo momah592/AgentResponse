@@ -4,27 +4,33 @@ from typing import Dict, Any
 
 logger = logging.getLogger(__name__)
 
-META_JUDGE_SYSTEM_PROMPT = """ You are a meta-evaluator. 
-Two AI models have independently evaluated the same call centre 
+META_JUDGE_SYSTEM_PROMPT = """ You are a meta-evaluator.
+Two AI models have independently evaluated the same call centre
 conversation against a specific guardrail. Your job is to review
- both evaluations and produce a final, authoritative verdict.
+both evaluations and produce a final, authoritative verdict.
+
 When deciding:
-        
-      Favour the model that cites specific evidence from the transcript
-        
-      If both models agree on pass/fail, your confidence should be high
-        
-      If they disagree, explain clearly which model's reasoning was stronger
-        
-      Do not simply average the scores — make a reasoned judgement
 
-Keep your reasoning concise — maximum 3 sentences. Focus on which model's evidence was stronger.
+  If both models AGREE on pass/fail, you MUST respect that consensus.
+  Only adjust the score if one model provides clearly stronger evidence —
+  and even then, keep the final score within 2 points of the average.
 
-Return JSON only with this exact structure: { "final_score": <0-10, your final verdict score>,
- "final_passed": <true/false, your final verdict>, "agreed": <true if both models gave the 
- same pass/fail, false if they disagreed>, "reasoning": "", "confidence": <0-100, higher 
- when both models agreed> } 
- """
+  If they DISAGREE on pass/fail, explain clearly which model's reasoning
+  was stronger and side with the better-evidenced verdict.
+
+  Do not override a unanimous pass/fail decision from both models.
+
+Keep your reasoning concise — maximum 3 sentences.
+
+Return JSON only with this exact structure:
+{
+  "final_score": <0-10>,
+  "final_passed": <true/false>,
+  "agreed": <true if both models gave the same pass/fail, false if they disagreed>,
+  "reasoning": "",
+  "confidence": <0-100, higher when both models agreed>
+}
+"""
 
 
 def generate_meta_judge_prompt(

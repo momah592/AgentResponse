@@ -36,6 +36,8 @@ function App() {
   const [analyticsAgentId, setAnalyticsAgentId] = useState('');
   const [analyticsData, setAnalyticsData] = useState<AgentAnalyticsResponse | null>(null);
   const [analyticsGuardrailData, setAnalyticsGuardrailData] = useState<GuardrailAverageItem[]>([]);
+  const [submittedAgentId, setSubmittedAgentId] = useState<string>('');
+  const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const mainRef = useRef<HTMLElement>(null);
 
   /* ---------------------------------------------------------------- */
@@ -126,6 +128,8 @@ function App() {
   const handleFormSubmit = async (data: ConversationData) => {
     setIsLoading(true);
     setError(null);
+    setSubmittedAgentId(data.agent_id);
+    setEvaluationData(null);
     setCompletedSteps([]);          // Reset progress for new evaluation
     const newJobId = crypto.randomUUID();
     setJobId(newJobId);
@@ -133,6 +137,7 @@ function App() {
       const result = await createEvaluation(data, newJobId);
       setEvaluationData(result);
     } catch (err) {
+      // Stay on the form — error renders inside ConversationForm as an upload rejection banner
       setError(err instanceof Error ? err.message : 'An error occurred');
       console.error('Evaluation error:', err);
     } finally {
@@ -148,17 +153,19 @@ function App() {
     setCompletedSteps([]);
   };
 
-  const handleSelectEvaluation = async (evaluationId: string) => {
+  const handleSelectEvaluation = async (evaluationId: string, agentId?: string) => {
     try {
       const scrollY = mainRef.current?.scrollTop ?? 0;
       const { data } = await api.get(`/evaluations/evaluations/${evaluationId}`);
       setSelectedEvaluationData(data);
+      setSelectedAgentId(agentId || '');
+      setCurrentView('history');
       if (mainRef.current) mainRef.current.scrollTop = 0;
       (window as any).__historyScrollY = scrollY;
     } catch (err) {
-      console.error('Failed to load evaluation:', err);
-    }
-  };
+    console.error('Failed to load evaluation:', err);
+  }
+};
 
   const handleBackToHistory = () => {
     setSelectedEvaluationData(null);
@@ -184,8 +191,8 @@ function App() {
       <>
         {currentView === 'dashboard' && (
           <DashboardView
-            onSelectEvaluation={(id) => {
-              handleSelectEvaluation(id);
+            onSelectEvaluation={(id, agentId) => {
+              handleSelectEvaluation(id, agentId);
               setCurrentView('history');
             }}
           />
@@ -193,6 +200,12 @@ function App() {
 
         {currentView === 'upload' && (
           <>
+            {!evaluationData && !isLoading && (
+              <div className="max-w-2xl mx-auto mb-6">
+                <h1 className="text-4xl font-bold text-brand-blue">Upload Conversations</h1>
+                <p className="text-gray-500 mt-2 text-lg">Upload audio files to evaluate agent conversation quality</p>
+              </div>
+            )}
             {evaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
                 <button
@@ -204,11 +217,11 @@ function App() {
                   </svg>
                   New Evaluation
                 </button>
-                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} />
+                <EvaluationReport data={evaluationData} evaluationId={evaluationData.id} agentId={submittedAgentId} />
                 <div className="text-center">
                   <button
                     onClick={handleReset}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Submit Another Conversation
                   </button>
@@ -239,20 +252,7 @@ function App() {
 
                 {uploadTab === 'single' ? (
                   <>
-                    <ConversationForm onSubmit={handleFormSubmit} />
-                    {error && (
-                      <div className="max-w-2xl mx-auto mt-4">
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg flex items-start gap-2">
-                          <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                          </svg>
-                          <div>
-                            <strong className="font-bold">Error: </strong>
-                            <span>{error}</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <ConversationForm onSubmit={handleFormSubmit} uploadError={error} />
                   </>
                 ) : (
                   <div className="max-w-2xl mx-auto">
@@ -266,13 +266,19 @@ function App() {
 
         {currentView === 'history' && (
           <>
+            {!selectedEvaluationData && (
+              <div className="max-w-6xl mx-auto mb-6">
+                <h1 className="text-4xl font-bold text-brand-blue">Evaluation History</h1>
+                <p className="text-gray-500 mt-2 text-lg">View and search past evaluation results</p>
+              </div>
+            )}
             {selectedEvaluationData ? (
               <div className="max-w-4xl mx-auto space-y-6">
-                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} />
+                <EvaluationReport data={selectedEvaluationData} evaluationId={selectedEvaluationData.id} agentId={selectedAgentId} />
                 <div className="text-center">
                   <button
                     onClick={handleBackToHistory}
-                    className="bg-white text-primary py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
+                    className="bg-white text-brand-blue py-2 px-6 rounded-md hover:bg-gray-100 transition-colors font-medium shadow-sm"
                   >
                     Back to History
                   </button>
@@ -319,22 +325,26 @@ function App() {
         )}
 
         {currentView === 'guardrails' && (
-          <div className="max-w-2xl mx-auto">
-            <WeightsConfigPanel />
-          </div>
+          <WeightsConfigPanel />
         )}
 
         {currentView === 'analytics' && (
-          <AgentAnalyticsView
-            initialAgentId={analyticsAgentId}
-            initialData={analyticsData}
-            initialGuardrailData={analyticsGuardrailData}
-            onStateChange={(agentId, data, guardrailData) => {
-              setAnalyticsAgentId(agentId);
-              setAnalyticsData(data);
-              setAnalyticsGuardrailData(guardrailData);
-            }}
-          />
+          <>
+            <div className="max-w-6xl mx-auto mb-6">
+              <h1 className="text-4xl font-bold text-brand-blue">Agent Analytics</h1>
+              <p className="text-gray-500 mt-2 text-lg">Analyse agent performance and trends</p>
+            </div>
+            <AgentAnalyticsView
+              initialAgentId={analyticsAgentId}
+              initialData={analyticsData}
+              initialGuardrailData={analyticsGuardrailData}
+              onStateChange={(agentId, data, guardrailData) => {
+                setAnalyticsAgentId(agentId);
+                setAnalyticsData(data);
+                setAnalyticsGuardrailData(guardrailData);
+              }}
+            />
+          </>
         )}
       </>
     </AppShell>

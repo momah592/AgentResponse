@@ -2,6 +2,7 @@ import React, { useState, DragEvent } from 'react';
 
 interface ConversationFormProps {
   onSubmit: (data: ConversationData) => void;
+  uploadError?: string | null;
 }
 
 export interface ConversationData {
@@ -33,7 +34,7 @@ const CloudUploadIcon: React.FC = () => (
   </div>
 );
 
-const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
+const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadError }) => {
   const [agentId, setAgentId] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -88,6 +89,20 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit }) => {
       </div>
       <div className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Upload rejection banner — shown when backend rejects the file */}
+          {uploadError && (
+            <div className="flex items-start gap-3 bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg">
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+              <div>
+                <p className="font-semibold text-sm">File rejected</p>
+                <p className="text-sm mt-0.5">{uploadError}</p>
+                <p className="text-xs text-red-600 mt-1">Please upload a valid call centre recording and try again.</p>
+              </div>
+            </div>
+          )}
+
           {/* Agent ID */}
           <div>
             <label htmlFor="agent_id" className="block text-sm font-medium text-gray-700 mb-1">

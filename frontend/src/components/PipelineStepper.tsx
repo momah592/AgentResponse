@@ -15,8 +15,8 @@ const MAIN_STEPS = [
 const GUARDRAIL_CHIPS = [
   { id: 'pii',          label: 'PII' },
   { id: 'tone',         label: 'Tone' },
-  { id: 'accuracy',     label: 'Accuracy' },
   { id: 'completeness', label: 'Completeness' },
+  { id: 'accuracy',     label: 'Accuracy' },
   { id: 'profanity',    label: 'Profanity' },
   { id: 'brand_voice',  label: 'Brand Voice' },
 ];

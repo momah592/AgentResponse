@@ -177,8 +177,13 @@ async def _run_single_file_pipeline(
         annotation_time = time.time() - annotation_start
         await _progress(job_id, "annotate", "complete")
 
-        # Step 3.5: Validate transcript looks like a real call
-        call_warning = validate_call_transcript(annotated_conversation)
+        # Step 3.5: Validate transcript looks like a real call.
+        # "error" severity aborts immediately — no LLM calls wasted on junk input.
+        # "warning" severity lets evaluation proceed with a caveat surfaced to the user.
+        call_severity, call_warning = validate_call_transcript(annotated_conversation)
+
+        if call_severity == "error":
+            raise ValueError(call_warning)
 
         # Step 4 + 5: Evaluate and redact in parallel.
         # Both only need the annotated transcript, so there is no dependency
@@ -203,6 +208,18 @@ async def _run_single_file_pipeline(
         await _progress(job_id, "completeness", "complete")
         await _progress(job_id, "accuracy", "complete")
         await _progress(job_id, "scoring", "complete")
+
+        # Step 5: Redact PII before saving to database
+        redaction_start = time.time()
+        redacted_transcript = await asyncio.to_thread(
+            detect_and_redact,
+            transcription=annotated_conversation,
+            use_llm=True,
+        )
+        redaction_time = time.time() - redaction_start
+
+        # Calculate total time now (before DB save)
+        total_time = time.time() - start_time
 
         # Step 6: Save to database (redacted transcript only)
         conversation_record = Conversation(
@@ -237,6 +254,13 @@ async def _run_single_file_pipeline(
                 "conversation_metadata": evaluation_result.get(
                     "conversation_metadata", {}
                 ),
+                "customer_context": evaluation_result.get("customer_context", {}),
+                "processing_time": {
+                    "transcription": round(transcription_time, 2),
+                    "evaluation": round(evaluation_time, 2),
+                    "redaction": round(redaction_time, 2),
+                    "total": round(total_time, 2),
+                },
             },
         )
         db.add(evaluation_record)
@@ -254,8 +278,6 @@ async def _run_single_file_pipeline(
             db.add(guardrail_result)
 
         db.commit()
-
-        total_time = time.time() - start_time
 
         # Step 7: Move audio to served directory
         audio_url = None

@@ -38,10 +38,15 @@ export default function CarbonWidget() {
         aria-label="Carbon footprint"
         title="Carbon footprint"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-green-600 dark:text-green-400">
-          <path d="M12 22V12"/>
-          <path d="M12 12C12 12 7 9 7 5a5 5 0 0 1 10 0c0 4-5 7-5 7z"/>
-          <path d="M12 12c0 0-3 2-3 5"/>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-green-600 dark:text-green-400">
+          {/* Trunk */}
+          <rect x="10.5" y="16" width="3" height="6" rx="1"/>
+          {/* Bottom canopy */}
+          <polygon points="12,9 5,18 19,18"/>
+          {/* Middle canopy */}
+          <polygon points="12,5 6,14 18,14"/>
+          {/* Top canopy */}
+          <polygon points="12,1 7.5,10 16.5,10"/>
         </svg>
       </button>
 
