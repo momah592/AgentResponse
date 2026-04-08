@@ -41,12 +41,12 @@ const TIER_TO_WEIGHT: Record<Tier, number> = {
   'Very High': 50,
 };
 
-const TIER_STYLES: Record<Tier, { bg: string; text: string }> = {
-  'None':      { bg: 'bg-gray-100', text: 'text-gray-500' },
-  'Low':       { bg: 'bg-sky-100', text: 'text-sky-700' },
-  'Medium':    { bg: 'bg-blue-100', text: 'text-blue-700' },
-  'High':      { bg: 'bg-indigo-100', text: 'text-indigo-700' },
-  'Very High': { bg: 'bg-violet-100', text: 'text-violet-700' },
+const TIER_STYLES: Record<Tier, { bg: string; text: string; border: string }> = {
+  'None':      { bg: 'bg-gray-100', text: 'text-gray-500', border: 'border-gray-300' },
+  'Low':       { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-400' },
+  'Medium':    { bg: 'bg-yellow-100', text: 'text-yellow-700', border: 'border-yellow-400' },
+  'High':      { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-400' },
+  'Very High': { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-400' },
 };
 
 const WEIGHT_TO_TIER = (w: number): Tier => {
@@ -148,35 +148,14 @@ export default function WeightsConfigPanel() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-
-      {/* Toast notification */}
-      <AnimatePresence>
-        {message && (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"
-            style={{ backgroundColor: message.ok ? '#16a34a' : '#DC2626' }}
-          >
-            {message.ok ? (
-              <Check className="w-4 h-4 flex-shrink-0" />
-            ) : (
-              <X className="w-4 h-4 flex-shrink-0" />
-            )}
-            {message.text}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <div className="flex items-start justify-between">
+      {/* 1. Header with Integrated Action Buttons */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold text-brand-blue">Guardrail Weights</h1>
-          <p className="text-gray-500 mt-2 text-lg">Adjust evaluation weights</p>
+          <p className="text-gray-500 mt-2 text-lg">Adjust evaluation weights and compliance thresholds</p>
         </div>
-        <div className="flex items-center gap-3">
+        
+        <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={handleReset}
             className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-500 text-sm font-medium"
@@ -195,7 +174,7 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* List card */}
+      {/* 2. List card */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="divide-y divide-gray-100">
           {order.map((key) => {
@@ -237,7 +216,7 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* Drawer */}
+      {/* 3. Drawer logic stays here... */}
       <AnimatePresence>
         {editingKey && (
           <>
@@ -252,6 +231,7 @@ export default function WeightsConfigPanel() {
               className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl z-50 overflow-y-auto"
             >
               <div className="p-6">
+                {/* ... Drawer content ... */}
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-gray-800">
                     Edit — {GUARDRAIL_LABELS[editingKey]}
@@ -275,7 +255,7 @@ export default function WeightsConfigPanel() {
                           onClick={() => setDrawerTier(tier)}
                           className={`py-2.5 px-2 text-xs font-semibold rounded-lg border-2 transition-all ${
                             isSelected
-                              ? `${tierStyle.bg} ${tierStyle.text} border-current`
+                              ? `${tierStyle.bg} ${tierStyle.text} ${tierStyle.border}`
                               : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300 hover:text-gray-500'
                           }`}
                         >
@@ -290,22 +270,33 @@ export default function WeightsConfigPanel() {
                 </div>
 
                 <div className="flex gap-3 mt-8">
-                  <button
-                    onClick={closeDrawer}
-                    className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-600 font-medium"
-                  >
+                  <button onClick={closeDrawer} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-600 font-medium">
                     Cancel
                   </button>
-                  <button
-                    onClick={handleDrawerSave}
-                    className="flex-1 px-4 py-2.5 bg-brand-blue text-white rounded-lg hover:opacity-90 transition-opacity font-medium"
-                  >
+                  <button onClick={handleDrawerSave} className="flex-1 px-4 py-2.5 bg-brand-blue text-white rounded-lg hover:opacity-90 transition-opacity font-medium">
                     Apply
                   </button>
                 </div>
               </div>
             </motion.div>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* FIXED: Move Toast notification to the end so it doesn't affect space-y-6 logic */}
+      <AnimatePresence>
+        {message && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"
+            style={{ backgroundColor: message.ok ? '#16a34a' : '#DC2626' }}
+          >
+            {message.ok ? <Check className="w-4 h-4 flex-shrink-0" /> : <X className="w-4 h-4 flex-shrink-0" />}
+            {message.text}
+          </motion.div>
         )}
       </AnimatePresence>
     </div>
