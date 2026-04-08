@@ -68,29 +68,26 @@ const GuardrailChip: React.FC<{ label: string; isDone: boolean }> = ({ label, is
   <div
     className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-500 ${
       isDone
-        ? 'bg-green-50 border border-green-100'
-        : 'bg-blue-50 border border-blue-200 shadow-sm'
+        ? 'bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800/50'
+        : 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 shadow-sm'
     }`}
   >
-    {/* Status icon — same size/style as main step icons */}
     <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
-      isDone ? 'bg-green-500' : 'bg-blue-500'
+      isDone ? 'bg-green-500' : 'bg-blue-500 dark:bg-blue-400'
     }`}>
       {isDone ? <CheckIcon /> : <SpinnerIcon />}
     </div>
 
-    {/* Label */}
     <span className={`text-sm font-medium transition-colors duration-300 ${
-      isDone ? 'text-green-700' : 'text-blue-700'
+      isDone ? 'text-green-700 dark:text-green-400' : 'text-blue-700 dark:text-blue-300'
     }`}>
       {label}
     </span>
 
-    {/* Status tag */}
     {isDone ? (
-      <span className="ml-auto text-xs text-green-600 font-semibold">Done</span>
+      <span className="ml-auto text-xs text-green-600 dark:text-green-400 font-semibold">Done</span>
     ) : (
-      <span className="ml-auto text-xs text-blue-500 font-semibold animate-pulse">Running…</span>
+      <span className="ml-auto text-xs text-blue-500 dark:text-blue-300 font-semibold animate-pulse">Running…</span>
     )}
   </div>
 );
@@ -109,17 +106,17 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => 
 
   return (
     <div className="max-w-2xl mx-auto px-4">
-      <div className="bg-white rounded-2xl shadow-xl p-10 border border-gray-100">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-10 border border-gray-100 dark:border-gray-700">
 
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 mb-4">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-900/30 mb-4">
             {currentStep === 'done' ? (
               <svg className="w-7 h-7 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             ) : (
-              <svg className="w-7 h-7 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
+              <svg className="w-7 h-7 text-blue-600 dark:text-blue-400 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
               </svg>
@@ -143,16 +140,16 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => 
                 {/* Step row */}
                 <div
                   className={`flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-500 ${
-                    isDone    ? 'bg-green-50 border border-green-100' :
-                    isActive  ? 'bg-blue-50 border border-blue-200 shadow-sm' :
-                    isPending ? 'bg-gray-50 border border-transparent opacity-40' : ''
+                    isDone    ? 'bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800/50' :
+                    isActive  ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 shadow-sm' :
+                    isPending ? 'bg-gray-50 dark:bg-gray-700/30 border border-transparent opacity-40' : ''
                   }`}
                 >
                   {/* Status icon */}
                   <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 ${
                     isDone   ? 'bg-green-500' :
-                    isActive ? 'bg-blue-500' :
-                               'bg-gray-300'
+                    isActive ? 'bg-blue-500 dark:bg-blue-400' :
+                               'bg-gray-300 dark:bg-gray-600'
                   }`}>
                     {isDone ? <CheckIcon /> : isActive ? <SpinnerIcon /> : (
                       <span className="w-2 h-2 rounded-full bg-gray-400" />
@@ -161,9 +158,9 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => 
 
                   {/* Label */}
                   <span className={`text-sm font-medium transition-colors duration-300 ${
-                    isDone   ? 'text-green-700' :
-                    isActive ? 'text-blue-700' :
-                               'text-gray-400'
+                    isDone   ? 'text-green-700 dark:text-green-400' :
+                    isActive ? 'text-blue-700 dark:text-blue-300' :
+                               'text-gray-400 dark:text-gray-500'
                   }`}>
                     {step.label}
                   </span>
@@ -173,7 +170,7 @@ const PipelineStepper: React.FC<PipelineStepperProps> = ({ completedSteps }) => 
                     <span className="ml-auto text-xs text-green-600 font-semibold">Done</span>
                   )}
                   {isActive && (
-                    <span className="ml-auto text-xs text-blue-500 font-semibold animate-pulse">Running…</span>
+                    <span className="ml-auto text-xs text-blue-500 dark:text-blue-300 font-semibold animate-pulse">Running…</span>
                   )}
                 </div>
 
