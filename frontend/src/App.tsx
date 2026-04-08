@@ -324,13 +324,7 @@ function App() {
         )}
 
         {currentView === 'guardrails' && (
-          <div className="max-w-2xl mx-auto">
-            <div className="mb-6">
-              <h1 className="text-4xl font-bold text-brand-blue">Guardrails Configuration</h1>
-              <p className="text-gray-500 mt-2 text-lg">Adjust evaluation weights and compliance thresholds</p>
-            </div>
-            <WeightsConfigPanel />
-          </div>
+          <WeightsConfigPanel />
         )}
 
         {currentView === 'analytics' && (

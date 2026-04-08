@@ -3,9 +3,6 @@ import { Save, GripVertical, RotateCcw, Edit2, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 
-const BRAND = '#255BE3';
-const BRAND_HOVER = '#1E4FCC';
-
 const GUARDRAIL_LABELS: Record<string, string> = {
   pii_detection: 'PII Detection',
   accuracy: 'Accuracy',
@@ -42,6 +39,14 @@ const TIER_TO_WEIGHT: Record<Tier, number> = {
   'Medium':    20,
   'High':      35,
   'Very High': 50,
+};
+
+const TIER_STYLES: Record<Tier, { bg: string; text: string }> = {
+  'None':      { bg: 'bg-gray-100', text: 'text-gray-500' },
+  'Low':       { bg: 'bg-sky-100', text: 'text-sky-700' },
+  'Medium':    { bg: 'bg-blue-100', text: 'text-blue-700' },
+  'High':      { bg: 'bg-indigo-100', text: 'text-indigo-700' },
+  'Very High': { bg: 'bg-violet-100', text: 'text-violet-700' },
 };
 
 const WEIGHT_TO_TIER = (w: number): Tier => {
@@ -123,8 +128,6 @@ export default function WeightsConfigPanel() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Send tier labels as strings — the backend's resolve_weights normalises
-      // them to decimals that sum to 1.0, so we don't need to do any maths here.
       const tierLabels = Object.fromEntries(
         Object.entries(weights).map(([k, v]) => [k, WEIGHT_TO_TIER(v).toLowerCase().replace(' ', '_')])
       );
@@ -144,7 +147,7 @@ export default function WeightsConfigPanel() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl mx-auto space-y-6">
 
       {/* Toast notification */}
       <AnimatePresence>
@@ -168,10 +171,11 @@ export default function WeightsConfigPanel() {
       </AnimatePresence>
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold" style={{ color: BRAND }}>
-          Guardrail Weights
-        </h1>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-4xl font-bold text-brand-blue">Guardrail Weights</h1>
+          <p className="text-gray-500 mt-2 text-lg">Adjust evaluation weights</p>
+        </div>
         <div className="flex items-center gap-3">
           <button
             onClick={handleReset}
@@ -183,13 +187,10 @@ export default function WeightsConfigPanel() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 text-white rounded-lg transition-colors disabled:opacity-50 text-sm font-medium"
-            style={{ backgroundColor: BRAND }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-brand-blue text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 text-sm font-medium"
           >
             <Save className="w-4 h-4" />
-            {saving ? 'Saving...' : 'Save Weights'}
+            Save Weights
           </button>
         </div>
       </div>
@@ -200,6 +201,7 @@ export default function WeightsConfigPanel() {
           {order.map((key) => {
             const value = weights[key];
             const tier = WEIGHT_TO_TIER(value);
+            const tierStyle = TIER_STYLES[tier];
             return (
               <div
                 key={key}
@@ -214,25 +216,13 @@ export default function WeightsConfigPanel() {
                 </span>
 
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-base mb-1" style={{ color: BRAND }}>
+                  <h3 className="font-semibold text-base text-brand-blue mb-1">
                     {GUARDRAIL_LABELS[key]}
                   </h3>
                   <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-400">Importance:</span>
-                    <span
-                      className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
-                      style={{
-                        backgroundColor: tier === 'None' ? '#f3f4f6' :
-                          tier === 'Low' ? '#dbeafe' :
-                          tier === 'Medium' ? '#e0e7ff' :
-                          tier === 'High' ? '#ede9fe' : '#fce7f3',
-                        color: tier === 'None' ? '#6b7280' :
-                          tier === 'Low' ? '#1d4ed8' :
-                          tier === 'Medium' ? '#4338ca' :
-                          tier === 'High' ? '#7c3aed' : '#be185d',
-                      }}
-                    >
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${tierStyle.bg} ${tierStyle.text}`}>
                       {tier}
                     </span>
                   </div>
@@ -275,21 +265,24 @@ export default function WeightsConfigPanel() {
 
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-gray-700">Importance level</label>
-                  <div className="flex rounded-lg border border-gray-200 overflow-hidden">
-                    {TIERS.map((tier, i) => (
-                      <button
-                        key={tier}
-                        onClick={() => setDrawerTier(tier)}
-                        className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${
-                          i > 0 ? 'border-l border-gray-200' : ''
-                        } ${
-                          drawerTier === tier ? 'text-white' : 'text-gray-500 hover:bg-gray-50'
-                        }`}
-                        style={drawerTier === tier ? { backgroundColor: BRAND } : {}}
-                      >
-                        {tier}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-5 gap-2">
+                    {TIERS.map((tier) => {
+                      const isSelected = drawerTier === tier;
+                      const tierStyle = TIER_STYLES[tier];
+                      return (
+                        <button
+                          key={tier}
+                          onClick={() => setDrawerTier(tier)}
+                          className={`py-2.5 px-2 text-xs font-semibold rounded-lg border-2 transition-all ${
+                            isSelected
+                              ? `${tierStyle.bg} ${tierStyle.text} border-current`
+                              : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300 hover:text-gray-500'
+                          }`}
+                        >
+                          {tier}
+                        </button>
+                      );
+                    })}
                   </div>
                   <p className="text-xs text-gray-400">
                     This maps to a weight of <strong>{TIER_TO_WEIGHT[drawerTier]}%</strong>
@@ -305,10 +298,7 @@ export default function WeightsConfigPanel() {
                   </button>
                   <button
                     onClick={handleDrawerSave}
-                    className="flex-1 px-4 py-2.5 text-white rounded-lg transition-colors font-medium"
-                    style={{ backgroundColor: BRAND }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = BRAND_HOVER)}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = BRAND)}
+                    className="flex-1 px-4 py-2.5 bg-brand-blue text-white rounded-lg hover:opacity-90 transition-opacity font-medium"
                   >
                     Apply
                   </button>
