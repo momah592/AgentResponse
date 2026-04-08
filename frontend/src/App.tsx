@@ -200,7 +200,7 @@ function App() {
         {currentView === 'upload' && (
           <>
             {!evaluationData && !isLoading && (
-              <div className="max-w-2xl mx-auto mb-6">
+              <div className="max-w-4xl mx-auto mb-6">
                 <h1 className="text-4xl font-bold text-brand-blue">Upload Conversations</h1>
                 <p className="text-gray-500 mt-2 text-lg">Upload audio files to evaluate agent conversation quality</p>
               </div>
@@ -229,36 +229,30 @@ function App() {
             ) : isLoading ? (
               <PipelineStepper completedSteps={completedSteps} />
             ) : (
-              <>
+              <div className="max-w-4xl mx-auto">
                 {/* Tabs */}
-                <div className="max-w-2xl mx-auto">
-                  <div className="flex gap-2 border-b border-gray-200 mb-4">
-                    {(['single', 'batch'] as const).map(tab => (
-                      <button
-                        key={tab}
-                        onClick={() => setUploadTab(tab)}
-                        className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
-                          uploadTab === tab
-                            ? 'border-b-2 border-brand-blue text-brand-blue'
-                            : 'text-gray-500 hover:text-gray-700'
-                        }`}
-                      >
-                        {tab}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex gap-2 border-b border-gray-200 mb-4">
+                  {(['single', 'batch'] as const).map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setUploadTab(tab)}
+                      className={`px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                        uploadTab === tab
+                          ? 'border-b-2 border-brand-blue text-brand-blue'
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  ))}
                 </div>
 
                 {uploadTab === 'single' ? (
-                  <>
-                    <ConversationForm onSubmit={handleFormSubmit} uploadError={error} />
-                  </>
+                  <ConversationForm onSubmit={handleFormSubmit} uploadError={error} />
                 ) : (
-                  <div className="max-w-2xl mx-auto">
-                    <BatchUploadForm />
-                  </div>
+                  <BatchUploadForm />
                 )}
-              </>
+              </div>
             )}
           </>
         )}

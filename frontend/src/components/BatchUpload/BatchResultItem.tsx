@@ -50,7 +50,7 @@ export function BatchResultItem({ item }: Props) {
       </div>
 
       {item.status === 'success' && expanded && (
-        <div className="border-t border-gray-100 p-4">
+        <div className="border-t border-gray-100 p-6 bg-[#F5F6FA]">
           <EvaluationReport data={item as unknown as EvaluationResponse} />
         </div>
       )}

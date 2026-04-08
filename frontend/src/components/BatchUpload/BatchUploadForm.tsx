@@ -147,7 +147,7 @@ export function BatchUploadForm() {
           50% { transform: scaleY(1); }
         }
       `}</style>
-      <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
+      <div className="w-full bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-6 py-5 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-brand-blue">Submit Batch for Evaluation</h2>
         </div>
@@ -161,8 +161,8 @@ export function BatchUploadForm() {
               value={agentId}
               onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agentId: undefined })); }}
               placeholder="e.g. A001"
-              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
-                errors.agentId ? 'border-red-500' : 'border-gray-300'
+              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all ${
+                errors.agentId ? 'border-red-500' : 'border-gray-200'
               }`}
             />
             {errors.agentId && <p className="mt-1 text-sm text-red-600">{errors.agentId}</p>}
@@ -180,14 +180,13 @@ export function BatchUploadForm() {
               onDragOver={onDragOver}
               onDragLeave={onDragLeave}
               onDrop={onDrop}
-              className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
+              className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200 ${
                 isDragging
                   ? 'border-brand-blue bg-blue-50 scale-[1.01]'
                   : 'border-blue-200 bg-gray-50 hover:bg-blue-50 hover:border-brand-blue'
               } ${errors.files?.length ? 'border-red-400' : ''}`}
             >
               <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                {/* Waveform bars — identical to Single tab */}
                 <div className="flex items-end justify-center gap-0.5 h-10 w-32">
                   {[...Array(18)].map((_, i) => (
                     <div
@@ -235,19 +234,19 @@ export function BatchUploadForm() {
             {errors.files?.map((e, i) => (
               <p key={i} className="mt-1 text-sm text-red-600">{e}</p>
             ))}
+
             <div className="mt-3">
-            <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 bg-blue-50/50 p-2.5 rounded-md border border-blue-100/50">
-              <span className="text-blue-500 font-bold">ℹ</span>
-              <span>
-                This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
-              </span>
+              <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 bg-blue-50/50 p-2.5 rounded-lg border border-blue-100/50">
+                <span className="text-blue-500 font-bold">ℹ</span>
+                <span>
+                  This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
+                </span>
+              </div>
             </div>
-          </div>
-                      
 
             {/* Batch time warning */}
             {showTimeWarning && files.length > 0 && !isLoading && !result && (
-              <div className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-amber-700 bg-amber-50 p-2.5 rounded-md border border-amber-100">
+              <div className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-100">
                 <span className="font-bold">⚠</span>
                 <span>
                   {files.length} files selected — estimated processing time is ~{Math.ceil(estimatedSeconds / 60)} minutes. This batch may take a while.
@@ -257,11 +256,11 @@ export function BatchUploadForm() {
           </div>
 
           {/* Submit */}
-          <div className="pt-4">
+          <div className="pt-2">
             <button
               onClick={handleSubmit}
               disabled={isLoading}
-              className="w-full bg-brand-blue text-white py-3 px-4 rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-opacity font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full bg-brand-blue text-white py-3 px-4 rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-all font-semibold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isLoading
                 ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}…`
