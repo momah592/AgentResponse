@@ -84,8 +84,11 @@ export default function WeightsConfigPanel() {
         const parsed = Object.fromEntries(
           Object.entries(raw).map(([k, v]) => [k, Math.round((v as number) * 100)])
         );
-        setWeights(parsed);
-        setOrder(Object.keys(parsed));
+        // Zero-out any DEFAULT_WEIGHTS keys not returned by the API (backend dropped them as None)
+        const zeroed = Object.fromEntries(Object.keys(DEFAULT_WEIGHTS).map(k => [k, 0]));
+        const merged = { ...zeroed, ...parsed };
+        setWeights(merged);
+        setOrder(Object.keys(merged));
       })
       .catch(() => {});
   }, []);

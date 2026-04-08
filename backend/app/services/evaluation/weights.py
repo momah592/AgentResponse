@@ -58,14 +58,12 @@ def resolve_weights(raw: Dict[str, float | str]) -> Dict[str, float]:
             resolved[key] = float(value)
  
     # Drop zero-weight guardrails entirely
-    active = {k: v for k, v in resolved.items() if v > 0.0}
- 
-    if not active:
+    if not any(v > 0.0 for v in resolved.values()):
         raise ValueError("At least one guardrail must have a non-zero weight.")
- 
-    # Normalise so active weights sum to 1.0
-    total = sum(active.values())
-    normalised = {k: round(v / total, 6) for k, v in active.items()}
- 
+
+    # Normalise non-zero weights so they sum to 1.0, preserve zeros
+    total = sum(v for v in resolved.values() if v > 0.0)
+    normalised = {k: round(v / total, 6) if v > 0.0 else 0.0 for k, v in resolved.items()}
+
     return normalised
  
