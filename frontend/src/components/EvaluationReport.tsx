@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { EvaluationResponse, GuardrailResult } from '../types';
 import ScoreGauge from './ScoreGauge';
 import GuardrailCard from './GuardrailCard';
@@ -30,6 +30,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
   const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:8000/api/v1';
   const backendHost = apiBase.replace('/api/v1', '');
   const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
+  const [expandedGuardrail, setExpandedGuardrail] = useState<string | null>(null);
 
   const confidenceValues = Object.values(data.guardrails)
     .map(gr => gr.confidence)
@@ -263,7 +264,15 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
         <h3 className="text-lg font-bold text-gray-800 mb-4">Guardrail Checks</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {sortedGuardrails.map(([name, gr]) => (
-            <GuardrailCard key={name} name={name} gr={gr} />
+            <GuardrailCard 
+              key={name} 
+              name={name} 
+              gr={gr}
+              isExpanded={expandedGuardrail === name}
+              onToggleExpand={() => setExpandedGuardrail(
+                expandedGuardrail === name ? null : name
+              )}
+            />
           ))}
         </div>
       </section>

@@ -12,12 +12,10 @@ interface ViolationInfo {
   description: string;
 }
 
-
 const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) => {
   const [show, setShow] = useState(false);
-  const [hoveredLine, setHoveredLine] = useState<number | null>(null);
-  // "lineIndex-guardrailName"
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expandedLines, setExpandedLines] = useState<Set<number>>(new Set());
+  const [activeViolation, setActiveViolation] = useState<string | null>(null); // "lineIndex-guardrailName"
 
   // Build map: line_text → [{ guardrail, description }]
   const lineViolationMap = new Map<string, ViolationInfo[]>();
@@ -49,158 +47,257 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
   if (metrics?.response_quality) {
     const rq = metrics.response_quality;
     const qualityMetrics = [
-      { key: 'relevance'   as const, label: 'Relevance'   },
-      { key: 'clarity'     as const, label: 'Clarity'     },
+      { key: 'relevance' as const, label: 'Relevance' },
+      { key: 'clarity' as const, label: 'Clarity' },
       { key: 'conciseness' as const, label: 'Conciseness' },
     ];
 
-   qualityMetrics.forEach(({ key, label }) => {
-    const metric = rq[key];
-    metric?.offending_lines?.forEach(line => {
-      const trimmed = line.trim();
-      const existing = lineViolationMap.get(trimmed) ?? [];
-      lineViolationMap.set(trimmed, [...existing, { guardrail: label, description: metric.reason }]);
+    qualityMetrics.forEach(({ key, label }) => {
+      const metric = rq[key];
+      metric?.offending_lines?.forEach(line => {
+        const trimmed = line.trim();
+        const existing = lineViolationMap.get(trimmed) ?? [];
+        lineViolationMap.set(trimmed, [...existing, { guardrail: label, description: metric.reason }]);
+      });
     });
-});
   }
-
-  const failures = Object.entries(guardrails)
-    .filter(([, gr]) => !gr.passed)
-    .map(([name, gr]) => ({ name: name.replace(/_/g, ' '), reason: gr.reason }));
 
   const lines = transcript.split('\n').filter(l => l.trim());
 
-  const lineClass = (line: string): string => {
-    if (lineViolationMap.has(line.trim())) return 'border-l-4 border-red-400 bg-red-50 pl-3';
-    if (line.startsWith('Agent:'))    return 'border-l-4 border-blue-300 bg-blue-50 pl-3';
-    if (line.startsWith('Customer:')) return 'border-l-4 border-gray-200 bg-gray-50 pl-3';
-    return 'pl-3';
+  const toggleLineExpanded = (index: number) => {
+    setExpandedLines(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(index)) {
+        newSet.delete(index);
+        // Also clear any active violation for this line
+        if (activeViolation?.startsWith(`${index}-`)) {
+          setActiveViolation(null);
+        }
+      } else {
+        newSet.add(index);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleViolation = (key: string) => {
+    setActiveViolation(prev => prev === key ? null : key);
+  };
+
+  const getLineStyle = (line: string): { border: string; bg: string; icon: React.ReactNode } => {
+    if (lineViolationMap.has(line.trim())) {
+      return {
+        border: 'border-l-red-500',
+        bg: 'bg-red-50',
+        icon: (
+          <div className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+        ),
+      };
+    }
+    if (line.startsWith('Agent:')) {
+      return {
+        border: 'border-l-brand-blue',
+        bg: 'bg-blue-50',
+        icon: (
+          <div className="w-6 h-6 rounded-full bg-brand-blue text-white flex items-center justify-center flex-shrink-0">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+        ),
+      };
+    }
+    if (line.startsWith('Customer:')) {
+      return {
+        border: 'border-l-gray-400',
+        bg: 'bg-gray-50',
+        icon: (
+          <div className="w-6 h-6 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center flex-shrink-0">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+        ),
+      };
+    }
+    return {
+      border: 'border-l-gray-200',
+      bg: 'bg-white',
+      icon: null,
+    };
   };
 
   const formatLine = (line: string) => {
     const colonIdx = line.indexOf(':');
     if (colonIdx === -1) return <span className="text-gray-700 text-sm">{line}</span>;
-    const speaker = line.slice(0, colonIdx + 1);
-    const text    = line.slice(colonIdx + 1);
-    const speakerColor = line.startsWith('Agent:') ? 'text-blue-700 font-bold' : 'text-gray-600 font-bold';
+    const speaker = line.slice(0, colonIdx);
+    const text = line.slice(colonIdx + 1).trim();
+    const isAgent = line.startsWith('Agent:');
     return (
-      <>
-        <span className={`text-xs mr-2 ${speakerColor}`}>{speaker}</span>
-        <span className="text-gray-700 text-sm">{text}</span>
-      </>
+      <div>
+        <span className={`text-xs font-semibold ${isAgent ? 'text-brand-blue' : 'text-gray-500'}`}>
+          {speaker}
+        </span>
+        <p className="text-sm text-gray-700 mt-0.5">{text}</p>
+      </div>
     );
   };
 
-  const isLineActive = (i: number) =>
-    hoveredLine === i || expanded?.startsWith(`${i}-`);
+  const violationCount = lineViolationMap.size;
 
   return (
-    <section>
-      <button
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      {/* Header */}
+      <div 
+        className="px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
         onClick={() => setShow(!show)}
-        className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors"
       >
-        <svg
-          className={`w-4 h-4 transition-transform duration-200 ${show ? 'rotate-90' : ''}`}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-        {show ? 'Hide Transcript' : 'View Transcript'}
-      </button>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="font-semibold text-gray-800">Conversation Transcript</h3>
+            <p className="text-xs text-gray-500">{lines.length} messages</p>
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          {violationCount > 0 && (
+            <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-100 text-red-700 border border-red-200">
+              {violationCount} {violationCount === 1 ? 'issue' : 'issues'} flagged
+            </span>
+          )}
+          <button className="flex items-center gap-1 text-sm text-gray-700 hover:underline">
+            <span>{show ? 'Hide transcript' : 'Show transcript'}</span>
+            <svg 
+              className={`w-4 h-4 transition-transform duration-200 ${show ? 'rotate-180' : ''}`} 
+              fill="none" 
+              stroke="currentColor" 
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
 
       {show && (
-        <div className="mt-4 space-y-4">
+        <div className="border-t border-gray-100">
           {/* Legend */}
-          <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-            <span className="font-semibold">Highlights:</span>
-            {lineViolationMap.size > 0 && (
-              <span className="flex items-center gap-1">
-                <span className="w-3 h-3 rounded-sm bg-red-300 inline-block" /> Violation flagged (hover for details)
+          <div className="px-6 py-3 bg-gray-50 border-b border-gray-100 flex flex-wrap gap-4 text-xs text-gray-500">
+            <span className="font-semibold text-gray-600">Legend:</span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-brand-blue" /> Agent
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-gray-400" /> Customer
+            </span>
+            {violationCount > 0 && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-red-500" /> Issue flagged
               </span>
             )}
-            <span className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm bg-blue-200 inline-block" /> Agent
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm bg-gray-200 inline-block" /> Customer
-            </span>
           </div>
 
           {/* Transcript lines */}
-          <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-2 max-h-80 overflow-y-auto font-mono">
+          <div className="p-4 space-y-2 max-h-96 overflow-y-auto">
             {lines.map((line, i) => {
               const violations = lineViolationMap.get(line.trim());
-              const active = violations && isLineActive(i);
-              const activeViolation = expanded?.startsWith(`${i}-`)
-                ? violations?.find(v => expanded === `${i}-${v.guardrail}`)
+              const hasViolations = violations && violations.length > 0;
+              const isExpanded = expandedLines.has(i);
+              const lineStyle = getLineStyle(line);
+              
+              // Find the active violation for this line (if any)
+              const currentActiveViolation = activeViolation?.startsWith(`${i}-`)
+                ? violations?.find(v => activeViolation === `${i}-${v.guardrail}`)
                 : null;
 
               return (
                 <div
                   key={i}
-                  className={`py-1.5 rounded text-sm leading-relaxed ${lineClass(line)}`}
-                  onMouseEnter={() => violations && setHoveredLine(i)}
-                  onMouseLeave={() => {
-                    setHoveredLine(null);
-                    // Only close description if mouse leaves — keeps it readable
-                    if (expanded?.startsWith(`${i}-`)) setExpanded(null);
-                  }}
+                  className={`p-3 rounded-lg border-l-4 ${lineStyle.border} ${lineStyle.bg} transition-all duration-200`}
                 >
-                  {/* Line text */}
-                  {formatLine(line)}
+                  <div className="flex items-start gap-3">
+                    {lineStyle.icon}
+                    <div className="flex-1 min-w-0">
+                      {formatLine(line)}
 
-                  {/* Inline guardrail chips — appear below line text on hover, stay open while expanded */}
-                  {active && (
-                    <div className="mt-1 flex items-center gap-1 flex-wrap">
-                      <span className="text-red-400 text-xs">⚠</span>
-                      {violations!.map((v, j) => {
-                        const key = `${i}-${v.guardrail}`;
-                        const isOpen = expanded === key;
-                        return (
-                          <React.Fragment key={j}>
-                            {j > 0 && <span className="text-gray-400 text-xs">,</span>}
-                            <button
-                              onClick={() => setExpanded(prev => prev === key ? null : key)}
-                              className="text-xs text-white bg-gray-800 px-2 py-0.5 rounded underline decoration-dotted hover:bg-gray-700 transition-colors whitespace-nowrap"
-                            >
-                              {v.guardrail}
-                            </button>
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-                  )}
+                      {/* Show/Hide details button for flagged messages */}
+                      {hasViolations && (
+                        <button
+                          onClick={() => toggleLineExpanded(i)}
+                          className="mt-2 flex items-center gap-1 text-sm text-gray-700 hover:underline"
+                        >
+                          <span>{isExpanded ? 'Hide details' : 'Show details'}</span>
+                          <svg 
+                            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
+                            fill="none" 
+                            stroke="currentColor" 
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+                      )}
 
-                  {/* Description box — appears directly below the chips when one is clicked */}
-                  {activeViolation && (
-                    <div className="mt-1.5 px-3 py-2 bg-gray-800 text-white rounded-lg text-xs max-w-sm shadow-sm leading-relaxed">
-                      <span className="font-semibold text-red-400">{activeViolation.guardrail}: </span>
-                      {activeViolation.description}
+                      {/* Expanded: Show violation chips */}
+                      {hasViolations && isExpanded && (
+                        <div className="mt-3">
+                          {/* Violation chips */}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {violations.map((v, j) => {
+                              const key = `${i}-${v.guardrail}`;
+                              const isActive = activeViolation === key;
+                              return (
+                                <button
+                                  key={j}
+                                  onClick={() => toggleViolation(key)}
+                                  className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
+                                    isActive 
+                                      ? 'bg-red-600 text-white' 
+                                      : 'bg-red-100 text-red-700 hover:bg-red-200'
+                                  }`}
+                                >
+                                  {v.guardrail}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Black box description for active violation */}
+                          {currentActiveViolation && (
+                            <div className="mt-2 p-3 bg-gray-800 text-white rounded-lg text-sm shadow-lg">
+                              <div className="flex items-start gap-2">
+                                <svg className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <div>
+                                  <p className="font-semibold text-red-400 text-xs uppercase tracking-wide mb-1">
+                                    {currentActiveViolation.guardrail}
+                                  </p>
+                                  <p className="text-gray-200 leading-relaxed">{currentActiveViolation.description}</p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
           </div>
-
-          {/* Violation summary */}
-          {failures.length > 0 && (
-            <div className="space-y-2">
-              {failures.map((f, i) => (
-                <div key={i} className="flex gap-2 p-3 bg-red-50 border border-red-100 rounded-lg text-xs">
-                  <span className="text-red-500 font-bold flex-shrink-0">⚠</span>
-                  <div>
-                    <span className="font-bold text-red-700 capitalize">{f.name}: </span>
-                    <span className="text-gray-600">{f.reason}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       )}
-    </section>
+    </div>
   );
 };
 

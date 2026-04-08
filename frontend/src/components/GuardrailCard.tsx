@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { GuardrailResult } from '../types';
 import ModelComparisonPanel from './ModelComparisonPanel';
 
 interface Props {
   name: string;
   gr: GuardrailResult;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
 }
 
 const DISPLAY_NAMES: Record<string, string> = {
@@ -16,73 +18,93 @@ const DISPLAY_NAMES: Record<string, string> = {
   brand_voice_check: 'Brand Voice & Compliance',
 };
 
-const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
-  const [expanded, setExpanded] = useState(false);
+const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }) => {
   const label = DISPLAY_NAMES[name] ?? name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   // Determine status
-  const status = gr.passed ? 'pass' : gr.score >= 5 ? 'warning' : 'fail';
-  
-  // Determine confidence level
-  const confidenceLevel = gr.confidence !== undefined 
-    ? gr.confidence >= 70 ? 'HIGH' : gr.confidence >= 40 ? 'MED' : 'LOW'
-    : null;
+  const status = gr.passed ? 'pass' : 'fail';
 
-  // Border and status colors
-  const borderColor = status === 'pass' ? 'border-l-green-500' : status === 'warning' ? 'border-l-yellow-500' : 'border-l-red-500';
-  const statusBarColor = status === 'pass' ? 'bg-green-500' : status === 'warning' ? 'bg-yellow-500' : 'bg-red-500';
-  
-  const confidenceBadgeStyles = {
-    HIGH: 'bg-green-100 text-green-700',
-    MED: 'bg-yellow-100 text-yellow-700',
-    LOW: 'bg-red-100 text-red-700',
+  // Status config
+  const statusConfig = {
+    pass: {
+      border: 'border-l-green-500',
+      bar: 'bg-green-500',
+      badge: 'bg-green-100 text-green-700 border-green-200',
+      icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+        </svg>
+      ),
+      label: 'Passed',
+    },
+    fail: {
+      border: 'border-l-red-500',
+      bar: 'bg-red-500',
+      badge: 'bg-red-100 text-red-700 border-red-200',
+      icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      ),
+      label: 'Failed',
+    },
   };
+
+  const config = statusConfig[status];
 
   // Calculate score percentage (assuming score is out of 10)
   const scorePercent = Math.round((gr.score / 10) * 100);
 
   return (
-    <div className={`self-start bg-white rounded-lg shadow-sm border-l-4 ${borderColor} overflow-hidden`}>
+    <div 
+      className={`bg-white rounded-xl shadow-sm border-l-4 ${config.border} overflow-hidden border border-gray-100 transition-all duration-300 ${
+        isExpanded ? 'col-span-full' : ''
+      }`}
+    >
       <div className="p-5">
         {/* Header row */}
         <div className="flex items-start justify-between mb-4">
-          <h3 className="font-semibold text-gray-800">{label}</h3>
-          {confidenceLevel && (
-            <span className={`text-xs px-2 py-1 rounded font-medium ${confidenceBadgeStyles[confidenceLevel]}`}>
-              {confidenceLevel}
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-gray-800">{label}</h3>
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${config.badge} flex items-center gap-1`}>
+              {config.icon}
+              {config.label}
             </span>
-          )}
-        </div>
-
-        {/* Score bar */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500">Score</span>
-            <span className="font-semibold text-gray-800">{scorePercent}%</span>
-          </div>
-          <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${statusBarColor}`}
-              style={{ width: `${scorePercent}%` }}
-            />
           </div>
         </div>
 
-        {/* Confidence bar (if available) */}
-        {gr.confidence !== undefined && (
-          <div className="mb-4">
+        {/* Score and Confidence bars */}
+        <div className={`space-y-3 mb-4 ${isExpanded ? 'grid grid-cols-2 gap-4 space-y-0' : ''}`}>
+          {/* Score bar */}
+          <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-500">Confidence</span>
-              <span className="font-semibold text-gray-800">{gr.confidence}%</span>
+              <span className="text-xs text-gray-500 uppercase tracking-wide">Score</span>
+              <span className="text-lg font-bold text-gray-800">{scorePercent}%</span>
             </div>
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-500 bg-brand-blue"
-                style={{ width: `${gr.confidence}%` }}
+                className={`h-full rounded-full transition-all duration-500 ${config.bar}`}
+                style={{ width: `${scorePercent}%` }}
               />
             </div>
           </div>
-        )}
+
+          {/* Confidence bar (if available) */}
+          {gr.confidence !== undefined && (
+            <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs text-gray-500 uppercase tracking-wide">Confidence</span>
+                <span className="text-lg font-bold text-gray-800">{gr.confidence}%</span>
+              </div>
+              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500 bg-brand-blue"
+                  style={{ width: `${gr.confidence}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Low confidence warning */}
         {gr.confidence !== undefined && gr.confidence < 50 && (
@@ -98,12 +120,12 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
 
         {/* Expand/collapse button */}
         <button
-          onClick={() => setExpanded(!expanded)}
-          className="flex items-center justify-between w-full text-sm text-brand-blue hover:underline"
+          onClick={onToggleExpand}
+          className="flex items-center gap-1 text-sm text-gray-700 hover:underline"
         >
-          <span>{expanded ? 'Hide details' : 'Show details'}</span>
+          <span>{isExpanded ? 'Hide details' : 'Show details'}</span>
           <svg 
-            className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} 
+            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
             fill="none" 
             stroke="currentColor" 
             viewBox="0 0 24 24"
@@ -112,18 +134,18 @@ const GuardrailCard: React.FC<Props> = ({ name, gr }) => {
           </svg>
         </button>
 
-        {/* Expanded content */}
-        {expanded && (
+        {/* Expanded content - Model Comparison */}
+        {isExpanded && (
           <div className="mt-4 pt-4 border-t border-gray-100">
-            {gr.reason && (
-              <p className="text-sm text-gray-600 leading-relaxed">{gr.reason}</p>
-            )}
-            
-            {/* Model comparison panel */}
-            {gr.model_comparison && (
-              <div className="mt-4">
-                <ModelComparisonPanel comparison={gr.model_comparison} />
-              </div>
+            {gr.model_comparison ? (
+              <ModelComparisonPanel comparison={gr.model_comparison} reason={gr.reason} />
+            ) : (
+              gr.reason && (
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-100">
+                  <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">Analysis</p>
+                  <p className="text-sm text-gray-700 leading-relaxed">{gr.reason}</p>
+                </div>
+              )
             )}
           </div>
         )}
