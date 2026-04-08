@@ -35,7 +35,7 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
         />
       </svg>
       <div className="absolute text-center">
-        <span className="text-5xl font-black" style={{ color: BRAND_BLUE }}>{score}</span>
+        <span className="text-5xl font-black" style={{ color: BRAND_BLUE }}>{score.toFixed(1)}</span>
         <span className="block text-sm text-gray-400 font-semibold -mt-1">/ 10</span>
       </div>
     </div>

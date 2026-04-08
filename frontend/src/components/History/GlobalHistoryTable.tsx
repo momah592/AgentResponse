@@ -115,18 +115,19 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
     if (e.key === 'Enter') handleSearch();
   };
 
-  const inputClass = "px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow";
+  const inputClass = "w-full h-[38px] px-3 border border-gray-200 rounded-lg text-sm text-gray-700 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent focus:bg-white transition-all";
 
   const windowedPages = getWindowedPages(page, totalPages);
 
   return (
     <div className="flex flex-col gap-4">
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
         <div className="flex flex-wrap items-end gap-3">
+
           {/* Agent ID with autocomplete */}
-          <div className="flex flex-col gap-1 min-w-0 relative">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent ID</label>
+          <div className="flex flex-col min-w-[180px] relative">
+            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Agent ID</label>
             <input
               type="text"
               value={agentFilter}
@@ -153,8 +154,9 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
             )}
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</label>
+          {/* Status */}
+          <div className="flex flex-col min-w-[150px]">
+            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Status</label>
             <div className="relative">
               <select
                 value={statusFilter}
@@ -164,54 +166,70 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                 <option value="">All statuses</option>
                 <option value="PASSED">PASSED</option>
                 <option value="FAILED">FAILED</option>
-                <option value="WARNING">WARNING</option>
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-400">
-                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-gray-400">
+                <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">From date</label>
-            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={inputClass} />
+          {/* From date */}
+          <div className="flex flex-col min-w-[150px]">
+            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">From date</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={e => setDateFrom(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">To date</label>
-            <input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} className={inputClass} />
+          {/* To date */}
+          <div className="flex flex-col min-w-[150px]">
+            <label className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1.5">To date</label>
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={e => setDateTo(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
-          <div className="flex gap-2 pb-0.5">
+          {/* Buttons */}
+          <div className="flex gap-2 pb-px">
             <button
               onClick={handleSearch}
-              className="px-4 py-2 bg-brand-blue text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity flex items-center gap-2"
+              className="h-[38px] px-4 bg-brand-blue text-white text-sm font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-2"
             >
-              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
               </svg>
               Search
             </button>
             {hasActiveFilters && (
-              <button onClick={handleClearFilters} className="px-3 py-2 border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+              <button
+                onClick={handleClearFilters}
+                className="h-[38px] px-4 bg-white border border-gray-200 text-gray-500 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
+              >
                 Clear
               </button>
             )}
           </div>
         </div>
 
-        {/* Agent list for discovery */}
+        {/* Known agents */}
         {agentList.length > 0 && !agentFilter && (
-          <div className="mt-3 pt-3 border-t border-gray-50">
-            <p className="text-xs text-gray-400 mb-2">Known agents — click to filter:</p>
-            <div className="flex flex-wrap gap-1.5">
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="text-xs text-gray-400">Known agents:</span>
               {agentList.map(a => (
                 <button
                   key={a}
                   onClick={() => handleSelectAgent(a)}
-                  className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-medium hover:bg-blue-100 transition-colors"
+                  className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-medium hover:bg-blue-100 transition-colors border border-blue-100"
                 >
                   {a}
                 </button>
@@ -220,13 +238,32 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
           </div>
         )}
 
+        {/* Active filter chips */}
         {hasActiveFilters && (
-          <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-50">
-            <span className="text-xs text-gray-400">Active filters:</span>
-            {agentFilter && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">Agent: {agentFilter}</span>}
-            {statusFilter && <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-medium">{statusFilter}</span>}
-            {dateFrom && <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">From: {dateFrom}</span>}
-            {dateTo && <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">To: {dateTo}</span>}
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 items-center">
+              <span className="text-xs text-gray-400">Active filters:</span>
+              {agentFilter && (
+                <span className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-medium border border-blue-100">
+                  Agent: {agentFilter}
+                </span>
+              )}
+              {statusFilter && (
+                <span className="text-xs bg-purple-50 text-purple-700 px-2.5 py-1 rounded-full font-medium border border-purple-100">
+                  {statusFilter}
+                </span>
+              )}
+              {dateFrom && (
+                <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full font-medium border border-gray-200">
+                  From: {dateFrom}
+                </span>
+              )}
+              {dateTo && (
+                <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full font-medium border border-gray-200">
+                  To: {dateTo}
+                </span>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -253,10 +290,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                  >
+                  <tr key={item.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 text-gray-600">
                       {new Date(item.evaluated_at).toLocaleDateString('en-IE', {
                         day: 'numeric',
@@ -269,16 +303,12 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                     </td>
                     <td className="px-6 py-4 font-semibold text-gray-800">{item.agent_id}</td>
                     <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(item.score)}`}
-                      >
+                      <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(item.score)}`}>
                         {item.score.toFixed(1)}
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(item.score)}`}
-                      >
+                      <span className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(item.score)}`}>
                         {getStatusLabel(item.score)}
                       </span>
                     </td>
@@ -295,14 +325,14 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               </tbody>
             </table>
 
-            {/* Windowed Pagination */}
+            {/* Pagination */}
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 text-sm text-gray-500">
               <span>
                 Showing {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, total)} of {total} results
               </span>
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
@@ -328,7 +358,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                   )
                 )}
                 <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
                   className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
