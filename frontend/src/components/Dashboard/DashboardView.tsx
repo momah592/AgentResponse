@@ -82,7 +82,7 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
 
       {/* Greeting header */}
       <div className="mb-2 animate-fade-up">
-        <h1 className="text-4xl font-bold" style={{ color: '#255BE3' }}>
+        <h1 className="text-4xl font-bold" style={{ color: 'var(--brand-text)' }}>
           {greeting}, {firstName}
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-2 text-lg">{dateString}</p>

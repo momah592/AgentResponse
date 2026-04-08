@@ -126,9 +126,9 @@ const LoginForm: React.FC<{
             <button
               onClick={e => { e.preventDefault(); onSwitchToSignUp?.(); }}
               className="font-semibold transition-colors"
-              style={{ color: '#255BE3' }}
+              style={{ color: 'var(--brand-text)' }}
               onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = '#1E4FCC'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = '#255BE3'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--brand-text)'; }}
             >
               Sign Up
             </button>

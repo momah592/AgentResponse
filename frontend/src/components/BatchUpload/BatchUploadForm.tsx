@@ -182,13 +182,13 @@ export function BatchUploadForm() {
               onDrop={onDrop}
               className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
                 isDragging
-                  ? 'border-brand-blue bg-blue-50 scale-[1.01]'
-                  : 'border-blue-200 bg-gray-50 hover:bg-blue-50 hover:border-brand-blue'
+                  ? 'border-brand-blue dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20 scale-[1.01]'
+                  : 'border-blue-200 dark:border-blue-700 bg-gray-50 dark:bg-gray-800/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-brand-blue dark:hover:border-blue-400'
               } ${errors.files?.length ? 'border-red-400' : ''}`}
             >
               <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#255BE3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <div className="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-blue">
                     <polyline points="16 16 12 12 8 16" />
                     <line x1="12" y1="12" x2="12" y2="21" />
                     <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />

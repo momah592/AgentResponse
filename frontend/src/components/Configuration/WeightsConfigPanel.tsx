@@ -177,7 +177,7 @@ export default function WeightsConfigPanel() {
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold" style={{ color: BRAND }}>
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--brand-text)' }}>
           Guardrail Weights
         </h1>
         <div className="flex items-center gap-3">
@@ -222,7 +222,7 @@ export default function WeightsConfigPanel() {
                 </span>
 
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-base mb-1" style={{ color: BRAND }}>
+                  <h3 className="font-semibold text-base mb-1" style={{ color: 'var(--brand-text)' }}>
                     {GUARDRAIL_LABELS[key]}
                   </h3>
                   <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
