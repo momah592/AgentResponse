@@ -166,18 +166,18 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
   const volumePercent = (isMuted ? 0 : volume) * 100;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">
+    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+      <h3 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-4">
         {label || 'Call Recording'}
       </h3>
 
-      <div className="bg-gradient-to-b from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200">
+      <div className="bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-950 rounded-xl p-5 border border-gray-200 dark:border-gray-700">
         {/* Waveform Visualization */}
         <div className="mb-3">
           <div 
             ref={progressRef}
             onMouseDown={handleProgressMouseDown}
-            className={`relative h-14 bg-white rounded-lg overflow-hidden border border-gray-200 shadow-inner select-none ${
+            className={`relative h-14 bg-white dark:bg-gray-950 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 shadow-inner select-none ${
               isDraggingProgress ? 'cursor-grabbing' : 'cursor-pointer'
             }`}
           >
@@ -191,7 +191,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
                   <div
                     key={i}
                     className={`w-1 rounded-full transition-colors duration-100 ${
-                      isPlayed ? 'bg-brand-blue' : 'bg-gray-300'
+                      isPlayed ? 'bg-brand-blue' : 'bg-gray-300 dark:bg-gray-600'
                     }`}
                     style={{ height: `${height}%` }}
                   />
@@ -211,7 +211,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
         </div>
 
         {/* Time Display */}
-        <div className="flex justify-between text-xs text-gray-500 mb-5 px-1">
+        <div className="flex justify-between text-xs text-gray-400 dark:text-gray-400 mb-5 px-1">
           <span className="font-medium">{formatTime(currentTime)}</span>
           <span className="font-medium">{formatTime(duration)}</span>
         </div>
@@ -222,7 +222,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
           <div className="flex items-center gap-2 w-36">
             <button
               onClick={toggleMute}
-              className="text-gray-500 hover:text-brand-blue transition-colors"
+              className="text-gray-400 hover:text-brand-blue transition-colors"
             >
               {isMuted || volume === 0 ? (
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,7 +242,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
             <div 
               ref={volumeRef}
               onMouseDown={handleVolumeMouseDown}
-              className={`relative flex-1 h-1.5 bg-gray-300 rounded-full group select-none ${
+              className={`relative flex-1 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full group select-none ${
                 isDraggingVolume ? 'cursor-grabbing' : 'cursor-pointer'
               }`}
             >
@@ -266,7 +266,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
             {/* Skip Back 10s */}
             <button
               onClick={skipBackward}
-              className="w-14 h-14 rounded-full bg-white border border-gray-200 text-gray-600 hover:text-brand-blue hover:border-brand-blue flex items-center justify-center transition-all shadow-sm hover:shadow relative"
+              className="w-14 h-14 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:text-brand-blue hover:border-brand-blue flex items-center justify-center transition-all shadow-sm hover:shadow relative"
               title="Back 10 seconds"
             >
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -296,7 +296,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
             {/* Skip Forward 10s */}
             <button
               onClick={skipForward}
-              className="w-14 h-14 rounded-full bg-white border border-gray-200 text-gray-600 hover:text-brand-blue hover:border-brand-blue flex items-center justify-center transition-all shadow-sm hover:shadow relative"
+              className="w-14 h-14 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:text-brand-blue hover:border-brand-blue flex items-center justify-center transition-all shadow-sm hover:shadow relative"
               title="Forward 10 seconds"
             >
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -314,7 +314,7 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
                 e.stopPropagation();
                 setShowSpeedMenu(!showSpeedMenu);
               }}
-              className="flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:border-brand-blue hover:text-brand-blue transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-lg hover:border-brand-blue hover:text-brand-blue transition-colors shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -327,9 +327,9 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
 
             {/* Dropdown Menu */}
             {showSpeedMenu && (
-              <div className="absolute bottom-full mb-2 right-0 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden z-10">
+              <div className="absolute bottom-full mb-2 right-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden z-10">
                 <div className="py-1">
-                  <div className="px-3 py-1.5 text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100">
+                  <div className="px-3 py-1.5 text-xs text-gray-400 uppercase tracking-wide border-b border-gray-100 dark:border-gray-700">
                     Playback Speed
                   </div>
                   {PLAYBACK_RATES.map((rate) => (
@@ -339,8 +339,8 @@ export function AudioPlayer({ src, label }: AudioPlayerProps) {
                         e.stopPropagation();
                         handleSpeedSelect(rate);
                       }}
-                      className={`w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center justify-between ${
-                        playbackRate === rate ? 'text-brand-blue font-medium' : 'text-gray-700'
+                      className={`w-full px-4 py-2 text-sm text-left hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center justify-between ${
+                        playbackRate === rate ? 'text-brand-blue font-medium' : 'text-gray-700 dark:text-gray-200'
                       }`}
                     >
                       <span>{rate === 1 ? 'Normal' : `${rate}x`}</span>

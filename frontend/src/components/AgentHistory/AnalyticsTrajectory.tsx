@@ -47,7 +47,7 @@ export function AnalyticsTrajectory({
 
   return (
     <div className="p-6 bg-white rounded-lg shadow">
-      <h2 className="text-lg font-semibold mb-4" style={{ color: '#255BE3' }}>Performance Trend — {agentId}</h2>
+      <h2 className="text-lg font-semibold mb-4" style={{ color: 'var(--brand-text)' }}>Performance Trend — {agentId}</h2>
       <ResponsiveContainer width="100%" height={400}>
         <LineChart data={chartData} margin={{ top: 5, right: 30, left: 50, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />

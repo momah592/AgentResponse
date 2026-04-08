@@ -108,8 +108,8 @@ export default function ExportReportButton({ evaluationId, agentId, evaluationDa
           flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
           transition-all duration-200 select-none shadow-sm
           ${isSuccess
-            ? 'bg-green-50 border border-green-200 text-green-700'
-            : 'bg-white border border-gray-200 text-gray-600 hover:border-brand-blue hover:text-brand-blue hover:bg-blue-50'
+            ? 'bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 text-green-700 dark:text-green-400'
+            : 'bg-white dark:bg-brand-blue border border-gray-200 dark:border-brand-blue text-gray-600 dark:text-white hover:border-brand-blue hover:text-brand-blue hover:bg-blue-50 dark:hover:bg-blue-600 dark:hover:border-blue-600'
           }
           disabled:opacity-50 disabled:cursor-not-allowed
         `}
@@ -127,16 +127,16 @@ export default function ExportReportButton({ evaluationId, agentId, evaluationDa
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-xl border border-gray-100 shadow-lg z-50 overflow-hidden">
-          <div className="px-3 py-2 border-b border-gray-50">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Download as</p>
+        <div className="absolute right-0 mt-1.5 w-44 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-lg z-50 overflow-hidden">
+          <div className="px-3 py-2 border-b border-gray-50 dark:border-gray-700">
+            <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Download as</p>
           </div>
 
           <button
             onClick={() => handleExport('docx')}
-            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-brand-blue transition-colors group"
+            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-brand-blue dark:hover:text-blue-400 transition-colors group"
           >
-            <div className="w-7 h-7 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-200 transition-colors">
+            <div className="w-7 h-7 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-200 dark:group-hover:bg-blue-900 transition-colors">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                 <polyline points="14 2 14 8 20 8"/>
@@ -146,15 +146,15 @@ export default function ExportReportButton({ evaluationId, agentId, evaluationDa
             </div>
             <div className="text-left">
               <p className="font-medium leading-none">Word Document</p>
-              <p className="text-xs text-gray-400 mt-0.5">.docx</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">.docx</p>
             </div>
           </button>
 
           <button
             onClick={() => handleExport('csv')}
-            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 transition-colors group"
+            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-green-50 dark:hover:bg-green-900/30 hover:text-green-700 dark:hover:text-green-400 transition-colors group"
           >
-            <div className="w-7 h-7 rounded-md bg-green-100 text-green-600 flex items-center justify-center flex-shrink-0 group-hover:bg-green-200 transition-colors">
+            <div className="w-7 h-7 rounded-md bg-green-100 dark:bg-green-900/50 text-green-600 dark:text-green-400 flex items-center justify-center flex-shrink-0 group-hover:bg-green-200 dark:group-hover:bg-green-900 transition-colors">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <rect x="3" y="3" width="18" height="18" rx="2"/>
                 <line x1="3" y1="9" x2="21" y2="9"/>
@@ -164,7 +164,7 @@ export default function ExportReportButton({ evaluationId, agentId, evaluationDa
             </div>
             <div className="text-left">
               <p className="font-medium leading-none">Spreadsheet</p>
-              <p className="text-xs text-gray-400 mt-0.5">.csv</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">.csv</p>
             </div>
           </button>
         </div>

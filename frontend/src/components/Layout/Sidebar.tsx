@@ -84,7 +84,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
   }, [showPopover]);
 
   return (
-    <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white border-r border-gray-100 flex flex-col flex-shrink-0 transition-all duration-200 relative z-10`}>
+    <aside className={`${collapsed ? 'w-16' : 'w-60'} h-screen bg-white dark:bg-gray-800 border-r border-gray-100 dark:border-gray-700 flex flex-col flex-shrink-0 transition-all duration-200 relative z-10`}>
       {/* Logo */}
       <div className="px-5 py-5 flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-lg bg-brand-blue flex items-center justify-center flex-shrink-0">
@@ -106,8 +106,8 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
               title={collapsed ? item.label : undefined}
               className={`w-full flex items-center gap-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left
                 ${isActive
-                  ? 'bg-nav-active-bg text-brand-blue border-l-2 border-brand-blue pl-[10px] pr-3'
-                  : 'text-gray-500 hover:bg-gray-50 hover:text-gray-700 px-3'
+                  ? 'bg-nav-active-bg dark:bg-blue-900/40 text-brand-blue dark:text-blue-300 border-l-2 border-brand-blue dark:border-blue-400 pl-[10px] pr-3'
+                  : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-gray-700 dark:hover:text-gray-200 px-3'
                 }`}
             >
               <span className="w-4 flex items-center justify-center flex-shrink-0">
@@ -120,20 +120,20 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
       </nav>
 
       {/* User profile card with popover */}
-      <div className="relative px-4 py-4 border-t border-gray-100" ref={popoverRef}>
+      <div className="relative px-4 py-4 border-t border-gray-100 dark:border-gray-700" ref={popoverRef}>
         <button
           onClick={() => setShowPopover(p => !p)}
-          className="flex items-center gap-3 w-full hover:bg-gray-50 rounded-lg p-1 -m-1 transition-colors"
+          className="flex items-center gap-3 w-full hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg p-1 -m-1 transition-colors"
         >
           <div className="w-8 h-8 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
             {initials}
           </div>
           {!collapsed && (
             <div className="overflow-hidden text-left">
-              <p className="text-sm font-semibold text-gray-800 truncate">
+              <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
                 {user?.username ?? 'User'}
               </p>
-              <p className="text-xs text-gray-500 truncate">
+              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                 {user?.email ?? ''}
               </p>
             </div>
@@ -142,12 +142,12 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
 
         {/* Popover */}
         {showPopover && (
-          <div className="absolute bottom-full left-3 right-3 mb-2 bg-white border border-gray-200 rounded-xl shadow-lg p-3 space-y-2">
+          <div className="absolute bottom-full left-3 right-3 mb-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg p-3 space-y-2">
             <div className="px-1">
-              <p className="text-sm font-semibold text-gray-800">{user?.username ?? 'User'}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{user?.email ?? ''}</p>
+              <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">{user?.username ?? 'User'}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{user?.email ?? ''}</p>
             </div>
-            <div className="border-t border-gray-100 pt-2">
+            <div className="border-t border-gray-100 dark:border-gray-600 pt-2">
               <button
                 onClick={() => { setShowPopover(false); logout(); }}
                 className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-red-500 hover:bg-red-50 rounded-lg transition-colors"
@@ -167,7 +167,7 @@ export function Sidebar({ currentView, onNavigate }: SidebarProps) {
       {/* Collapse toggle */}
       <button
         onClick={() => setCollapsed(c => !c)}
-        className="w-full flex items-center justify-center py-2 border-t border-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+        className="w-full flex items-center justify-center py-2 border-t border-gray-100 dark:border-gray-700 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
       >
         <svg
           width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"

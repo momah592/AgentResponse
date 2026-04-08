@@ -57,6 +57,14 @@ const WEIGHT_TO_TIER = (w: number): Tier => {
   return 'Very High';
 };
 
+const TIER_BADGE_CLASSES: Record<Tier, string> = {
+  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300',
+  'Low':       'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+  'Medium':    'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+  'High':      'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
+  'Very High': 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300',
+};
+
 type Weights = Record<string, number>;
 
 export default function WeightsConfigPanel() {
@@ -148,13 +156,12 @@ export default function WeightsConfigPanel() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      {/* 1. Header with Integrated Action Buttons */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-brand-blue">Guardrail Weights</h1>
-          <p className="text-gray-500 mt-2 text-lg">Adjust evaluation weights and compliance thresholds</p>
+          <h1 className="text-4xl font-bold text-brand-blue dark:text-blue-400">Guardrail Weights</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-2 text-lg">Adjust evaluation weights and compliance thresholds</p>
         </div>
-        
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={handleReset}
@@ -174,9 +181,9 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* 2. List card */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="divide-y divide-gray-100">
+      {/* List card */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="divide-y divide-gray-100 dark:divide-gray-700">
           {order.map((key) => {
             const value = weights[key];
             const tier = WEIGHT_TO_TIER(value);
@@ -188,20 +195,20 @@ export default function WeightsConfigPanel() {
                 onDragStart={() => handleDragStart(key)}
                 onDragOver={(e) => handleDragOver(e, key)}
                 onDrop={handleDrop}
-                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 transition-colors"
+                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-700/40 transition-colors"
               >
                 <span className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
                   <GripVertical className="w-5 h-5" />
                 </span>
 
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-base text-brand-blue mb-1">
+                  <h3 className="font-semibold text-base text-brand-blue dark:text-blue-400 mb-1">
                     {GUARDRAIL_LABELS[key]}
                   </h3>
                   <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-400">Importance:</span>
-                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${tierStyle.bg} ${tierStyle.text}`}>
+                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${TIER_BADGE_CLASSES[tier]}`}>
                       {tier}
                     </span>
                   </div>
@@ -228,12 +235,12 @@ export default function WeightsConfigPanel() {
             <motion.div
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'tween', duration: 0.25 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl z-50 overflow-y-auto"
+              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-800 shadow-2xl z-50 overflow-y-auto"
             >
               <div className="p-6">
                 {/* ... Drawer content ... */}
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold text-gray-800">
+                  <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
                     Edit — {GUARDRAIL_LABELS[editingKey]}
                   </h2>
                   <button onClick={closeDrawer} className="p-2 hover:bg-gray-100 rounded transition-colors">
@@ -241,22 +248,22 @@ export default function WeightsConfigPanel() {
                   </button>
                 </div>
 
-                <p className="text-sm text-gray-500 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{GUARDRAIL_DESCRIPTIONS[editingKey]}</p>
 
                 <div className="space-y-3">
-                  <label className="text-sm font-medium text-gray-700">Importance level</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Importance level</label>
                   <div className="grid grid-cols-5 gap-2">
                     {TIERS.map((tier) => {
                       const isSelected = drawerTier === tier;
-                      const tierStyle = TIER_STYLES[tier];
+                      const ts = TIER_STYLES[tier];
                       return (
                         <button
                           key={tier}
                           onClick={() => setDrawerTier(tier)}
                           className={`py-2.5 px-2 text-xs font-semibold rounded-lg border-2 transition-all ${
                             isSelected
-                              ? `${tierStyle.bg} ${tierStyle.text} ${tierStyle.border}`
-                              : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300 hover:text-gray-500'
+                              ? `${ts.bg} ${ts.text} ${ts.border}`
+                              : 'bg-white dark:bg-gray-700 text-gray-400 dark:text-gray-400 border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 hover:text-gray-500'
                           }`}
                         >
                           {tier}
@@ -264,13 +271,16 @@ export default function WeightsConfigPanel() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-gray-400">
-                    This maps to a weight of <strong>{TIER_TO_WEIGHT[drawerTier]}%</strong>
+                  <p className="text-xs text-gray-400 dark:text-gray-500">
+                    This maps to a weight of <strong className="dark:text-gray-300">{TIER_TO_WEIGHT[drawerTier]}%</strong>
                   </p>
                 </div>
 
                 <div className="flex gap-3 mt-8">
-                  <button onClick={closeDrawer} className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-600 font-medium">
+                  <button
+                    onClick={closeDrawer}
+                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 font-medium"
+                  >
                     Cancel
                   </button>
                   <button onClick={handleDrawerSave} className="flex-1 px-4 py-2.5 bg-brand-blue text-white rounded-lg hover:opacity-90 transition-opacity font-medium">

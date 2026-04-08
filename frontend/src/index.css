@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-text: #255BE3;
+}
+.dark {
+  --brand-text: #60a5fa;
+}
+.dark .text-brand-blue {
+  color: #60a5fa !important;
+}
+
 body {
   margin: 0;
   background-color: #F5F6FA;
@@ -111,4 +121,49 @@ code {
 }
 .dark .bg-teal-50 {
   background-color: #042f2e !important;
+}
+
+/* Active nav item */
+.dark .bg-nav-active-bg {
+  background-color: #1e3a5f !important;
+}
+
+/* Progress bar / step backgrounds */
+.dark .bg-gray-200 {
+  background-color: #374151 !important;
+}
+.dark .bg-gray-300 {
+  background-color: #4b5563 !important;
+}
+
+/* Hover state backgrounds */
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover {
+  background-color: #374151 !important;
+}
+
+/* Hover text */
+.dark .hover\:text-gray-700:hover {
+  color: #d1d5db !important;
+}
+
+/* Secondary text */
+.dark .text-gray-400 {
+  color: #9ca3af !important;
+}
+
+/* Body background */
+.dark body {
+  background-color: #111827 !important;
+}
+
+/* Login / signup dot-grid background */
+.dot-grid-bg {
+  background-image: radial-gradient(circle, #cbd5e1 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  background-color: #f1f5f9;
+}
+.dark .dot-grid-bg {
+  background-image: radial-gradient(circle, #374151 1.2px, transparent 1.2px);
+  background-color: #111827;
 }
