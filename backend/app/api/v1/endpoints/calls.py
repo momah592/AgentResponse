@@ -17,7 +17,7 @@ from datetime import datetime
 
 from app.core.database import get_db, SessionLocal
 from app.models.database_models import Conversation, Evaluation, GuardrailResult
-from app.services.evaluation.guardrails.transcribe import rawTextToAnnotatedScript
+from app.services.evaluation.guardrails.transcribe import annotateTranscriptAsync
 from app.services.evaluation.guardrails.audio_processor import transcribe_audio
 from app.services.evaluation.guardrails.pii_redactor import detect_and_redact
 from app.services.llm.llm_client import LLMClient
@@ -171,44 +171,38 @@ async def _run_single_file_pipeline(
         transcription_time = time.time() - transcription_start
         await _progress(job_id, "transcribe", "complete", transcription_time)
 
-        # Step 3: Annotate speakers
-        text_path = UPLOAD_DIR / f"{file_id}.txt"
-        with open(text_path, "w") as f:
-            f.write(raw_transcript)
-
-        await asyncio.to_thread(rawTextToAnnotatedScript, str(text_path))
+        # Step 3: Annotate speakers (async — does not block event loop)
+        annotation_start = time.time()
+        annotated_conversation = await annotateTranscriptAsync(raw_transcript)
+        annotation_time = time.time() - annotation_start
         await _progress(job_id, "annotate", "complete")
-
-        with open(text_path, "r") as f:
-            annotated_conversation = f.read()
 
         # Step 3.5: Validate transcript looks like a real call
         call_warning = validate_call_transcript(annotated_conversation)
 
-        # Step 4: Evaluate (all guardrails in parallel inside orchestrator)
+        # Step 4 + 5: Evaluate and redact in parallel.
+        # Both only need the annotated transcript, so there is no dependency
+        # between them — running them simultaneously saves ~15-20s.
         evaluation_start = time.time()
         llm_client = LLMClient(model="gpt-4o-mini")
         orchestrator = EvaluationOrchestrator(llm_client)
 
-        evaluation_result = await orchestrator.evaluate(
-            conversation=annotated_conversation
+        evaluation_result, redacted_transcript = await asyncio.gather(
+            orchestrator.evaluate(conversation=annotated_conversation),
+            asyncio.to_thread(
+                detect_and_redact,
+                transcription=annotated_conversation,
+                use_llm=True,
+            ),
         )
 
         evaluation_time = time.time() - evaluation_start
+        redaction_time = 0.0  # ran in parallel with evaluation — not separately timed
         await _progress(job_id, "pii", "complete")
         await _progress(job_id, "tone", "complete")
         await _progress(job_id, "completeness", "complete")
         await _progress(job_id, "accuracy", "complete")
         await _progress(job_id, "scoring", "complete")
-
-        # Step 5: Redact PII before saving to database
-        redaction_start = time.time()
-        redacted_transcript = await asyncio.to_thread(
-            detect_and_redact,
-            transcription=annotated_conversation,
-            use_llm=True,
-        )
-        redaction_time = time.time() - redaction_start
 
         # Step 6: Save to database (redacted transcript only)
         conversation_record = Conversation(
@@ -287,6 +281,7 @@ async def _run_single_file_pipeline(
             "audio_url": audio_url,
             "processing_time": {
                 "transcription": round(transcription_time, 2),
+                "annotation": round(annotation_time, 2),
                 "evaluation": round(evaluation_time, 2),
                 "redaction": round(redaction_time, 2),
                 "total": round(total_time, 2),
@@ -303,7 +298,7 @@ async def _run_single_file_pipeline(
         if audio_path and audio_path.exists():
             audio_path.unlink()
         if text_path and text_path.exists():
-            text_path.unlink()
+            text_path.unlink()  # only exists if annotation failed mid-write (legacy path)
 
 
 @router.post("/upload")

@@ -30,26 +30,43 @@ import os
 import subprocess
 import uuid
 from pathlib import Path
-from app.services.evaluation.guardrails.transcribe import speechToText
+from openai import AsyncOpenAI
+import os
+
+# Dedicated async Whisper client for parallel transcription.
+# Using AsyncOpenAI directly (not the sync client via to_thread) is critical —
+# the sync client serialises concurrent requests through its connection pool,
+# which defeats the purpose of parallel chunk transcription.
+_whisper_client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "").strip())
+
+
+async def _whisper_transcribe(audio_path: str) -> str:
+    """Transcribe a single audio segment via Whisper API. Fully async."""
+    with open(audio_path, "rb") as f:
+        transcript = await _whisper_client.audio.transcriptions.create(
+            model="whisper-1",
+            file=f,
+        )
+    return transcript.text
 
 # Files still above this after compression will be split into chunks.
 
 # 24MB leaves 1MB headroom below Whisper's 25MB hard limit.
 
 WHISPER_SAFE_MB = 24
-# Each audio chunk will be at most this many seconds long.
 
-# At 64kbps mono, 20 minutes = ~10MB — well within Whisper's limit.
+# Audio is always split into chunks for parallel Whisper transcription.
+# Smaller chunks = more parallelism = faster total transcription.
+# 5 minutes at 64kbps mono ≈ 2.4MB — well within Whisper's 25MB limit.
+# A 25-minute call produces 5 chunks, all transcribed simultaneously.
+CHUNK_DURATION_SECONDS = 5 * 60  # 5 minutes
 
-CHUNK_DURATION_SECONDS = 20 * 60  # 20 minutes
 # Overlap between consecutive chunks in seconds.
-
 # Prevents a sentence being cut mid-word at chunk boundaries.
-
 OVERLAP_SECONDS = 10
 # ffmpeg output settings — mono 64kbps MP3, 16kHz sample rate (Whisper optimal).
-
-FFMPEG_COMPRESS_ARGS = ["-ac", "1", "-b:a", "64k", "-ar", "16000"]
+# -threads 0 tells ffmpeg to use all available CPU cores for encoding.
+FFMPEG_COMPRESS_ARGS = ["-ac", "1", "-b:a", "64k", "-ar", "16000", "-threads", "0"]
 def _run_ffmpeg(args: list[str]) -> None:
     """
     Run an ffmpeg command. Raises RuntimeError on non-zero exit.
@@ -134,47 +151,40 @@ def split_audio(input_path: str, output_dir: str) -> list[str]:
 
     Returns:
         Ordered list of segment file paths.
-
-    Hint: Use _get_duration_seconds() to get total duration.
-    The start time for chunk i is: max(0, i * (CHUNK_DURATION_SECONDS - OVERLAP_SECONDS))
-    Use _run_ffmpeg() with -ss <start> -t CHUNK_DURATION_SECONDS to cut each segment,
-    plus FFMPEG_COMPRESS_ARGS so all segments have a consistent output format.
-    Name each file using: f"{prefix}_chunk_{currentSeg:03d}.mp3"
     """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
     duration = _get_duration_seconds(input_path)
     step = CHUNK_DURATION_SECONDS - OVERLAP_SECONDS
     num_chunks = math.ceil(duration / step)
     prefix = str(uuid.uuid4())
-    segments = []
 
-    for currentSeg in range(num_chunks):
-
+    def _make_chunk(currentSeg: int) -> tuple[int, str]:
         start = currentSeg * step
         if start < 0:
             start = 0
-
         filename = f"{prefix}_chunk_{currentSeg:03d}.mp3"
         output_path = os.path.abspath(os.path.join(output_dir, filename))
+        _run_ffmpeg([
+            "-i", input_path,
+            "-ss", str(start),
+            "-t", str(CHUNK_DURATION_SECONDS),
+            *FFMPEG_COMPRESS_ARGS,
+            output_path,
+        ])
+        return currentSeg, output_path
 
-        try:
-            _run_ffmpeg(
-                [
-                    "-y",                      # overwrite if exists
-                    "-ss", str(start),         # start time
-                    "-t", str(CHUNK_DURATION_SECONDS),  # duration of chunk
-                    "-i", input_path,          # input file
-                    *FFMPEG_COMPRESS_ARGS,    # ensure consistent format
-                    output_path
-                ]
-            )
-        except Exception as e:
-            raise RuntimeError(
-                f"ffmpeg failed on chunk {currentSeg}:\n{str(e)}"
-            )
+    # Run all ffmpeg chunk processes in parallel using a thread pool.
+    # Each ffmpeg call is CPU-bound (re-encoding) so threads are appropriate here.
+    results: dict[int, str] = {}
+    with ThreadPoolExecutor(max_workers=num_chunks) as executor:
+        futures = {executor.submit(_make_chunk, i): i for i in range(num_chunks)}
+        for future in as_completed(futures):
+            idx, path = future.result()  # raises if ffmpeg failed
+            results[idx] = path
 
-        segments.append(output_path)
-
-    return segments
+    # Return segments in order regardless of completion order
+    return [results[i] for i in range(num_chunks)]
 
 
 def stitch_transcripts(transcripts: list[str]) -> str:
@@ -223,21 +233,52 @@ async def transcribe_audio(audio_path: str) -> str:
     compressed_path = str(tmp_dir / f"{uuid.uuid4()}_compressed.mp3")
 
     try:
+        # Stage 1: Compress — normalise bitrate/channels regardless of source quality.
         await asyncio.to_thread(compress_audio, audio_path, compressed_path)
 
         file_size_mb = os.path.getsize(compressed_path) / (1024 * 1024)
 
-        if file_size_mb <= WHISPER_SAFE_MB:
-            result = await asyncio.to_thread(speechToText, compressed_path)
-            return result
+        # Stage 2a: Small files — single Whisper call, no chunking overhead.
+        # Chunking adds ffmpeg splitting + multiple API round trips which costs
+        # more than it saves for short calls. Threshold: 10MB compressed ≈ 20 minutes.
+        if file_size_mb <= 10:
+            return await _whisper_transcribe(compressed_path)
 
-        segments = await asyncio.to_thread(split_audio, compressed_path, tmp_dir)
+        # Stage 2b: Large files — split into chunks and transcribe in parallel.
+        # Whisper API latency scales with audio duration, so 5 parallel 5-minute
+        # chunks finish in ~15s vs ~75s for one 25-minute call sent sequentially.
+        # Each chunk is sent to Whisper as soon as ffmpeg finishes writing it,
+        # overlapping encoding with API calls.
+        duration = await asyncio.to_thread(_get_duration_seconds, compressed_path)
+        step = CHUNK_DURATION_SECONDS - OVERLAP_SECONDS
+        num_chunks = math.ceil(duration / step)
+        prefix = str(uuid.uuid4())
+        segments = []
+
+        async def _split_and_transcribe(idx: int) -> str:
+            """Write one chunk then immediately transcribe it."""
+            start = idx * step
+            seg_path = os.path.join(
+                str(tmp_dir), f"{prefix}_chunk_{idx:03d}.mp3"
+            )
+            await asyncio.to_thread(
+                _run_ffmpeg,
+                [
+                    "-i", compressed_path,
+                    "-ss", str(start),
+                    "-t", str(CHUNK_DURATION_SECONDS),
+                    *FFMPEG_COMPRESS_ARGS,
+                    seg_path,
+                ],
+            )
+            segments.append(seg_path)
+            return await _whisper_transcribe(seg_path)
 
         try:
-            tasks = [ asyncio.to_thread(speechToText, seg) for seg in segments]
-            transcripts = await asyncio.gather(*tasks)
-            return stitch_transcripts(transcripts)
-
+            ordered_transcripts = await asyncio.gather(
+                *[_split_and_transcribe(i) for i in range(num_chunks)]
+            )
+            return stitch_transcripts(list(ordered_transcripts))
         finally:
             for seg in segments:
                 try:

@@ -23,6 +23,7 @@ class GuardrailResultSchema(BaseModel):
 class ProcessingTimeSchema(BaseModel):
     """Schema for processing time breakdown"""
     transcription: float
+    annotation: float = 0.0
     evaluation: float
     redaction: float
     total: float
@@ -173,14 +174,3 @@ class DashboardStatsResponse(BaseModel):
     recent_evaluations: list[RecentEvaluationItem]
 
 
-"""
-FUTURE SCHEMAS (Not Currently Used, therefore commented out for now)
-class ConversationSchema(BaseModel):
-    id: str
-    agent_id: str
-    customer_query: str
-    agent_response: str
-    created_at: datetime
-    class Config:
-        from_attributes = True
-"""
