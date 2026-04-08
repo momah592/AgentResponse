@@ -1,10 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-const DOT_GRID: React.CSSProperties = {
-  backgroundImage: 'radial-gradient(circle, #cbd5e1 1.2px, transparent 1.2px)',
-  backgroundSize: '22px 22px',
-  backgroundColor: '#f1f5f9',
+const DOT_GRID_FONT: React.CSSProperties = {
   fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
 };
 
@@ -67,9 +64,9 @@ const SignUpForm: React.FC<{ onSignUpSuccess: () => void; onSwitchToLogin: () =>
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4" style={DOT_GRID}>
+    <div className="dot-grid-bg min-h-screen flex flex-col items-center justify-center p-4" style={DOT_GRID_FONT}>
       {/* Card */}
-      <div className="w-full max-w-md bg-white rounded-lg shadow-lg p-8">
+      <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
         {/* Logo */}
         <div className="mb-8 pb-6 border-b border-gray-100">
           <span

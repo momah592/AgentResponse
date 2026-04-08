@@ -156,3 +156,14 @@ code {
 .dark body {
   background-color: #111827 !important;
 }
+
+/* Login / signup dot-grid background */
+.dot-grid-bg {
+  background-image: radial-gradient(circle, #cbd5e1 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  background-color: #f1f5f9;
+}
+.dark .dot-grid-bg {
+  background-image: radial-gradient(circle, #374151 1.2px, transparent 1.2px);
+  background-color: #111827;
+}
