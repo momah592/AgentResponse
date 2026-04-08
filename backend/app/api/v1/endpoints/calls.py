@@ -177,8 +177,13 @@ async def _run_single_file_pipeline(
         annotation_time = time.time() - annotation_start
         await _progress(job_id, "annotate", "complete")
 
-        # Step 3.5: Validate transcript looks like a real call
-        call_warning = validate_call_transcript(annotated_conversation)
+        # Step 3.5: Validate transcript looks like a real call.
+        # "error" severity aborts immediately — no LLM calls wasted on junk input.
+        # "warning" severity lets evaluation proceed with a caveat surfaced to the user.
+        call_severity, call_warning = validate_call_transcript(annotated_conversation)
+
+        if call_severity == "error":
+            raise ValueError(call_warning)
 
         # Step 4 + 5: Evaluate and redact in parallel.
         # Both only need the annotated transcript, so there is no dependency
