@@ -25,7 +25,7 @@ export function GuardrailBarChart({ data }: GuardrailBarChartProps) {
 
   return (
     <div className="bg-white rounded-lg border border-gray-100 shadow-sm p-6">
-      <h2 className="text-lg font-semibold mb-4" style={{ color: '#255BE3' }}>
+      <h2 className="text-lg font-semibold mb-4" style={{ color: 'var(--brand-text)' }}>
         Average Score by Guardrail
       </h2>
       <ResponsiveContainer width="100%" height={300}>

@@ -24,32 +24,14 @@ const validateFile = (file: File): string | null => {
   return null;
 };
 
-const WaveformBars: React.FC<{ animated: boolean }> = ({ animated }) => (
-  <>
-    <style>{`
-      @keyframes cg-wave {
-        0%, 100% { transform: scaleY(0.3); }
-        50% { transform: scaleY(1); }
-      }
-    `}</style>
-    <div className="flex items-end justify-center gap-0.5 h-10 w-32">
-      {[...Array(18)].map((_, i) => (
-        <div
-          key={i}
-          className="w-1 rounded-full bg-blue-500"
-          style={{
-            height: '100%',
-            transformOrigin: 'bottom',
-            transform: animated ? undefined : `scaleY(${0.2 + Math.abs(Math.sin(i * 0.8)) * 0.8})`,
-            animation: animated
-              ? `cg-wave ${0.6 + (i % 4) * 0.15}s ease-in-out ${i * 0.04}s infinite`
-              : 'none',
-            opacity: animated ? 1 : 0.5,
-          }}
-        />
-      ))}
-    </div>
-  </>
+const CloudUploadIcon: React.FC = () => (
+  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-blue">
+      <polyline points="16 16 12 12 8 16" />
+      <line x1="12" y1="12" x2="12" y2="21" />
+      <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+    </svg>
+  </div>
 );
 
 const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadError }) => {
@@ -159,7 +141,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
                 } ${errors.audio_file ? 'border-red-400' : ''}`}
               >
                 <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                  <WaveformBars animated={isDragging} />
+                  <CloudUploadIcon />
                   <p className="text-sm text-gray-700 font-medium">
                     {isDragging ? 'Drop to upload' : 'Drag your audio file here or click to browse'}
                   </p>
