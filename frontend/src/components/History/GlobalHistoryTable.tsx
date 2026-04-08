@@ -8,16 +8,15 @@ interface GlobalHistoryTableProps {
 const PAGE_SIZE = 20;
 
 const getScoreStyle = (score: number) => {
-  if (score >= 8.5) return 'bg-green-100 text-green-700';
-  if (score >= 7.0) return 'bg-blue-100 text-blue-700';
-  if (score >= 5.5) return 'bg-yellow-100 text-yellow-700';
-  return 'bg-red-100 text-red-700';
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
 };
 
-const getStatusStyle = (status: string) => {
-  if (status === 'PASSED') return 'bg-green-100 text-green-700';
-  if (status === 'WARNING') return 'bg-yellow-100 text-yellow-700';
-  return 'bg-red-100 text-red-700';
+const getStatusLabel = (score: number) => {
+  return score >= 7 ? 'PASSED' : 'FAILED';
+};
+
+const getStatusStyle = (score: number) => {
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
 };
 
 export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTableProps) {
@@ -93,7 +92,6 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               <option value="">All statuses</option>
               <option value="PASSED">PASSED</option>
               <option value="FAILED">FAILED</option>
-              <option value="WARNING">WARNING</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-400">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -148,20 +146,16 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                     <td className="px-6 py-4 font-semibold text-gray-800">{item.agent_id}</td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(
-                          item.score
-                        )}`}
+                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(item.score)}`}
                       >
                         {item.score.toFixed(1)}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(
-                          item.status
-                        )}`}
+                        className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(item.score)}`}
                       >
-                        {item.status}
+                        {getStatusLabel(item.score)}
                       </span>
                     </td>
                     <td className="px-6 py-4">

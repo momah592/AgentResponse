@@ -21,10 +21,8 @@ const DISPLAY_NAMES: Record<string, string> = {
 const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }) => {
   const label = DISPLAY_NAMES[name] ?? name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-  // Determine status
   const status = gr.passed ? 'pass' : 'fail';
 
-  // Status config
   const statusConfig = {
     pass: {
       border: 'border-l-green-500',
@@ -52,11 +50,10 @@ const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }
 
   const config = statusConfig[status];
 
-  // Calculate score percentage (assuming score is out of 10)
   const scorePercent = Math.round((gr.score / 10) * 100);
 
   return (
-    <div 
+    <div
       className={`bg-white rounded-xl shadow-sm border-l-4 ${config.border} overflow-hidden border border-gray-100 transition-all duration-300 ${
         isExpanded ? 'col-span-full' : ''
       }`}
@@ -74,9 +71,9 @@ const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }
         </div>
 
         {/* Score and Confidence bars */}
-        <div className={`space-y-3 mb-4 ${isExpanded ? 'grid grid-cols-2 gap-4 space-y-0' : ''}`}>
+        <div className={`flex mb-4 ${isExpanded ? 'flex-row gap-3' : 'flex-col gap-3'}`}>
           {/* Score bar */}
-          <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+          <div className="flex-1 bg-gray-50 rounded-lg p-3 border border-gray-100">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-gray-500 uppercase tracking-wide">Score</span>
               <span className="text-lg font-bold text-gray-800">{scorePercent}%</span>
@@ -91,7 +88,7 @@ const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }
 
           {/* Confidence bar (if available) */}
           {gr.confidence !== undefined && (
-            <div className="bg-gray-50 rounded-lg p-3 border border-gray-100">
+            <div className="flex-1 bg-gray-50 rounded-lg p-3 border border-gray-100">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-gray-500 uppercase tracking-wide">Confidence</span>
                 <span className="text-lg font-bold text-gray-800">{gr.confidence}%</span>
@@ -124,10 +121,10 @@ const GuardrailCard: React.FC<Props> = ({ name, gr, isExpanded, onToggleExpand }
           className="flex items-center gap-1 text-sm text-gray-700 hover:underline"
         >
           <span>{isExpanded ? 'Hide details' : 'Show details'}</span>
-          <svg 
-            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
-            fill="none" 
-            stroke="currentColor" 
+          <svg
+            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
             viewBox="0 0 24 24"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

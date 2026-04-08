@@ -147,7 +147,8 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
     );
   };
 
-  const violationCount = lineViolationMap.size;
+  // Count only violations that match actual lines in the transcript
+  const violationCount = lines.filter(line => lineViolationMap.has(line.trim())).length;
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -171,7 +172,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
         <div className="flex items-center gap-3">
           {violationCount > 0 && (
             <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-100 text-red-700 border border-red-200">
-              {violationCount} {violationCount === 1 ? 'issue' : 'issues'} flagged
+              {violationCount} {violationCount === 1 ? 'Line' : 'Lines'} Flagged
             </span>
           )}
           <button className="flex items-center gap-1 text-sm text-gray-700 hover:underline">

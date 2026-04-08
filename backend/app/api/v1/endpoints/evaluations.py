@@ -131,12 +131,12 @@ async def get_evaluation(
         "metrics": metadata.get("metrics", {}),
         "suggestions": metadata.get("suggestions", []),
         "evaluated_at": evaluation.evaluated_at.isoformat() if evaluation.evaluated_at else None,
-        "processing_time": {
+        "processing_time": metadata.get("processing_time", {
             "transcription": 0,
             "evaluation": 0,
             "redaction": 0,
             "total": 0,
-        },
+        }),
     }
 
 

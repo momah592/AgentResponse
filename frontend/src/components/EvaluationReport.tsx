@@ -32,6 +32,21 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
   const fullAudioUrl = data.audio_url ? `${backendHost}${data.audio_url}` : null;
   const [expandedGuardrail, setExpandedGuardrail] = useState<string | null>(null);
 
+  /**
+   * DATE HANDLING FIX:
+   * Since the backend string lacks a 'Z', we force it to be treated as UTC.
+   * Then we format it specifically for the Europe/Dublin timezone.
+   */
+  const getCorrectedDate = (dateStr: string) => {
+    if (!dateStr) return new Date();
+    const utcFormatted = dateStr.endsWith('Z') || dateStr.includes('+') 
+      ? dateStr 
+      : `${dateStr}Z`;
+    return new Date(utcFormatted);
+  };
+
+  const evaluationDate = getCorrectedDate(data.evaluated_at);
+
   const confidenceValues = Object.values(data.guardrails)
     .map(gr => gr.confidence)
     .filter((c): c is number => c !== undefined);
@@ -47,12 +62,8 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
   const isCompliant = data.compliance_status === 'PASSED';
   const isReview = data.compliance_status === 'WARNING';
 
-  const failedGuardrails = Object.entries(data.guardrails)
-    .filter(([_, gr]) => !gr.passed)
-    .map(([name, _]) => name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()));
-
-  // Get sentiment config
-  const sentimentConfig = {
+  // Sentiment configuration mapping
+  const sentimentConfig: Record<string, { icon: string; label: string; color: string }> = {
     satisfied: { icon: '😊', label: 'Positive', color: 'text-green-600' },
     neutral: { icon: '😐', label: 'Neutral', color: 'text-gray-600' },
     frustrated: { icon: '😤', label: 'Frustrated', color: 'text-orange-600' },
@@ -72,13 +83,15 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
           <p className="text-gray-500 mt-2 text-lg">
             Agent: <span className="font-semibold text-gray-700">{agentId || 'Unknown'}</span>
             <span className="mx-2">•</span>
-            {new Date(data.evaluated_at).toLocaleDateString('en-IE', {
+            {evaluationDate.toLocaleDateString('en-IE', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
-            })} at {new Date(data.evaluated_at).toLocaleTimeString('en-IE', {
+              timeZone: 'Europe/Dublin',
+            })} at {evaluationDate.toLocaleTimeString('en-IE', {
               hour: '2-digit',
               minute: '2-digit',
+              timeZone: 'Europe/Dublin',
             })}
           </p>
         </div>
@@ -93,9 +106,9 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
 
       {/* Warning Banner */}
       {data.warning && (
-        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-start gap-2">
+        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 px-4 py-3 rounded-lg flex items-center gap-2">
           <span className="text-lg">⚠️</span>
-          <div className="text-sm font-medium">{data.warning}</div>
+          <p className="text-sm font-medium">{data.warning}</p>
         </div>
       )}
 
@@ -105,13 +118,10 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
           
           {/* Overall Score Section */}
           <div className="flex flex-col">
-            <p className="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-4 text-center">Overall Score</p>
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Overall Score</h3>
             <div className="flex flex-col items-center flex-1">
               <ScoreGauge score={data.overall_score} />
-              
-              {/* Spacer to push confidence bar to bottom */}
               <div className="flex-1" />
-              
               {avgConfidence !== null && (
                 <div className="w-full mt-4 bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
                   <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Average Confidence</p>
@@ -123,10 +133,8 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
 
           {/* Compliance Status Section */}
           <div className="flex flex-col">
-            <p className="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-4 text-center">Compliance Status</p>
-            
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Compliance Status</h3>
             <div className="flex flex-col flex-1">
-              {/* Status Badge */}
               <div className={`px-4 py-3 rounded-lg font-bold text-lg flex items-center justify-center gap-2 ${
                 isCompliant 
                   ? 'bg-green-100 text-green-700 border border-green-200' 
@@ -154,10 +162,8 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
                 {isCompliant ? 'PASSED' : isReview ? 'REVIEW' : 'FAILED'}
               </div>
 
-              {/* Spacer */}
               <div className="flex-1 min-h-3" />
 
-              {/* All Guardrails List */}
               <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-2 text-center">Guardrail Checks</p>
                 <ul className="space-y-1.5">
@@ -189,10 +195,8 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
 
           {/* Summary Section */}
           <div className="flex flex-col">
-            <p className="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-4 text-center">Summary</p>
-            
+            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4 text-center">Summary</h3>
             <div className="flex flex-col flex-1">
-              {/* Resolution Score Bar */}
               <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Resolution Score</p>
                 <p className="text-xl font-bold text-brand-blue text-center">
@@ -201,11 +205,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
                     : '—'}
                 </p>
               </div>
-              
-              {/* Spacer */}
               <div className="flex-1 min-h-3" />
-              
-              {/* Outcome Bar */}
               <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">Outcome</p>
                 <p className="text-lg font-medium text-gray-800 text-center">
@@ -216,11 +216,7 @@ const EvaluationReport: React.FC<Props> = ({ data, evaluationId, agentId }) => {
                     : '—'}
                 </p>
               </div>
-              
-              {/* Spacer */}
               <div className="flex-1 min-h-3" />
-              
-              {/* End Sentiment Bar */}
               <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3">
                 <p className="text-xs text-gray-400 uppercase tracking-wide mb-1 text-center">End Sentiment</p>
                 {sentiment ? (

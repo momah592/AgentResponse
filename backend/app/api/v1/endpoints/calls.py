@@ -212,6 +212,9 @@ async def _run_single_file_pipeline(
         )
         redaction_time = time.time() - redaction_start
 
+        # Calculate total time now (before DB save)
+        total_time = time.time() - start_time
+
         # Step 6: Save to database (redacted transcript only)
         conversation_record = Conversation(
             agent_id=agent_id,
@@ -245,6 +248,13 @@ async def _run_single_file_pipeline(
                 "conversation_metadata": evaluation_result.get(
                     "conversation_metadata", {}
                 ),
+                "customer_context": evaluation_result.get("customer_context", {}),
+                "processing_time": {
+                    "transcription": round(transcription_time, 2),
+                    "evaluation": round(evaluation_time, 2),
+                    "redaction": round(redaction_time, 2),
+                    "total": round(total_time, 2),
+                },
             },
         )
         db.add(evaluation_record)
@@ -262,8 +272,6 @@ async def _run_single_file_pipeline(
             db.add(guardrail_result)
 
         db.commit()
-
-        total_time = time.time() - start_time
 
         # Step 7: Move audio to served directory
         audio_url = None

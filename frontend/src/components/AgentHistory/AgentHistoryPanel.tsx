@@ -17,24 +17,15 @@ interface AgentHistoryPanelProps {
 }
 
 const getScoreStyle = (score: number) => {
-  if (score >= 9.0) return 'bg-green-100 text-green-700';
-  if (score >= 8.0) return 'bg-blue-100 text-blue-700';
-  if (score >= 7.0) return 'bg-yellow-100 text-yellow-700';
-  return 'bg-red-100 text-red-700';
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
 };
 
-const getStatusStyle = (status: string) => {
-  const s = status.toLowerCase();
-  if (s === 'passed') return 'bg-green-100 text-green-700';
-  if (s === 'warning') return 'bg-yellow-100 text-yellow-700';
-  return 'bg-red-100 text-red-700';
+const getStatusStyle = (score: number) => {
+  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
 };
 
-const getStatusLabel = (status: string) => {
-  const s = status.toLowerCase();
-  if (s === 'passed') return 'PASSED';
-  if (s === 'warning') return 'Review';
-  return 'FAILED';
+const getStatusLabel = (score: number) => {
+  return score >= 7 ? 'PASSED' : 'FAILED';
 };
 
 export function AgentHistoryPanel({
@@ -206,20 +197,16 @@ export function AgentHistoryPanel({
                     </td>
                     <td className="py-4 px-6">
                       <span
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(
-                          evaluation.score
-                        )}`}
+                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(evaluation.score)}`}
                       >
                         {evaluation.score.toFixed(1)}
                       </span>
                     </td>
                     <td className="py-4 px-6">
                       <span
-                        className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(
-                          evaluation.status
-                        )}`}
+                        className={`inline-flex px-3 py-1 rounded text-xs font-medium ${getStatusStyle(evaluation.score)}`}
                       >
-                        {getStatusLabel(evaluation.status)}
+                        {getStatusLabel(evaluation.score)}
                       </span>
                     </td>
                     <td className="py-4 px-6">
