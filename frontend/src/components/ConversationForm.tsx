@@ -87,8 +87,8 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
       <div className="px-6 py-5 border-b border-gray-100">
         <h2 className="text-lg font-semibold text-brand-blue">Submit Conversation for Evaluation</h2>
       </div>
-      <div className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {/* Upload rejection banner — shown when backend rejects the file */}
           {uploadError && (
             <div className="flex items-start gap-3 bg-red-50 border border-red-300 text-red-800 px-4 py-3 rounded-lg">
@@ -112,7 +112,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
               type="text"
               id="agent_id"
               value={agentId}
-              onChange={e => setAgentId(e.target.value)}
+              onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agent_id: undefined })); }}
               className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all ${
                 errors.agent_id ? 'border-red-500' : 'border-gray-200'
               }`}

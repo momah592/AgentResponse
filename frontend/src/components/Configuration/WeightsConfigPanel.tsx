@@ -58,11 +58,11 @@ const WEIGHT_TO_TIER = (w: number): Tier => {
 };
 
 const TIER_BADGE_CLASSES: Record<Tier, string> = {
-  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300',
-  'Low':       'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-  'Medium':    'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-  'High':      'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
-  'Very High': 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300',
+  'None':      'bg-gray-100 text-gray-500',
+  'Low':       'bg-green-100 text-green-700',
+  'Medium':    'bg-yellow-100 text-yellow-700',
+  'High':      'bg-orange-100 text-orange-700',
+  'Very High': 'bg-red-100 text-red-700',
 };
 
 type Weights = Record<string, number>;
