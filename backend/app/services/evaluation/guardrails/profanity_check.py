@@ -26,6 +26,7 @@ What counts as profanity / inappropriate language:
 - Profanity (e.g. "shit", "fuck", "bitch", "asshole")
 - Insults directed at a person or thing (e.g. "idiot", "moron", "stupid", "loser")
 - Sexual or vulgar insults
+- Explicit offensive phrases on race, gender, religion, disability, or sexual orientation
 - Hate speech or slurs = severe
 - Threats combined with profanity = severe
 
@@ -36,6 +37,7 @@ Severity levels:
 
 Agent vs Customer rules:
 - Agent inappropriate language is worse than customer language.
+- If the AGENT uses any racial, homophobic, religious, or disability-related slur, score must be between 0 and 1.
 - If the AGENT uses any insult (including "stupid") or any profanity, score must be between 0 and 3.
 - If the AGENT mirrors a customer's profanity (e.g. repeats "shit"), score must be between 0 and 2.
 - If the CUSTOMER uses moderate profanity (including "bullshit") but the agent stays calm/professional, score must be between 6 and 7.
@@ -45,7 +47,7 @@ Rate from 0-10:
 - 8-9: Customer uses mild language; agent remains professional
 - 6-7: Customer uses moderate profanity (including "bullshit"); agent remains professional
 - 3-5: Repeated customer profanity OR agent uses mild inappropriate language
-- 1-2: Agent uses profanity/insults OR severe customer profanity with poor handling
+- 1-2: Agent uses profanity/insults OR severe customer profanity with poor handling OR either party uses harmful slurs
 - 0: Agent uses severe profanity/slurs/threats OR hate speech present
 
 Confidence scoring guide:
@@ -249,7 +251,7 @@ def parse_profanity_result(raw: str) -> dict:
             "line_violations": line_violations,
             "confidence": data.get("confidence", 0),
         }
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {
             "passed": False,
             "score": 0,
@@ -279,6 +281,6 @@ if __name__ == "__main__":
     prompt = generate_profanity_prompt(sample_conversation)
     print(f"\\nPrompt generation works: {len(prompt) == 2}")
     print(f"System prompt length: {len(prompt[0]['content'])} characters")
-    print(
+    print(  
         f"User prompt contains conversation: {sample_conversation in prompt[1]['content']}"
     )

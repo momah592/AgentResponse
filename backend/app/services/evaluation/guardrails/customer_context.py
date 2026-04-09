@@ -213,7 +213,7 @@ def parse_customer_context_result(raw: str) -> dict[str, Any]:
             "context_summary": data.get("context_summary", "Unable to assess customer context."),
             "informational": True,
         }
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {
             "customer_sentiment": "neutral",
             "problem_clarity": "vague",

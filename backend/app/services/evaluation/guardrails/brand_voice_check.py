@@ -243,7 +243,7 @@ def parse_brand_voice_result(raw: str) -> dict:
             "line_violations": line_violations,
             "confidence": int(data.get("confidence", 50)),
         }
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {
             "passed": False,
             "score": 0,

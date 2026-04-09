@@ -169,8 +169,8 @@ class DashboardStatsResponse(BaseModel):
     total_evaluations: int
     average_score: float
     compliance_rate: float
-    top_agent_id: Optional[str]
-    top_agent_score: Optional[float]
+    top_agent_id: Optional[str] = None
+    top_agent_score: Optional[float] = None
     recent_evaluations: list[RecentEvaluationItem]
 
 

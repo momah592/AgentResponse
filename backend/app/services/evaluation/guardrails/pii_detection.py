@@ -394,7 +394,7 @@ def parse_pii_result(raw: str) -> dict:
             "line_violations": line_violations,
             "confidence": data.get("confidence", 0),
         }
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {
             "passed": False,
             "score": 0,
