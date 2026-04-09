@@ -20,8 +20,14 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
   return (
     <div className="relative inline-flex items-center justify-center">
       <svg width="180" height="180" className="-rotate-90">
-        {/* Track */}
-        <circle cx="90" cy="90" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="12" />
+        {/* Track - uses Tailwind for dark mode swap */}
+        <circle 
+          cx="90" cy="90" r={radius} 
+          fill="none" 
+          stroke="currentColor" 
+          className="text-gray-200 dark:text-gray-700" 
+          strokeWidth="12" 
+        />
         {/* Progress */}
         <circle
           cx="90" cy="90" r={radius}
@@ -35,8 +41,8 @@ const ScoreGauge: React.FC<Props> = ({ score }) => {
         />
       </svg>
       <div className="absolute text-center">
-        <span className="text-5xl font-black" style={{ color: BRAND_BLUE }}>{score}</span>
-        <span className="block text-sm text-gray-400 font-semibold -mt-1">/ 10</span>
+        <span className="text-5xl font-black" style={{ color: BRAND_BLUE }}>{score.toFixed(1)}</span>
+        <span className="block text-sm text-gray-400 dark:text-gray-500 font-semibold -mt-1">/ 10</span>
       </div>
     </div>
   );

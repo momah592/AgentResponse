@@ -5,8 +5,10 @@ import { BatchResultItem } from './BatchResultItem';
 const VALID_TYPES = ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/x-m4a', 'audio/webm'];
 const MAX_SIZE_BYTES = 200 * 1024 * 1024;
 const MAX_FILES = 10;
-const ESTIMATED_SECONDS_PER_FILE = 26;
 const BATCH_TIME_WARNING_THRESHOLD = 7;
+
+const BASE_SECONDS_PER_FILE = 10;
+const SECONDS_PER_MB = 3;
 
 type FileStatus = 'pending' | 'uploading' | 'succeeded' | 'failed';
 
@@ -16,48 +18,58 @@ interface FileProgress {
   status: FileStatus;
 }
 
+const CloudUploadIcon: React.FC = () => (
+  <div className="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-blue dark:text-blue-400">
+      <polyline points="16 16 12 12 8 16" />
+      <line x1="12" y1="12" x2="12" y2="21" />
+      <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+    </svg>
+  </div>
+);
+
 function FileStatusRow({ file }: { file: FileProgress }) {
   return (
     <div
       className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-300 ${
-        file.status === 'succeeded' ? 'bg-green-50 border border-green-100' :
-        file.status === 'failed'    ? 'bg-red-50 border border-red-100' :
-        file.status === 'uploading' ? 'bg-blue-50 border border-blue-100' :
-                                      'bg-gray-50 border border-gray-100'
+        file.status === 'succeeded' ? 'bg-green-50 dark:bg-green-900/30 border border-green-100 dark:border-green-800' :
+        file.status === 'failed'    ? 'bg-red-50 dark:bg-red-900/30 border border-red-100 dark:border-red-800' :
+        file.status === 'uploading' ? 'bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800' :
+                                      'bg-gray-50 dark:bg-gray-700 border border-gray-100 dark:border-gray-600'
       }`}
     >
       <div className="flex-shrink-0">
         {(file.status === 'uploading' || file.status === 'pending') && (
-          <svg className="w-4 h-4 text-blue-500 animate-spin" fill="none" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 text-blue-500 dark:text-blue-400 animate-spin" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
           </svg>
         )}
         {file.status === 'succeeded' && (
-          <svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <svg className="w-4 h-4 text-green-500 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         )}
         {file.status === 'failed' && (
-          <svg className="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <svg className="w-4 h-4 text-red-500 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         )}
       </div>
       <span className={`truncate ${
-        file.status === 'succeeded' ? 'text-green-700' :
-        file.status === 'failed'    ? 'text-red-700' :
-        file.status === 'uploading' ? 'text-blue-700' : 'text-gray-500'
+        file.status === 'succeeded' ? 'text-green-700 dark:text-green-400' :
+        file.status === 'failed'    ? 'text-red-700 dark:text-red-400' :
+        file.status === 'uploading' ? 'text-blue-700 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'
       }`}>
         {file.name}
       </span>
-      <span className="ml-auto text-xs text-gray-400 flex-shrink-0">
+      <span className="ml-auto text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">
         {(file.size / 1024 / 1024).toFixed(1)} MB
       </span>
       <span className={`text-xs font-medium flex-shrink-0 ${
-        file.status === 'succeeded' ? 'text-green-600' :
-        file.status === 'failed'    ? 'text-red-600' :
-        file.status === 'uploading' ? 'text-blue-500' : 'text-gray-400'
+        file.status === 'succeeded' ? 'text-green-600 dark:text-green-400' :
+        file.status === 'failed'    ? 'text-red-600 dark:text-red-400' :
+        file.status === 'uploading' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'
       }`}>
         {file.status === 'succeeded' && 'Done'}
         {file.status === 'failed'    && 'Failed'}
@@ -68,8 +80,22 @@ function FileStatusRow({ file }: { file: FileProgress }) {
   );
 }
 
+function estimateProcessingTime(files: File[]): number {
+  const totalSizeMB = files.reduce((sum, f) => sum + f.size, 0) / (1024 * 1024);
+  const baseTime = files.length * BASE_SECONDS_PER_FILE;
+  const sizeBasedTime = totalSizeMB * SECONDS_PER_MB;
+  return Math.ceil(baseTime + sizeBasedTime);
+}
+
+function formatEstimatedTime(seconds: number): string {
+  if (seconds < 60) return `~${seconds}s`;
+  const minutes = Math.ceil(seconds / 60);
+  return `~${minutes} minute${minutes > 1 ? 's' : ''}`;
+}
+
 export function BatchUploadForm() {
   const [agentId, setAgentId] = useState('');
+  const [submittedAgentId, setSubmittedAgentId] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<{ agentId?: string; files?: string[] }>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -113,6 +139,7 @@ export function BatchUploadForm() {
     if (files.length === 0) newErrors.files = ['Please select at least one audio file.'];
     if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return; }
 
+    setSubmittedAgentId(agentId.trim());
     setFileProgress(files.map(f => ({ name: f.name, size: f.size, status: 'uploading' as FileStatus })));
     setIsLoading(true);
     setSubmitError(null);
@@ -136,167 +163,154 @@ export function BatchUploadForm() {
     }
   };
 
-  const estimatedSeconds = files.length * ESTIMATED_SECONDS_PER_FILE;
-  const showTimeWarning = files.length > BATCH_TIME_WARNING_THRESHOLD;
+  const estimatedSeconds = estimateProcessingTime(files);
+  const totalSizeMB = files.reduce((sum, f) => sum + f.size, 0) / (1024 * 1024);
+  const showTimeWarning = files.length > BATCH_TIME_WARNING_THRESHOLD || totalSizeMB > 50;
 
   return (
-    <>
-      <style>{`
-        @keyframes cg-wave {
-          0%, 100% { transform: scaleY(0.3); }
-          50% { transform: scaleY(1); }
-        }
-      `}</style>
-      <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-        <div className="px-6 py-5 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-brand-blue">Submit Batch for Evaluation</h2>
+    <div className="w-full bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+      <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-700">
+        <h2 className="text-lg font-semibold text-brand-blue dark:text-blue-400">Submit Batch for Evaluation</h2>
+      </div>
+      <div className="p-6 space-y-4">
+
+        {/* Agent ID */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Agent ID *</label>
+          <input
+            type="text"
+            value={agentId}
+            onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agentId: undefined })); }}
+            placeholder="e.g. A001"
+            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+              errors.agentId ? 'border-red-500' : 'border-gray-200 dark:border-gray-600'
+            }`}
+          />
+          {errors.agentId && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.agentId}</p>}
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            Enter the ID of the agent being evaluated. This is used to track performance over time.
+          </p>
         </div>
-        <div className="p-6 space-y-4">
 
-          {/* Agent ID */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Agent ID *</label>
+        {/* Drag-and-drop zone */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Audio Files *</label>
+
+          <label
+            htmlFor="batch_audio_files"
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+            className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200 ${
+              isDragging
+                ? 'border-brand-blue bg-blue-50 dark:bg-blue-900/20 scale-[1.01]'
+                : 'border-blue-200 dark:border-blue-800 bg-gray-50 dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-brand-blue'
+            } ${errors.files?.length ? 'border-red-400 dark:border-red-600' : ''}`}
+          >
+            <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
+              <CloudUploadIcon />
+              <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                {isDragging ? 'Drop files to upload' : 'Drag audio files here or click to browse'}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Supported formats: MP3, WAV, M4A. Max 200MB per file.</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">Up to {MAX_FILES} files per batch</p>
+            </div>
             <input
-              type="text"
-              value={agentId}
-              onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agentId: undefined })); }}
-              placeholder="e.g. A001"
-              className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-brand-blue focus:border-transparent ${
-                errors.agentId ? 'border-red-500' : 'border-gray-300'
-              }`}
+              type="file"
+              id="batch_audio_files"
+              accept="audio/*"
+              multiple
+              className="hidden"
+              onChange={handleFilesChange}
             />
-            {errors.agentId && <p className="mt-1 text-sm text-red-600">{errors.agentId}</p>}
-            <p className="mt-1 text-xs text-gray-500">
-              Enter the ID of the agent being evaluated. This is used to track performance over time.
-            </p>
-          </div>
+          </label>
 
-          {/* Drag-and-drop zone */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Audio Files *</label>
+          {/* Selected files list */}
+          {files.length > 0 && !isLoading && !result && (
+            <ul className="mt-2 space-y-1">
+              {files.map((f, i) => (
+                <li key={i} className="text-sm text-green-600 dark:text-green-400">
+                  ✓ {f.name} ({(f.size / 1024 / 1024).toFixed(1)} MB)
+                </li>
+              ))}
+            </ul>
+          )}
 
-            <label
-              htmlFor="batch_audio_files"
-              onDragOver={onDragOver}
-              onDragLeave={onDragLeave}
-              onDrop={onDrop}
-              className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer transition-all duration-200 ${
-                isDragging
-                  ? 'border-brand-blue dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20 scale-[1.01]'
-                  : 'border-blue-200 dark:border-blue-700 bg-gray-50 dark:bg-gray-800/50 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-brand-blue dark:hover:border-blue-400'
-              } ${errors.files?.length ? 'border-red-400' : ''}`}
-            >
-              <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
-                <div className="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-blue">
-                    <polyline points="16 16 12 12 8 16" />
-                    <line x1="12" y1="12" x2="12" y2="21" />
-                    <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
-                  </svg>
-                </div>
-                <p className="text-sm text-gray-700 font-medium">
-                  {isDragging ? 'Drop files to upload' : 'Drag audio files here or click to browse'}
-                </p>
-                <p className="text-xs text-gray-500">Supported formats: MP3, WAV, M4A. Max 200MB per file.</p>
-                <p className="text-xs text-gray-400">Up to {MAX_FILES} files per batch</p>
-              </div>
-              <input
-                type="file"
-                id="batch_audio_files"
-                accept="audio/*"
-                multiple
-                className="hidden"
-                onChange={handleFilesChange}
-              />
-            </label>
+          {errors.files?.map((e, i) => (
+            <p key={i} className="mt-1 text-sm text-red-600 dark:text-red-400">{e}</p>
+          ))}
 
-            {/* Selected files list */}
-            {files.length > 0 && !isLoading && !result && (
-              <ul className="mt-2 space-y-1">
-                {files.map((f, i) => (
-                  <li key={i} className="text-sm text-green-600">
-                    ✓ {f.name} ({(f.size / 1024 / 1024).toFixed(1)} MB)
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {errors.files?.map((e, i) => (
-              <p key={i} className="mt-1 text-sm text-red-600">{e}</p>
-            ))}
-            <div className="mt-3">
-            <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50/50 dark:bg-blue-900/20 p-2.5 rounded-md border border-blue-100/50 dark:border-blue-800/50">
-              <span className="text-blue-500 font-bold">ℹ</span>
+          <div className="mt-3">
+            <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/30 p-2.5 rounded-lg border border-blue-100 dark:border-blue-800">
+              <span className="text-blue-500 dark:text-blue-400 font-bold">ℹ</span>
               <span>
                 This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
               </span>
             </div>
           </div>
-                      
 
-            {/* Batch time warning */}
-            {showTimeWarning && files.length > 0 && !isLoading && !result && (
-              <div className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-amber-700 bg-amber-50 p-2.5 rounded-md border border-amber-100">
-                <span className="font-bold">⚠</span>
-                <span>
-                  {files.length} files selected — estimated processing time is ~{Math.ceil(estimatedSeconds / 60)} minutes. This batch may take a while.
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Submit */}
-          <div className="pt-4">
-            <button
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className="w-full bg-brand-blue text-white py-3 px-4 rounded-md hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 transition-opacity font-medium disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {isLoading
-                ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}…`
-                : 'Submit Files for Evaluation'}
-            </button>
-          </div>
-
-          {/* Per-file progress (loading) */}
-          {isLoading && fileProgress.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <p className="text-xs text-gray-500 text-center font-medium">
-                Estimated: ~{estimatedSeconds}s
-              </p>
-              {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
-            </div>
-          )}
-
-          {/* Per-file progress (after, before results) */}
-          {!isLoading && fileProgress.length > 0 && !result && (
-            <div className="space-y-2 pt-2">
-              {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
-            </div>
-          )}
-
-          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
-
-          {/* Results */}
-          {result && (
-            <div className="space-y-3 pt-2 border-t border-gray-100 mt-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-gray-800">Results</h3>
-                <div className="flex gap-3 text-xs">
-                  <span className="text-green-600 font-medium">✓ {result.succeeded} succeeded</span>
-                  {result.failed > 0 && <span className="text-red-600 font-medium">✗ {result.failed} failed</span>}
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
-              </div>
-              {result.results.map((item: BatchResultItemType, i: number) => (
-                <BatchResultItem key={i} item={item} />
-              ))}
+          {/* Batch time warning */}
+          {showTimeWarning && files.length > 0 && !isLoading && !result && (
+            <div className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-100 dark:border-amber-800">
+              <span className="font-bold">⚠</span>
+              <span>
+                {files.length} file{files.length > 1 ? 's' : ''} selected ({totalSizeMB.toFixed(1)} MB total) — estimated processing time is {formatEstimatedTime(estimatedSeconds)}. This may take a while.
+              </span>
             </div>
           )}
         </div>
+
+        {/* Submit */}
+        <div className="pt-2">
+          <button
+            onClick={handleSubmit}
+            disabled={isLoading}
+            className="w-full bg-brand-blue text-white py-3 px-4 rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-semibold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {isLoading
+              ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}…`
+              : 'Submit Files for Evaluation'}
+          </button>
+        </div>
+
+        {/* Per-file progress (loading) */}
+        {isLoading && fileProgress.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs text-gray-500 dark:text-gray-400 text-center font-medium">
+              Estimated: {formatEstimatedTime(estimatedSeconds)}
+            </p>
+            {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
+          </div>
+        )}
+
+        {/* Per-file progress (after, before results) */}
+        {!isLoading && fileProgress.length > 0 && !result && (
+          <div className="space-y-2 pt-2">
+            {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
+          </div>
+        )}
+
+        {submitError && <p className="text-sm text-red-600 dark:text-red-400">{submitError}</p>}
+
+        {/* Results */}
+        {result && (
+          <div className="space-y-3 pt-2 border-t border-gray-100 dark:border-gray-700 mt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Results</h3>
+              <div className="flex gap-3 text-xs">
+                <span className="text-green-600 dark:text-green-400 font-medium">✓ {result.succeeded} succeeded</span>
+                {result.failed > 0 && <span className="text-red-600 dark:text-red-400 font-medium">✗ {result.failed} failed</span>}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              {fileProgress.map((fp, i) => <FileStatusRow key={i} file={fp} />)}
+            </div>
+            {result.results.map((item: BatchResultItemType, i: number) => (
+              <BatchResultItem key={i} item={item} agentId={submittedAgentId} />
+            ))}
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }

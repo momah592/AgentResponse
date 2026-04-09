@@ -41,12 +41,41 @@ const TIER_TO_WEIGHT: Record<Tier, number> = {
   'Very High': 50,
 };
 
+// Updated Styles with Dark Mode Support
 const TIER_STYLES: Record<Tier, { bg: string; text: string; border: string }> = {
-  'None':      { bg: 'bg-gray-100', text: 'text-gray-500', border: 'border-gray-300' },
-  'Low':       { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-400' },
-  'Medium':    { bg: 'bg-yellow-100', text: 'text-yellow-700', border: 'border-yellow-400' },
-  'High':      { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-400' },
-  'Very High': { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-400' },
+  'None':      { 
+    bg: 'bg-gray-100 dark:bg-gray-800', 
+    text: 'text-gray-500 dark:text-gray-400', 
+    border: 'border-gray-300 dark:border-gray-600' 
+  },
+  'Low':       { 
+    bg: 'bg-green-100 dark:bg-green-900/30', 
+    text: 'text-green-700 dark:text-green-400', 
+    border: 'border-green-400 dark:border-green-800' 
+  },
+  'Medium':    { 
+    bg: 'bg-yellow-100 dark:bg-yellow-900/30', 
+    text: 'text-yellow-700 dark:text-yellow-400', 
+    border: 'border-yellow-400 dark:border-yellow-800' 
+  },
+  'High':      { 
+    bg: 'bg-orange-100 dark:bg-orange-900/30', 
+    text: 'text-orange-700 dark:text-orange-400', 
+    border: 'border-orange-400 dark:border-orange-800' 
+  },
+  'Very High': { 
+    bg: 'bg-red-100 dark:bg-red-900/30', 
+    text: 'text-red-700 dark:text-red-400', 
+    border: 'border-red-400 dark:border-red-800' 
+  },
+};
+
+const TIER_BADGE_CLASSES: Record<Tier, string> = {
+  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+  'Low':       'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  'Medium':    'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
+  'High':      'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+  'Very High': 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
 };
 
 const WEIGHT_TO_TIER = (w: number): Tier => {
@@ -55,14 +84,6 @@ const WEIGHT_TO_TIER = (w: number): Tier => {
   if (w <= 20)  return 'Medium';
   if (w <= 35)  return 'High';
   return 'Very High';
-};
-
-const TIER_BADGE_CLASSES: Record<Tier, string> = {
-  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300',
-  'Low':       'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-  'Medium':    'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-  'High':      'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
-  'Very High': 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300',
 };
 
 type Weights = Record<string, number>;
@@ -84,7 +105,6 @@ export default function WeightsConfigPanel() {
         const parsed = Object.fromEntries(
           Object.entries(raw).map(([k, v]) => [k, Math.round((v as number) * 100)])
         );
-        // Zero-out any DEFAULT_WEIGHTS keys not returned by the API (backend dropped them as None)
         const zeroed = Object.fromEntries(Object.keys(DEFAULT_WEIGHTS).map(k => [k, 0]));
         const merged = { ...zeroed, ...parsed };
         setWeights(merged);
@@ -159,7 +179,6 @@ export default function WeightsConfigPanel() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold text-brand-blue dark:text-blue-400">Guardrail Weights</h1>
@@ -168,7 +187,7 @@ export default function WeightsConfigPanel() {
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-500 text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400 text-sm font-medium"
           >
             <RotateCcw className="w-4 h-4" />
             Reset
@@ -184,13 +203,11 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* List card */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-        <div className="divide-y divide-gray-100 dark:divide-gray-700">
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
+        <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {order.map((key) => {
             const value = weights[key];
             const tier = WEIGHT_TO_TIER(value);
-            const tierStyle = TIER_STYLES[tier];
             return (
               <div
                 key={key}
@@ -198,9 +215,9 @@ export default function WeightsConfigPanel() {
                 onDragStart={() => handleDragStart(key)}
                 onDragOver={(e) => handleDragOver(e, key)}
                 onDrop={handleDrop}
-                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-700/40 transition-colors"
+                className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition-colors"
               >
-                <span className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-400 flex-shrink-0">
+                <span className="cursor-grab active:cursor-grabbing text-gray-300 dark:text-gray-600 hover:text-gray-400 flex-shrink-0">
                   <GripVertical className="w-5 h-5" />
                 </span>
 
@@ -208,17 +225,17 @@ export default function WeightsConfigPanel() {
                   <h3 className="font-semibold text-base text-brand-blue dark:text-blue-400 mb-1">
                     {GUARDRAIL_LABELS[key]}
                   </h3>
-                  <p className="text-sm text-gray-500 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{GUARDRAIL_DESCRIPTIONS[key]}</p>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400">Importance:</span>
+                    <span className="text-xs text-gray-400 dark:text-gray-500">Importance:</span>
                     <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${TIER_BADGE_CLASSES[tier]}`}>
                       {tier}
                     </span>
                   </div>
                 </div>
 
-                <button onClick={() => openDrawer(key)} className="p-2 hover:bg-gray-100 rounded transition-colors">
-                  <Edit2 className="w-4 h-4 text-gray-400 hover:text-gray-600" />
+                <button onClick={() => openDrawer(key)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors">
+                  <Edit2 className="w-4 h-4 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300" />
                 </button>
               </div>
             );
@@ -226,27 +243,25 @@ export default function WeightsConfigPanel() {
         </div>
       </div>
 
-      {/* 3. Drawer logic stays here... */}
       <AnimatePresence>
         {editingKey && (
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={closeDrawer}
-              className="fixed inset-0 bg-black/40 z-40"
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
             />
             <motion.div
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'tween', duration: 0.25 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-800 shadow-2xl z-50 overflow-y-auto"
+              className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-y-auto"
             >
               <div className="p-6">
-                {/* ... Drawer content ... */}
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
                     Edit — {GUARDRAIL_LABELS[editingKey]}
                   </h2>
-                  <button onClick={closeDrawer} className="p-2 hover:bg-gray-100 rounded transition-colors">
+                  <button onClick={closeDrawer} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded transition-colors">
                     <X className="w-5 h-5 text-gray-400" />
                   </button>
                 </div>
@@ -266,7 +281,7 @@ export default function WeightsConfigPanel() {
                           className={`py-2.5 px-2 text-xs font-semibold rounded-lg border-2 transition-all ${
                             isSelected
                               ? `${ts.bg} ${ts.text} ${ts.border}`
-                              : 'bg-white dark:bg-gray-700 text-gray-400 dark:text-gray-400 border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 hover:text-gray-500'
+                              : 'bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:text-gray-500'
                           }`}
                         >
                           {tier}
@@ -282,7 +297,7 @@ export default function WeightsConfigPanel() {
                 <div className="flex gap-3 mt-8">
                   <button
                     onClick={closeDrawer}
-                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-600 dark:text-gray-300 font-medium"
+                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300 font-medium"
                   >
                     Cancel
                   </button>
@@ -296,7 +311,6 @@ export default function WeightsConfigPanel() {
         )}
       </AnimatePresence>
 
-      {/* FIXED: Move Toast notification to the end so it doesn't affect space-y-6 logic */}
       <AnimatePresence>
         {message && (
           <motion.div

@@ -83,7 +83,6 @@ export default function SuggestedImprovements({ suggestions }: Props) {
     );
   }
 
-  // Sort by priority: high > medium > low
   const priorityOrder = { high: 0, medium: 1, low: 2 };
   const sortedSuggestions = [...suggestions].sort(
     (a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]
@@ -113,12 +112,10 @@ export default function SuggestedImprovements({ suggestions }: Props) {
               {/* Header */}
               <div className="p-4">
                 <div className="flex items-start gap-3">
-                  {/* Priority Icon */}
                   <div className={`w-6 h-6 rounded-full ${config.iconBg} text-white flex items-center justify-center flex-shrink-0 text-xs font-bold`}>
                     {config.icon}
                   </div>
 
-                  {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <p className="font-semibold text-gray-800 dark:text-gray-100">
@@ -132,21 +129,20 @@ export default function SuggestedImprovements({ suggestions }: Props) {
                     {/* Expanded Content */}
                     {isExpanded && (
                       <div className="space-y-3 mb-3">
-                        {/* Issue */}
-                        <div className="bg-white/10 dark:bg-gray-900/50 rounded-lg p-3 border border-gray-100 dark:border-gray-700">
-                          <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">Issue</p>
+                        {/* Issue - Updated with bg-white and shadow-sm for light mode */}
+                        <div className="bg-white dark:bg-gray-900/50 rounded-lg p-3 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-none">
+                          <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1 font-semibold">Issue</p>
                           <p className="text-sm text-gray-700 dark:text-gray-200">{s.issue}</p>
                         </div>
 
-                        {/* Suggestion */}
-                        <div className="bg-white/10 dark:bg-gray-900/50 rounded-lg p-3 border border-gray-100 dark:border-gray-700">
-                          <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">Recommended Action</p>
+                        {/* Suggestion - Updated with bg-white and shadow-sm for light mode */}
+                        <div className="bg-white dark:bg-gray-900/50 rounded-lg p-3 border border-gray-200 dark:border-gray-700 shadow-sm dark:shadow-none">
+                          <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1 font-semibold">Recommended Action</p>
                           <p className="text-sm text-gray-700 dark:text-gray-200">{s.suggestion}</p>
                         </div>
                       </div>
                     )}
 
-                    {/* Show/Hide Details Button */}
                     <button
                       onClick={() => toggleExpanded(i)}
                       className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:underline"
