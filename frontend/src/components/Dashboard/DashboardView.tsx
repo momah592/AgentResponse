@@ -16,6 +16,7 @@ function getFormattedDate(): string {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'Europe/Dublin',
   });
 }
 
@@ -26,15 +27,43 @@ function getFirstName(username: string): string {
 }
 
 const getScoreStyle = (score: number) => {
-  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+  return score >= 7 
+    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
+    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
 };
 
 const getStatusStyle = (score: number) => {
-  return score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+  return score >= 7 
+    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
+    : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
 };
 
 const getStatusLabel = (score: number) => {
   return score >= 7 ? 'PASSED' : 'FAILED';
+};
+
+/**
+ * UTC DATE FIX:
+ * Backend returns dates without 'Z' suffix, so JS treats them as local time.
+ * We append 'Z' to force UTC interpretation, then format for Europe/Dublin.
+ */
+const getCorrectedDate = (dateStr: string) => {
+  if (!dateStr) return new Date();
+  const utcFormatted = dateStr.endsWith('Z') || dateStr.includes('+')
+    ? dateStr
+    : `${dateStr}Z`;
+  return new Date(utcFormatted);
+};
+
+const formatDateTime = (dateString: string) => {
+  return getCorrectedDate(dateString).toLocaleDateString('en-IE', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Dublin',
+  });
 };
 
 // SVG icons
@@ -64,17 +93,6 @@ const StarIcon = () => (
     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
   </svg>
 );
-
-const formatDateTime = (dateString: string) => {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-IE', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
 
 export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id: string, agentId?: string) => void }) {
   const { user } = useAuth();
@@ -108,19 +126,19 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
         <h1 className="text-4xl font-bold" style={{ color: 'var(--brand-text)' }}>
           {greeting}, {firstName}
         </h1>
-        <p className="text-gray-500 mt-2 text-lg">{dateString}</p>
+        <p className="text-gray-500 dark:text-gray-400 mt-2 text-lg">{dateString}</p>
       </div>
 
       {/* KPI Cards */}
       {statsLoading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white rounded-lg shadow-sm border border-gray-200 h-24 animate-pulse" />
+            <div key={i} className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-800 h-24 animate-pulse transition-colors" />
           ))}
         </div>
       ) : statsError ? (
-        <div className="p-6 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-red-700 font-medium">{statsError}</p>
+        <div className="p-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/30 rounded-lg transition-colors">
+          <p className="text-red-700 dark:text-red-400 font-medium">{statsError}</p>
         </div>
       ) : stats ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
@@ -152,39 +170,39 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
 
       {/* Top Agents Leaderboard */}
       {!topAgentsLoading && topAgents.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-800">Top Agents</h2>
+        <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden transition-colors">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Top Agents</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide w-10">
+                <tr className="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide w-10">
                     #
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Agent
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Avg Score
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Evaluations
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {topAgents.slice(0, 5).map((agent, idx) => (
-                  <tr key={agent.agent_id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                    <td className="py-4 px-6 text-sm text-gray-400 font-medium">{idx + 1}</td>
-                    <td className="py-4 px-6 text-sm font-medium text-gray-800">{agent.agent_id}</td>
+                  <tr key={agent.agent_id} className="border-b border-gray-100 dark:border-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                    <td className="py-4 px-6 text-sm text-gray-400 dark:text-gray-500 font-medium">{idx + 1}</td>
+                    <td className="py-4 px-6 text-sm font-medium text-gray-800 dark:text-gray-200">{agent.agent_id}</td>
                     <td className="py-4 px-6">
                       <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-semibold ${getScoreStyle(agent.average_score)}`}>
                         {agent.average_score.toFixed(1)}
                       </span>
                     </td>
-                    <td className="py-4 px-6 text-sm text-gray-600">{agent.total_evaluations}</td>
+                    <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400">{agent.total_evaluations}</td>
                   </tr>
                 ))}
               </tbody>
@@ -195,27 +213,27 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
 
       {/* Recent Evaluations Table */}
       {stats && stats.recent_evaluations.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-800">Recent Evaluations</h2>
+        <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden transition-colors">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-800">
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Recent Evaluations</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                <tr className="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Timestamp
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Agent
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Score
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Status
                   </th>
-                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 font-medium tracking-wide">
+                  <th className="text-left py-3 px-6 text-xs uppercase text-gray-500 dark:text-gray-400 font-medium tracking-wide">
                     Actions
                   </th>
                 </tr>
@@ -224,12 +242,12 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
                 {stats.recent_evaluations.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                    className="border-b border-gray-100 dark:border-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors"
                   >
-                    <td className="py-4 px-6 text-sm text-gray-600">
+                    <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400">
                       {formatDateTime(item.evaluated_at)}
                     </td>
-                    <td className="py-4 px-6 text-sm font-medium text-gray-800">
+                    <td className="py-4 px-6 text-sm font-medium text-gray-800 dark:text-gray-200">
                       {item.agent_id}
                     </td>
                     <td className="py-4 px-6">
@@ -260,8 +278,8 @@ export function DashboardView({ onSelectEvaluation }: { onSelectEvaluation?: (id
 
       {/* Empty state */}
       {stats && stats.total_evaluations === 0 && (
-        <div className="p-8 text-center bg-white rounded-lg shadow-sm border border-gray-200">
-          <p className="text-gray-500">No evaluations yet. Submit your first one to see stats here.</p>
+        <div className="p-8 text-center bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-800 transition-colors">
+          <p className="text-gray-500 dark:text-gray-400">No evaluations yet. Submit your first one to see stats here.</p>
         </div>
       )}
 
