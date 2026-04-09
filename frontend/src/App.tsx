@@ -198,7 +198,8 @@ function App() {
           />
         )}
 
-        {currentView === 'upload' && (
+        {/* Upload view — always mounted so BatchUploadForm state survives tab switches */}
+        <div className={currentView === 'upload' ? undefined : 'hidden'}>
           <>
             {!evaluationData && !isLoading && (
               <div className="max-w-4xl mx-auto mb-6">
@@ -248,15 +249,17 @@ function App() {
                   ))}
                 </div>
 
-                {uploadTab === 'single' ? (
+                {/* Both forms stay mounted — hidden hides without unmounting */}
+                <div className={uploadTab === 'single' ? undefined : 'hidden'}>
                   <ConversationForm onSubmit={handleFormSubmit} uploadError={error} />
-                ) : (
+                </div>
+                <div className={uploadTab === 'batch' ? undefined : 'hidden'}>
                   <BatchUploadForm />
-                )}
+                </div>
               </div>
             )}
           </>
-        )}
+        </div>
 
         {currentView === 'history' && (
           <>
