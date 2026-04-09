@@ -149,8 +149,14 @@ def _build_agent_csv(
 
 
 @router.get("/evaluation/{evaluation_id}")
-async def export_evaluation_report(evaluation_id: str, db: Session = Depends(get_db)):
-    """Export a single evaluation as a downloadable DOCX report."""
+async def export_evaluation_report(
+    evaluation_id: str,
+    format: Annotated[
+        ExportFormat, Query(description="Export format: docx or csv")
+    ] = ExportFormat.docx,
+    db: Session = Depends(get_db),
+):
+    """Export a single evaluation as a downloadable DOCX or CSV report."""
 
     evaluation = db.query(Evaluation).filter(Evaluation.id == evaluation_id).first()
     if not evaluation:
@@ -166,20 +172,91 @@ async def export_evaluation_report(evaluation_id: str, db: Session = Depends(get
 
     agent_id = conversation.agent_id if conversation else "Unknown"
 
-    # Build evaluation data dict
+    guardrails = [
+        {
+            "guardrail_name": gr.guardrail_name,
+            "passed": gr.passed,
+            "score": gr.score,
+        }
+        for gr in evaluation.guardrail_results
+    ]
+
+    suggestions = (
+        evaluation.evaluation_metadata.get("suggestions", [])
+        if evaluation.evaluation_metadata
+        else []
+    )
+
+    # ── CSV export ────────────────────────────────────────────────────────────
+    if format == ExportFormat.csv:
+        GUARDRAIL_DISPLAY = {
+            "pii_detection":      "PII Detection",
+            "tone_analysis":      "Tone Analysis",
+            "completeness_check": "Completeness",
+            "completeness":       "Completeness",
+            "accuracy_check":     "Accuracy",
+            "accuracy":           "Accuracy",
+            "profanity_check":    "Profanity & Offensive Content",
+            "brand_voice_check":  "Brand Voice & Compliance",
+            "brand_voice":        "Brand Voice & Compliance",
+        }
+
+        dt = evaluation.evaluated_at
+        if isinstance(dt, str) and "." in dt:
+            dt = dt.split(".")[0]
+        overall_score = (
+            round(float(evaluation.overall_score), 2)
+            if evaluation.overall_score is not None
+            else ""
+        )
+        compliance = evaluation.compliance_status or ""
+
+        buf = StringIO()
+        writer = csv.writer(buf)
+
+        # Single header row — every column described up front
+        writer.writerow([
+            "Agent ID",
+            "Date",
+            "Overall Score",
+            "Compliance Status",
+            "Guardrail",
+            "Passed",
+            "Guardrail Score",
+        ])
+
+        # One row per guardrail — summary columns repeat on each row
+        # so the file can be filtered/pivoted in Excel without a second lookup
+        for gr in guardrails:
+            writer.writerow([
+                agent_id,
+                dt,
+                overall_score,
+                compliance,
+                GUARDRAIL_DISPLAY.get(
+                    gr["guardrail_name"],
+                    gr["guardrail_name"].replace("_", " ").title(),
+                ),
+                "Yes" if gr["passed"] else "No",
+                round(float(gr["score"]), 2) if gr["score"] is not None else "",
+            ])
+
+        csv_bytes = "\ufeff".encode("utf-8") + buf.getvalue().encode("utf-8")
+        return StreamingResponse(
+            iter([csv_bytes]),
+            media_type=CSV_MEDIA_TYPE,
+            headers={
+                "Content-Disposition": f'attachment; filename="evaluation-{evaluation_id}.csv"'
+            },
+        )
+
+    # ── DOCX export ───────────────────────────────────────────────────────────
     evaluation_data = {
-        "agent_id": conversation.agent_id if conversation else "Unknown",
+        "agent_id": agent_id,
         "evaluated_at": evaluation.evaluated_at,
         "overall_score": evaluation.overall_score,
         "compliance_status": evaluation.compliance_status,
-        "guardrails": [
-            {
-                "guardrail_name": gr.guardrail_name,
-                "passed": gr.passed,
-                "score": gr.score,
-            }
-            for gr in evaluation.guardrail_results
-        ],
+        "guardrails": guardrails,
         "metrics": [
             {
                 "metric_name": m.metric_name,
@@ -187,11 +264,7 @@ async def export_evaluation_report(evaluation_id: str, db: Session = Depends(get
             }
             for m in evaluation.metric_results
         ],
-        "suggestions": (
-            evaluation.evaluation_metadata.get("suggestions", [])
-            if evaluation.evaluation_metadata
-            else []
-        ),
+        "suggestions": suggestions,
     }
 
     buffer = build_evaluation_report(evaluation_data)

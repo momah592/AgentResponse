@@ -173,12 +173,91 @@ def build_evaluation_report(evaluation_data: dict) -> BytesIO:
         doc.add_paragraph()
 
     # Suggestions
+    GUARDRAIL_DISPLAY = {
+        "pii_detection":     "PII Detection",
+        "tone_analysis":     "Tone Analysis",
+        "completeness_check": "Completeness",
+        "completeness":      "Completeness",
+        "accuracy_check":    "Accuracy",
+        "accuracy":          "Accuracy",
+        "profanity_check":   "Profanity & Offensive Content",
+        "brand_voice_check": "Brand Voice & Compliance",
+        "brand_voice":       "Brand Voice & Compliance",
+    }
+
+    PRIORITY_LABELS = {
+        "high":   ("HIGH PRIORITY",   RGBColor(0xB0, 0x1C, 0x1C)),
+        "medium": ("MEDIUM PRIORITY", RGBColor(0xB0, 0x6A, 0x00)),
+        "low":    ("LOW PRIORITY",    RGBColor(0x1A, 0x6B, 0x3A)),
+    }
+
     suggestions = evaluation_data.get("suggestions", [])
     if suggestions:
         doc.add_heading("Suggested Improvements", level=1)
-        for suggestion in suggestions:
-            p = doc.add_paragraph(style="List Bullet")
-            p.add_run(str(suggestion))
+        intro = doc.add_paragraph()
+        intro_run = intro.add_run(
+            "The following coaching points were identified for guardrails that did not pass."
+        )
+        intro_run.font.size = Pt(10)
+        intro_run.font.italic = True
+        intro_run.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
+        doc.add_paragraph()
+
+        for i, suggestion in enumerate(suggestions):
+            if not isinstance(suggestion, dict):
+                continue
+
+            guardrail_key = suggestion.get("guardrail", "")
+            guardrail_label = GUARDRAIL_DISPLAY.get(guardrail_key, guardrail_key.replace("_", " ").title())
+            issue      = suggestion.get("issue", "")
+            suggestion_text = suggestion.get("suggestion", "")
+            priority   = suggestion.get("priority", "low").lower()
+            priority_label, priority_colour = PRIORITY_LABELS.get(priority, ("PRIORITY", RGBColor(0x33, 0x33, 0x33)))
+
+            # ── Guardrail name as sub-heading ──────────────────────────────
+            heading_para = doc.add_paragraph()
+            heading_run = heading_para.add_run(f"{i + 1}.  {guardrail_label}")
+            heading_run.font.bold = True
+            heading_run.font.size = Pt(12)
+            heading_run.font.color.rgb = RGBColor(0x00, 0x3B, 0x70)
+
+            # ── Priority badge inline ──────────────────────────────────────
+            badge_para = doc.add_paragraph()
+            badge_run = badge_para.add_run(f"  {priority_label}")
+            badge_run.font.bold = True
+            badge_run.font.size = Pt(9)
+            badge_run.font.color.rgb = priority_colour
+
+            # ── Issue ──────────────────────────────────────────────────────
+            if issue:
+                issue_label_para = doc.add_paragraph()
+                label_run = issue_label_para.add_run("Issue identified:  ")
+                label_run.font.bold = True
+                label_run.font.size = Pt(10)
+                label_run.font.color.rgb = RGBColor(0x33, 0x33, 0x33)
+                issue_run = issue_label_para.add_run(issue)
+                issue_run.font.size = Pt(10)
+                issue_run.font.color.rgb = RGBColor(0x33, 0x33, 0x33)
+
+            # ── Recommendation ─────────────────────────────────────────────
+            if suggestion_text:
+                rec_label_para = doc.add_paragraph()
+                rec_label_run = rec_label_para.add_run("Recommendation:  ")
+                rec_label_run.font.bold = True
+                rec_label_run.font.size = Pt(10)
+                rec_label_run.font.color.rgb = RGBColor(0x00, 0x3B, 0x70)
+                rec_run = rec_label_para.add_run(suggestion_text)
+                rec_run.font.size = Pt(10)
+                rec_run.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
+
+            # ── Divider between suggestions ────────────────────────────────
+            if i < len(suggestions) - 1:
+                divider = doc.add_paragraph()
+                divider_run = divider.add_run("─" * 80)
+                divider_run.font.size = Pt(7)
+                divider_run.font.color.rgb = RGBColor(0xCC, 0xCC, 0xCC)
+            else:
+                doc.add_paragraph()
 
     # Footer
     doc.add_paragraph()
