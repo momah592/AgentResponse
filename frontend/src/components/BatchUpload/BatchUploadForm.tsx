@@ -92,30 +92,28 @@ function formatEstimatedTime(seconds: number): string {
 }
 
 export function BatchUploadForm() {
-  const [agentId, setAgentId]                   = useState('');
+  const [agentId, setAgentId] = useState('');
   const [submittedAgentId, setSubmittedAgentId] = useState('');
-  const [files, setFiles]                       = useState<File[]>([]);
-  const [errors, setErrors]                     = useState<{ agentId?: string; files?: string[] }>({});
-  const [isLoading, setIsLoading]               = useState(false);
-  const [result, setResult]                     = useState<BatchEvaluationResponse | null>(null);
-  const [submitError, setSubmitError]           = useState<string | null>(null);
-  const [fileProgress, setFileProgress]         = useState<FileProgress[]>([]);
-  const [isDragging, setIsDragging]             = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileWarnings, setFileWarnings] = useState<string[]>([]);
+  const [maxFilesWarning, setMaxFilesWarning] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState<BatchEvaluationResponse | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fileProgress, setFileProgress] = useState<FileProgress[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ----------------------------------------------------------------
-  // File selection — merges into existing list, never replaces it
-  // ----------------------------------------------------------------
   const mergeFiles = (incoming: File[]) => {
-    const fileErrors: string[] = [];
+    const warnings: string[] = [];
 
     const valid = incoming.filter(file => {
       if (!VALID_TYPES.includes(file.type)) {
-        fileErrors.push(`"${file.name}": unsupported format. Use MP3, WAV, or M4A.`);
+        warnings.push(`"${file.name}": unsupported format. Use MP3, WAV, or M4A.`);
         return false;
       }
       if (file.size > MAX_SIZE_BYTES) {
-        fileErrors.push(`"${file.name}": exceeds 200 MB limit.`);
+        warnings.push(`"${file.name}": exceeds 200 MB limit.`);
         return false;
       }
       return true;
@@ -125,21 +123,30 @@ export function BatchUploadForm() {
       const existing = new Set(prev.map(f => `${f.name}:${f.size}`));
       const toAdd = valid.filter(f => !existing.has(`${f.name}:${f.size}`));
       const merged = [...prev, ...toAdd];
+      
       if (merged.length > MAX_FILES) {
-        fileErrors.push(`Maximum ${MAX_FILES} files allowed. Extra files were ignored.`);
+        setMaxFilesWarning(true);
         return merged.slice(0, MAX_FILES);
       }
       return merged;
     });
 
-    setErrors(prev => ({ ...prev, files: fileErrors.length ? fileErrors : undefined }));
-    // Reset native input so the same file can be re-selected after being removed
+    setFileWarnings(warnings);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const removeFile = (index: number) => setFiles(prev => prev.filter((_, i) => i !== index));
+  const removeFile = (index: number) => {
+    setFiles(prev => {
+      const newFiles = prev.filter((_, i) => i !== index);
+      if (newFiles.length < MAX_FILES) {
+        setMaxFilesWarning(false);
+      }
+      return newFiles;
+    });
+  };
+
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => mergeFiles(Array.from(e.target.files ?? []));
-  const onDragOver  = (e: DragEvent) => { e.preventDefault(); setIsDragging(true); };
+  const onDragOver = (e: DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const onDragLeave = () => setIsDragging(false);
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -147,14 +154,8 @@ export function BatchUploadForm() {
     mergeFiles(Array.from(e.dataTransfer.files));
   };
 
-  // ----------------------------------------------------------------
-  // Submit
-  // ----------------------------------------------------------------
   const handleSubmit = async () => {
-    const newErrors: { agentId?: string; files?: string[] } = {};
-    if (!agentId.trim()) newErrors.agentId = 'Agent ID is required';
-    if (files.length === 0) newErrors.files = ['Please select at least one audio file.'];
-    if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return; }
+    if (!isFormValid) return;
 
     const lockedAgentId = agentId.trim();
     setSubmittedAgentId(lockedAgentId);
@@ -181,16 +182,11 @@ export function BatchUploadForm() {
     }
   };
 
-  // ----------------------------------------------------------------
-  // Derived values
-  // ----------------------------------------------------------------
   const estimatedSeconds = estimateProcessingTime(files);
   const totalSizeMB = files.reduce((sum, f) => sum + f.size, 0) / (1024 * 1024);
   const showTimeWarning = (files.length > BATCH_TIME_WARNING_THRESHOLD || totalSizeMB > 50) && !isLoading && !result;
+  const isFormValid = agentId.trim() !== '' && files.length > 0;
 
-  // ----------------------------------------------------------------
-  // Render
-  // ----------------------------------------------------------------
   return (
     <div className="w-full bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
       <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-700">
@@ -199,20 +195,17 @@ export function BatchUploadForm() {
 
       <div className="p-6 space-y-4">
 
-        {/* Agent ID — locked while processing */}
+        {/* Agent ID */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Agent ID *</label>
           <input
             type="text"
             value={agentId}
             disabled={isLoading}
-            onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agentId: undefined })); }}
+            onChange={e => setAgentId(e.target.value)}
             placeholder="e.g. A001"
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 disabled:opacity-50 disabled:cursor-not-allowed ${
-              errors.agentId ? 'border-red-500' : 'border-gray-200 dark:border-gray-600'
-            }`}
+            className="w-full px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
           />
-          {errors.agentId && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.agentId}</p>}
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             Enter the ID of the agent being evaluated. This is used to track performance over time.
           </p>
@@ -232,7 +225,7 @@ export function BatchUploadForm() {
                 isDragging
                   ? 'border-brand-blue bg-blue-50 dark:bg-blue-900/20 scale-[1.01]'
                   : 'border-blue-200 dark:border-blue-800 bg-gray-50 dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-brand-blue'
-              } ${errors.files?.length ? 'border-red-400 dark:border-red-600' : ''}`}
+              }`}
             >
               <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
                 <CloudUploadIcon />
@@ -253,9 +246,37 @@ export function BatchUploadForm() {
               />
             </label>
 
+            {/* Info message - fixed position above file list */}
+            <div className="mt-3">
+              <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/30 p-2.5 rounded-lg border border-blue-100 dark:border-blue-800">
+                <span className="text-blue-500 dark:text-blue-400 font-bold">ℹ</span>
+                <span>This system evaluates call centre agent interactions. Upload recordings of an agent speaking with a customer.</span>
+              </div>
+            </div>
+
+            {/* Max files warning */}
+            {maxFilesWarning && (
+              <div className="mt-2 flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-100 dark:border-amber-800">
+                <span className="font-bold">⚠</span>
+                <span>Maximum {MAX_FILES} files allowed. Extra files were ignored.</span>
+              </div>
+            )}
+
+            {/* File validation warnings */}
+            {fileWarnings.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {fileWarnings.map((warning, i) => (
+                  <div key={i} className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-100 dark:border-amber-800">
+                    <span className="font-bold">⚠</span>
+                    <span>{warning}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Selected files with individual remove buttons */}
             {files.length > 0 && (
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-3 space-y-1">
                 {files.map((f, i) => (
                   <li key={`${f.name}:${f.size}`} className="flex items-center justify-between text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-3 py-1.5 rounded-lg">
                     <span className="truncate">✓ {f.name} ({(f.size / 1024 / 1024).toFixed(1)} MB)</span>
@@ -274,17 +295,7 @@ export function BatchUploadForm() {
               </ul>
             )}
 
-            {errors.files?.map((e, i) => (
-              <p key={i} className="mt-1 text-sm text-red-600 dark:text-red-400">{e}</p>
-            ))}
-
-            <div className="mt-3">
-              <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/30 p-2.5 rounded-lg border border-blue-100 dark:border-blue-800">
-                <span className="text-blue-500 dark:text-blue-400 font-bold">ℹ</span>
-                <span>This system evaluates call centre agent interactions. Upload recordings of an agent speaking with a customer.</span>
-              </div>
-            </div>
-
+            {/* Time warning */}
             {showTimeWarning && files.length > 0 && (
               <div className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-100 dark:border-amber-800">
                 <span className="font-bold">⚠</span>
@@ -296,18 +307,27 @@ export function BatchUploadForm() {
           </div>
         )}
 
-        {/* Submit button — hidden once results arrive */}
+        {/* Submit button */}
         {!result && (
           <div className="pt-2">
             <button
               onClick={handleSubmit}
-              disabled={isLoading || files.length === 0}
+              disabled={isLoading || !isFormValid}
               className="w-full bg-brand-blue text-white py-3 px-4 rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-semibold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isLoading
                 ? `Evaluating ${files.length} file${files.length > 1 ? 's' : ''}…`
                 : 'Submit Files for Evaluation'}
             </button>
+            {!isFormValid && !isLoading && (
+              <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 text-center">
+                {!agentId.trim() && files.length === 0
+                  ? 'Enter an Agent ID and upload audio files to continue'
+                  : !agentId.trim()
+                  ? 'Enter an Agent ID to continue'
+                  : 'Upload audio files to continue'}
+              </p>
+            )}
           </div>
         )}
 
@@ -346,8 +366,14 @@ export function BatchUploadForm() {
 
             <button
               onClick={() => {
-                setFiles([]); setResult(null); setFileProgress([]);
-                setSubmitError(null); setAgentId(''); setSubmittedAgentId(''); setErrors({});
+                setFiles([]);
+                setResult(null);
+                setFileProgress([]);
+                setSubmitError(null);
+                setAgentId('');
+                setSubmittedAgentId('');
+                setFileWarnings([]);
+                setMaxFilesWarning(false);
               }}
               className="w-full mt-2 border border-brand-blue text-brand-blue dark:text-blue-400 dark:border-blue-500 py-2 px-4 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all text-sm font-medium"
             >
