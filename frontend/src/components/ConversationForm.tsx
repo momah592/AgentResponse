@@ -51,16 +51,22 @@ const CloudUploadIcon: React.FC = () => (
 const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadError }) => {
   const [agentId, setAgentId] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [errors, setErrors] = useState<{ agent_id?: string; audio_file?: string }>({});
 
   const handleFileChange = (file: File | null) => {
-    setAudioFile(file);
     if (file) {
       const err = validateFile(file);
-      setErrors(prev => ({ ...prev, audio_file: err ?? undefined }));
+      if (err) {
+        setFileError(err);
+        setAudioFile(null);
+      } else {
+        setFileError(null);
+        setAudioFile(file);
+      }
     } else {
-      setErrors(prev => ({ ...prev, audio_file: 'Audio file is required' }));
+      setFileError(null);
+      setAudioFile(null);
     }
   };
 
@@ -73,30 +79,18 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
     if (file) handleFileChange(file);
   };
 
-  const validate = (): boolean => {
-    const newErrors: { agent_id?: string; audio_file?: string } = {};
-    if (!agentId.trim()) newErrors.agent_id = 'Agent ID is required';
-    if (!audioFile) {
-      newErrors.audio_file = 'Audio file is required';
-    } else {
-      const fileError = validateFile(audioFile);
-      if (fileError) newErrors.audio_file = fileError;
-    }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (validate()) {
-      onSubmit({ agent_id: agentId, audio_file: audioFile! });
+    if (agentId.trim() && audioFile) {
+      onSubmit({ agent_id: agentId.trim(), audio_file: audioFile });
       setAgentId('');
       setAudioFile(null);
-      setErrors({});
+      setFileError(null);
     }
   };
 
   const estimatedSeconds = audioFile ? estimateProcessingTime(audioFile) : 0;
+  const isFormValid = agentId.trim() !== '' && audioFile !== null && fileError === null;
 
   return (
     <div className="w-full bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
@@ -128,13 +122,10 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
               type="text"
               id="agent_id"
               value={agentId}
-              onChange={e => { setAgentId(e.target.value); setErrors(prev => ({ ...prev, agent_id: undefined })); }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
-                errors.agent_id ? 'border-red-500' : 'border-gray-200 dark:border-gray-600'
-              }`}
+              onChange={e => setAgentId(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               placeholder="e.g. A001"
             />
-            {errors.agent_id && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.agent_id}</p>}
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               Enter the ID of the agent being evaluated. This is used to track performance over time.
             </p>
@@ -154,7 +145,7 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
                   isDragging
                     ? 'border-brand-blue bg-blue-50 dark:bg-blue-900/20 scale-[1.01]'
                     : 'border-blue-200 dark:border-blue-800 bg-gray-50 dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-brand-blue'
-                } ${errors.audio_file ? 'border-red-400 dark:border-red-600' : ''}`}
+                } ${fileError ? 'border-red-400 dark:border-red-600' : ''}`}
               >
                 <div className="flex flex-col items-center justify-center gap-3 pointer-events-none">
                   <CloudUploadIcon />
@@ -209,6 +200,14 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
               </div>
             )}
 
+            {/* File validation error */}
+            {fileError && (
+              <div className="mt-2 flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 p-2.5 rounded-lg border border-amber-100 dark:border-amber-800">
+                <span className="font-bold">⚠</span>
+                <span>{fileError}</span>
+              </div>
+            )}
+
             <div className="mt-3">
               <div className="flex items-start space-x-2 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 bg-blue-50 dark:bg-blue-900/30 p-2.5 rounded-lg border border-blue-100 dark:border-blue-800">
                 <span className="text-blue-500 dark:text-blue-400 font-bold">ℹ</span>
@@ -216,9 +215,6 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
                   This system evaluates call centre agent interactions. Upload a recording of an agent speaking with a customer.
                 </span>
               </div>
-              {errors.audio_file && (
-                <p className="mt-2 text-sm text-red-600 dark:text-red-400 font-medium">{errors.audio_file}</p>
-              )}
             </div>
           </div>
 
@@ -226,10 +222,20 @@ const ConversationForm: React.FC<ConversationFormProps> = ({ onSubmit, uploadErr
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full bg-brand-blue text-white py-3 px-4 rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-semibold shadow-sm"
+              disabled={!isFormValid}
+              className="w-full bg-brand-blue text-white py-3 px-4 rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-all font-semibold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Submit for Evaluation
             </button>
+            {!isFormValid && (
+              <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 text-center">
+                {!agentId.trim() && !audioFile
+                  ? 'Enter an Agent ID and upload an audio file to continue'
+                  : !agentId.trim()
+                  ? 'Enter an Agent ID to continue'
+                  : 'Upload an audio file to continue'}
+              </p>
+            )}
           </div>
         </form>
       </div>
