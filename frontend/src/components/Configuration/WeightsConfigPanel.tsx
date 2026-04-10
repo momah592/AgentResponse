@@ -41,41 +41,41 @@ const TIER_TO_WEIGHT: Record<Tier, number> = {
   'Very High': 50,
 };
 
-// Updated Styles with Dark Mode Support
+// Updated Styles with Higher Contrast for better visibility
 const TIER_STYLES: Record<Tier, { bg: string; text: string; border: string }> = {
   'None':      { 
-    bg: 'bg-gray-100 dark:bg-gray-800', 
-    text: 'text-gray-500 dark:text-gray-400', 
-    border: 'border-gray-300 dark:border-gray-600' 
+    bg: 'bg-gray-200 dark:bg-gray-700', 
+    text: 'text-gray-700 dark:text-gray-200', 
+    border: 'border-gray-400 dark:border-gray-500' 
   },
   'Low':       { 
-    bg: 'bg-green-100 dark:bg-green-900/30', 
-    text: 'text-green-700 dark:text-green-400', 
-    border: 'border-green-400 dark:border-green-800' 
+    bg: 'bg-green-200 dark:bg-green-900/50', 
+    text: 'text-green-800 dark:text-green-300', 
+    border: 'border-green-500 dark:border-green-700' 
   },
   'Medium':    { 
-    bg: 'bg-yellow-100 dark:bg-yellow-900/30', 
-    text: 'text-yellow-700 dark:text-yellow-400', 
-    border: 'border-yellow-400 dark:border-yellow-800' 
+    bg: 'bg-amber-200 dark:bg-amber-900/50', 
+    text: 'text-amber-800 dark:text-amber-300', 
+    border: 'border-amber-500 dark:border-amber-700' 
   },
   'High':      { 
-    bg: 'bg-orange-100 dark:bg-orange-900/30', 
-    text: 'text-orange-700 dark:text-orange-400', 
-    border: 'border-orange-400 dark:border-orange-800' 
+    bg: 'bg-orange-200 dark:bg-orange-900/50', 
+    text: 'text-orange-800 dark:text-orange-300', 
+    border: 'border-orange-500 dark:border-orange-700' 
   },
   'Very High': { 
-    bg: 'bg-red-100 dark:bg-red-900/30', 
-    text: 'text-red-700 dark:text-red-400', 
-    border: 'border-red-400 dark:border-red-800' 
+    bg: 'bg-red-200 dark:bg-red-900/50', 
+    text: 'text-red-800 dark:text-red-300', 
+    border: 'border-red-500 dark:border-red-700' 
   },
 };
 
 const TIER_BADGE_CLASSES: Record<Tier, string> = {
-  'None':      'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
-  'Low':       'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  'Medium':    'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-  'High':      'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
-  'Very High': 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  'None':      'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+  'Low':       'bg-green-200 text-green-800 dark:bg-green-900/60 dark:text-green-300',
+  'Medium':    'bg-amber-200 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300',
+  'High':      'bg-orange-200 text-orange-800 dark:bg-orange-900/60 dark:text-orange-300',
+  'Very High': 'bg-red-200 text-red-800 dark:bg-red-900/60 dark:text-red-300',
 };
 
 const WEIGHT_TO_TIER = (w: number): Tier => {

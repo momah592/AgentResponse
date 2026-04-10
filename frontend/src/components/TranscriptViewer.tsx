@@ -19,7 +19,6 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
 
   const lineViolationMap = new Map<string, ViolationInfo[]>();
 
-  // Build the map logic (remains the same as your original implementation)
   Object.entries(guardrails).forEach(([name, gr]) => {
     if (gr.passed) return;
     const label = name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -80,7 +79,6 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
     setActiveViolation(prev => prev === key ? null : key);
   };
 
-  // DARK MODE ADAPTIVE STYLES
   const getLineStyle = (line: string): { border: string; bg: string; icon: React.ReactNode } => {
     if (lineViolationMap.has(line.trim())) {
       return {
@@ -148,9 +146,8 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden transition-colors">
-      {/* Header */}
       <div 
-        className="px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors"
+        className="px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
         onClick={() => setShow(!show)}
       >
         <div className="flex items-center gap-3">
@@ -185,19 +182,12 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
 
       {show && (
         <div className="border-t border-gray-100 dark:border-gray-700">
-          {/* Legend */}
-          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/30 border-b border-gray-100 dark:border-gray-700 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
+          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-100 dark:border-gray-700 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
             <span className="font-semibold text-gray-600 dark:text-gray-300">Legend:</span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-brand-blue" /> Agent
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-gray-400 dark:bg-gray-600" /> Customer
-            </span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-brand-blue" /> Agent</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-gray-400 dark:bg-gray-600" /> Customer</span>
             {violationCount > 0 && (
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-red-500" /> Issue flagged
-              </span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-red-500" /> Issue flagged</span>
             )}
           </div>
 
@@ -212,10 +202,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
                 : null;
 
               return (
-                <div
-                  key={i}
-                  className={`p-3 rounded-lg border-l-4 ${lineStyle.border} ${lineStyle.bg} transition-all duration-200`}
-                >
+                <div key={i} className={`p-3 rounded-lg border-l-4 ${lineStyle.border} ${lineStyle.bg} transition-all duration-200`}>
                   <div className="flex items-start gap-3">
                     {lineStyle.icon}
                     <div className="flex-1 min-w-0">
@@ -227,12 +214,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
                           className="mt-2 flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 hover:underline"
                         >
                           <span>{isExpanded ? 'Hide details' : 'Show details'}</span>
-                          <svg 
-                            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                          </svg>
+                          <svg className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                         </button>
                       )}
 
@@ -248,7 +230,7 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
                                   onClick={() => toggleViolation(key)}
                                   className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
                                     isActive 
-                                      ? 'bg-red-600 dark:bg-red-500 text-white' 
+                                      ? 'bg-red-600 text-white' 
                                       : 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/60'
                                   }`}
                                 >
@@ -259,16 +241,16 @@ const TranscriptViewer: React.FC<Props> = ({ transcript, guardrails, metrics }) 
                           </div>
 
                           {currentActiveViolation && (
-                            <div className="mt-2 p-3 bg-gray-800 dark:bg-black text-white rounded-lg text-sm shadow-lg border dark:border-gray-700">
+                            <div className="mt-2 p-3 bg-white dark:bg-black text-gray-800 dark:text-white rounded-lg text-sm shadow-md border border-gray-200 dark:border-gray-700">
                               <div className="flex items-start gap-2">
-                                <svg className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                 </svg>
                                 <div>
-                                  <p className="font-semibold text-red-400 text-xs uppercase tracking-wide mb-1">
+                                  <p className="font-semibold text-red-600 dark:text-red-400 text-xs uppercase tracking-wide mb-1">
                                     {currentActiveViolation.guardrail}
                                   </p>
-                                  <p className="text-gray-200 leading-relaxed">{currentActiveViolation.description}</p>
+                                  <p className="text-gray-700 dark:text-gray-200 leading-relaxed">{currentActiveViolation.description}</p>
                                 </div>
                               </div>
                             </div>
