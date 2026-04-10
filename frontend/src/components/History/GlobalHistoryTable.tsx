@@ -149,15 +149,14 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
     if (e.key === 'Enter') handleSearch();
   };
 
-  const textInputClass = "px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow";
+  const textInputClass = "px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow placeholder:text-gray-400 dark:placeholder:text-gray-500";
   
-  // Notice dark:[color-scheme:dark] and the invert rules for the calendar indicator
-  const dateInputClass = "px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:hover:opacity-100 [&::-webkit-calendar-picker-indicator]:cursor-pointer dark:[color-scheme:dark] dark:[&::-webkit-calendar-picker-indicator]:invert";
+  const dateInputClass = "px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-transparent transition-shadow [&::-webkit-calendar-picker-indicator]:cursor-pointer dark:[color-scheme:dark]";
 
   const windowedPages = getWindowedPages(page, totalPages);
 
   const statusOptions = [
-    { value: '', label: 'All statuses', dot: 'bg-gray-300 dark:bg-gray-600' },
+    { value: '', label: 'All statuses', dot: 'bg-gray-300 dark:bg-gray-500' },
     { value: 'PASSED', label: 'PASSED', dot: 'bg-green-500' },
     { value: 'FAILED', label: 'FAILED', dot: 'bg-red-500' },
   ];
@@ -167,7 +166,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
   return (
     <div className="flex flex-col gap-4">
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm p-4 transition-colors">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm p-4 transition-colors">
         <div className="flex flex-wrap items-end gap-3">
           {/* Agent ID with autocomplete */}
           <div className="flex flex-col gap-1 min-w-0 relative">
@@ -184,7 +183,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               autoComplete="off"
             />
             {showSuggestions && agentSuggestions.length > 0 && (
-              <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-20 overflow-hidden">
+              <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-20 overflow-hidden">
                 {agentSuggestions.map(a => (
                   <button
                     key={a}
@@ -221,7 +220,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
               </svg>
             </button>
             {showStatusDropdown && (
-              <div className="absolute top-full left-0 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-20 overflow-hidden">
+              <div className="absolute top-full left-0 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg z-20 overflow-hidden">
                 {statusOptions.map(option => (
                   <button
                     key={option.value}
@@ -229,7 +228,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                     className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${
                       statusFilter === option.value
                         ? 'bg-blue-50 dark:bg-blue-900/30 text-brand-blue dark:text-blue-400'
-                        : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                        : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600'
                     }`}
                   >
                     <span className={`w-2 h-2 rounded-full ${option.dot}`}></span>
@@ -274,7 +273,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
             {hasActiveFilters && (
               <button 
                 onClick={handleClearFilters} 
-                className="px-3 py-2 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                className="px-3 py-2 border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >
                 Clear
               </button>
@@ -284,7 +283,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
 
         {/* Agent chips */}
         {agentList.length > 0 && !agentFilter && (
-          <div className="mt-3 pt-3 border-t border-gray-50 dark:border-gray-800">
+          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
             <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">Known agents — click to filter:</p>
             <div className="flex flex-wrap gap-1.5">
               {agentList.map(a => (
@@ -301,18 +300,18 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
         )}
 
         {hasActiveFilters && (
-          <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-50 dark:border-gray-800">
+          <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
             <span className="text-xs text-gray-400 dark:text-gray-500">Active filters:</span>
             {agentFilter && <span className="text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full font-medium">Agent: {agentFilter}</span>}
             {statusFilter && <span className="text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-full font-medium">{statusFilter}</span>}
-            {dateFrom && <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full font-medium">From: {dateFrom}</span>}
-            {dateTo && <span className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full font-medium">To: {dateTo}</span>}
+            {dateFrom && <span className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full font-medium">From: {dateFrom}</span>}
+            {dateTo && <span className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded-full font-medium">To: {dateTo}</span>}
           </div>
         )}
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden transition-colors">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden transition-colors">
         {loading ? (
           <div className="p-8 text-center text-sm text-gray-400 dark:text-gray-500">Loading...</div>
         ) : error ? (
@@ -323,7 +322,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
           <>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+                <tr className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
                   <th className="px-6 py-3 text-left font-medium">Timestamp</th>
                   <th className="px-6 py-3 text-left font-medium">Agent ID</th>
                   <th className="px-6 py-3 text-left font-medium">Score</th>
@@ -335,7 +334,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                 {items.map((item) => (
                   <tr
                     key={item.id}
-                    className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                    className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
                   >
                     <td className="px-6 py-4 text-gray-600 dark:text-gray-300">
                       {formatDateTime(item.evaluated_at)}
@@ -369,7 +368,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
             </table>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-800 text-sm text-gray-500 dark:text-gray-400">
+            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400">
               <span>
                 Showing {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, total)} of {total} results
               </span>
@@ -377,7 +376,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   ‹
                 </button>
@@ -393,7 +392,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                       className={`w-8 h-8 flex items-center justify-center rounded-md text-sm font-medium transition-colors ${
                         p === page
                           ? 'bg-brand-blue text-white border-transparent'
-                          : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                          : 'border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                       }`}
                     >
                       {p}
@@ -403,7 +402,7 @@ export function GlobalHistoryTable({ onSelectEvaluation }: GlobalHistoryTablePro
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   ›
                 </button>
