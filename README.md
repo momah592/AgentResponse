@@ -5,7 +5,7 @@
 ConvoGuard automatically evaluates call centre agent interactions by transcribing audio recordings and running them through a dual-model LLM-as-a-Judge pipeline. Every conversation is scored against six compliance guardrails and produces a detailed evaluation report, covering guardrail compliance, resolution outcome, customer sentiment, and communication quality, replacing manual spot-check review with a consistent, scalable process.
 
 Built over 12 weeks by Group 27 at Trinity College Dublin as part of the SWENG MODULE, in partnership with Citibank as the external client.
-Linkdin: https://www.linkedin.com/company/sweng-2025-group-27-citi/ 
+Linkedin: https://www.linkedin.com/company/sweng-2025-group-27-citi/ 
 
 ![Dashboard](docs/images/dashboard.png)
 
